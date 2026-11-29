@@ -977,8 +977,6 @@
   var dmNote = document.getElementById("dmNote");
   var dmSeasonSelect = document.getElementById("dmSeasonSelect");
   var dmDaySelect = document.getElementById("dmDaySelect");
-  var dmPrev = document.getElementById("dmPrev");
-  var dmNext = document.getElementById("dmNext");
   var dmSortPills = document.getElementById("dmSortPills");
   var dmStamp = document.getElementById("dmStamp");
   var dmWrap = document.getElementById("dmWrap");
@@ -1114,8 +1112,6 @@
         dmSeasonSelect.onchange = function () { loadDmSeason(dmSeasonSelect.value).then(function () { writeUrl(); }); };
         buildPillsFromOpts("dmLeaguePills", DM_LEAGUE_OPTS, state.dmLeague, onDmLeague);
         dmDaySelect.onchange = function () { renderDailyMatchups(); writeUrl(); };
-        dmPrev.onclick = function () { stepDmDay(-1); };
-        dmNext.onclick = function () { stepDmDay(1); };
         return loadDmSeason(idx.seasons[0]);
       })
       .catch(function () {});
@@ -1156,14 +1152,6 @@
     renderDailyMatchups();
   }
 
-  function stepDmDay(dir) {
-    // Options are newest first, so "next day" is one option up.
-    var i = dmDaySelect.selectedIndex - dir;
-    if (i < 0 || i >= dmDaySelect.options.length) return;
-    dmDaySelect.selectedIndex = i;
-    renderDailyMatchups();
-    writeUrl();
-  }
 
   // name = canonical (links), shown = the era's name.
   function dmTeamLink(name, shown, season) {
@@ -1207,8 +1195,6 @@
     var ps = false;
     var isCl = state.dmLeague === "Champions League";
     var showQual = !isCl && day.games.some(function (g) { return g.stakes.home.qual_win != null; });
-    dmPrev.disabled = dmDaySelect.selectedIndex >= dmDaySelect.options.length - 1;
-    dmNext.disabled = dmDaySelect.selectedIndex <= 0;
     dmNote.textContent = "Win, draw, and loss probabilities, line, and O/U for every match from ZIDANE's ratings going into the day. " +
       "Stakes show each club's title, relegation, and Champions League odds with a win and with a loss.";
 
@@ -1420,6 +1406,7 @@
   // ═══════════════════════════════ init ═══════════════════════════════
 
   url = U.create({ tabs: URL_TABS, activateTab: activateTab });
+  U.steppers();   // ◀ ▶ around every Season / Week / Date / Day dropdown (sports-url.js)
 
   buildLeaguePills("tsLeaguePills", false, state.tsLeague, onTsLeague);
   buildPillsFromOpts("tsViewPills", TS_VIEW_OPTS, state.tsView, onTsView);

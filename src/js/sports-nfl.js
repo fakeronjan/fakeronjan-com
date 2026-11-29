@@ -91,7 +91,7 @@
   }
 
   // 0% (eliminated) and rounds-to-0.0% render as '-'; 100% drops the decimal.
-  var PLAYOFF_ODDS_TITLE = "Probability of making the playoffs, from simulating the rest of the regular season with current ratings.";
+  var PLAYOFF_ODDS_TITLE = "Probability of making the playoffs, from simulating the rest of the regular season with current ratings";
   var PROJ_TITLE = "Median record from simulating the rest of the regular season with current ratings. The bar shows the 10th to 90th percentile of wins.";
   // Playoff and Super Bowl odds in one cell: both values, then both ranks.
   function fmtOddsPair(po, poRank, sb, sbRank) {
@@ -1172,8 +1172,8 @@
       .slice(0, 10);
 
     historyRankNote.textContent = direction === "high"
-      ? "Top 10 champions based on odds to win it all at the end of the regular season."
-      : "Bottom 10 champions based on odds to win it all at the end of the regular season.";
+      ? "Top 10 champions based on odds to win it all at the end of the regular season"
+      : "Bottom 10 champions based on odds to win it all at the end of the regular season";
     if (!rows.length) {
       historyRankTableWrap.innerHTML = '<p class="sport-loading">No data</p>';
       return;
@@ -1436,8 +1436,6 @@
         wmSeasonSelect.innerHTML = idx.seasons.map(function (y) { return '<option value="' + y + '">' + y + "</option>"; }).join("");
         wmSeasonSelect.onchange = function () { loadWmSeason(Number(wmSeasonSelect.value)).then(function () { writeUrl(); }); };
         wmWeekSelect.onchange = function () { renderWeeklyMatchups(); writeUrl(); };
-        wmPrev.onclick = function () { stepWmWeek(-1); };
-        wmNext.onclick = function () { stepWmWeek(1); };
         return loadWmSeason(idx.seasons[0]);
       })
       .catch(function () {});
@@ -1491,24 +1489,12 @@
       (wmKickoff(g) ? '<div class="wm-mark-line sub-line-italic">' + mark + "</div>" : "");
   }
 
-  // Week options run newest first, so "next week" is one option up.
-  var wmPrev = document.getElementById("wmPrev");
-  var wmNext = document.getElementById("wmNext");
-  function stepWmWeek(dir) {
-    var i = wmWeekSelect.selectedIndex - dir;
-    if (i < 0 || i >= wmWeekSelect.options.length) return;
-    wmWeekSelect.selectedIndex = i;
-    renderWeeklyMatchups();
-    writeUrl();
-  }
 
   function renderWeeklyMatchups() {
     var d = state.wmSeasons[state.wmSeason];
     if (!d) return;
     var week = Number(wmWeekSelect.value);
     var wk = d.weeks.filter(function (w) { return w.week === week; })[0];
-    wmPrev.disabled = wmWeekSelect.selectedIndex >= wmWeekSelect.options.length - 1;
-    wmNext.disabled = wmWeekSelect.selectedIndex <= 0;
     var ps = week >= 100;
     wmNote.textContent = "Win probability, line, and O/U for every game from DILLON's ratings going into the week. " +
       "Stakes show each team's playoff and Super Bowl odds with a win and with a loss.";
@@ -2677,6 +2663,7 @@
 
   // Any link beats the live-playoffs landing.
   url = U.create({ tabs: URL_TABS, activateTab: activateTab, onLink: function () { state.userPickedTab = true; } });
+  U.steppers();   // ◀ ▶ around every Season / Week / Date / Day dropdown (sports-url.js)
 
   buildPills("tsViewPills", state.tsView, onTsView, TS_VIEW_OPTS);
   tsSeasonSelect.hidden = true;

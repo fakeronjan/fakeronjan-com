@@ -209,7 +209,7 @@
       '<div class="proj-labs">' + (q[0] === q[2] ? lab((lo + hi) / 2, q[0]) : lab(a, q[0]) + lab(b, q[2])) + "</div></div>";
   }
   var PROJ_TITLE = "Median points from simulating the rest of the regular season with current ratings. The bar shows the 10th to 90th percentile of points.";
-  var PO_ODDS_TITLE = "Probability of making the playoff, from simulating the rest of the regular season with current ratings.";
+  var PO_ODDS_TITLE = "Probability of making the playoff, from simulating the rest of the regular season with current ratings";
 
   // ── Disrupted-season helpers (established fleet pattern) ──────────────────
 
@@ -851,7 +851,7 @@
     }).join("");
 
     var note = isShield
-      ? '<p class="sport-note">Supporters\' Shield = best regular-season points total. Ties broken by wins, then GD, then GF. <em>Rating shown is end-of-regular-season - frozen on Decision Day, before playoffs.</em> Pre-2000 standings come from era-accurate Wikipedia totals - MLS used a no-draws shootout format then (regulation W = 3 pts, shootout W = 1 pt)</p>'
+      ? '<p class="sport-note">Supporters\' Shield = best regular-season points total. Ties broken by wins, then GD, then GF. <em>Rating shown is end-of-regular-season - frozen on Decision Day, before playoffs</em> Pre-2000 standings come from era-accurate Wikipedia totals - MLS used a no-draws shootout format then (regulation W = 3 pts, shootout W = 1 pt)</p>'
       : '<p class="sport-note">MLS Cup = playoff bracket champion. <em>Rating shown is end-of-playoffs - includes the Cup run.</em></p>';
 
     var scoreCol = isShield ? "" : '<th class="divider-col" style="width:3.4rem">Score</th>';
@@ -1154,8 +1154,6 @@
   var dmNote = document.getElementById("dmNote");
   var dmSeasonSelect = document.getElementById("dmSeasonSelect");
   var dmDaySelect = document.getElementById("dmDaySelect");
-  var dmPrev = document.getElementById("dmPrev");
-  var dmNext = document.getElementById("dmNext");
   var dmSortPills = document.getElementById("dmSortPills");
   var dmStamp = document.getElementById("dmStamp");
   var dmWrap = document.getElementById("dmWrap");
@@ -1266,8 +1264,6 @@
         dmSeasonSelect.innerHTML = idx.seasons.map(function (y) { return '<option value="' + y + '">' + y + "</option>"; }).join("");
         dmSeasonSelect.onchange = function () { loadDmSeason(Number(dmSeasonSelect.value)).then(function () { writeUrl(); }); };
         dmDaySelect.onchange = function () { renderDailyMatchups(); writeUrl(); };
-        dmPrev.onclick = function () { stepDmDay(-1); };
-        dmNext.onclick = function () { stepDmDay(1); };
         return loadDmSeason(idx.seasons[0]);
       })
       .catch(function () {});
@@ -1307,14 +1303,6 @@
     });
   }
 
-  function stepDmDay(dir) {
-    // Options are newest first, so "next day" is one option up.
-    var i = dmDaySelect.selectedIndex - dir;
-    if (i < 0 || i >= dmDaySelect.options.length) return;
-    dmDaySelect.selectedIndex = i;
-    renderDailyMatchups();
-    writeUrl();
-  }
 
   // name = canonical (links), shown = the era's name.
   function dmTeamLink(name, shown, season) {
@@ -1372,8 +1360,6 @@
     var ps = day.playoffs;
     // Playoff odds: regular-season days only.
     var showPo = !ps;
-    dmPrev.disabled = dmDaySelect.selectedIndex >= dmDaySelect.options.length - 1;
-    dmNext.disabled = dmDaySelect.selectedIndex <= 0;
     dmNote.textContent = "Win, draw, and loss probabilities, line, and O/U for every match from COBI's ratings going into the day. " +
       "Stakes show each club's playoff and MLS Cup odds with a win and with a loss.";
 
@@ -1586,6 +1572,7 @@
 
   // Any link beats the automatic landing tab.
   url = U.create({ tabs: URL_TABS, activateTab: activateTab, onLink: function () { state.userPickedTab = true; } });
+  U.steppers();   // ◀ ▶ around every Season / Week / Date / Day dropdown (sports-url.js)
 
   buildConfPills("tsConfPills", state.tsConf, onTsConf);
   buildPillsFromOpts("tsViewPills", TS_VIEW_OPTS, state.tsView, onTsView);

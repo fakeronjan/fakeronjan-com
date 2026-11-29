@@ -1827,7 +1827,10 @@ table.top5 td.rating, table.top5 th.col-rating { color: var(--accent); font-weig
 #wmSortPills .wc-md-label { margin-right: 0.1rem; }
 #dmSortPills .wc-md-label { margin-right: 0.1rem; }
 /* Prev/next arrows around a day or week dropdown (Daily / Weekly Matchups) */
-.step-nav { display: inline-flex; align-items: center; gap: 0.3rem; }
+.step-nav { display: inline-flex; align-items: center; gap: 0.3rem; max-width: 100%; }
+/* The dropdown gives up width before the arrows push the row past a phone screen */
+.step-nav .sport-select { min-width: 0; flex: 0 1 auto; max-width: 100%; }
+.step-nav .pill { flex: none; }
 .step-nav .pill:disabled { opacity: 0.35; cursor: default; }
 .wm-mark-line { margin-top: 0.15rem; font-style: normal; font-weight: 700; font-size: inherit; line-height: 0.816rem; }  /* glyph at cell size, line box = .wm-kick's (0.68rem x 1.2) */
 .wm-kick { padding-left: 3.2rem; margin-top: 0.15rem; }  /* lines up under the team names (.wm-at + .wm-rank) */

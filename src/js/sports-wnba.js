@@ -128,7 +128,7 @@
       '<div class="proj-labs">' + (q[0] === q[2] ? lab((lo + hi) / 2, q[0]) : lab(a, q[0]) + lab(b, q[2])) + "</div></div>";
   }
   var PROJ_TITLE = "Median record from simulating the rest of the regular season with current ratings. The bar shows the 10th to 90th percentile of wins.";
-  var PO_ODDS_TITLE = "Probability of making the playoff, from simulating the rest of the regular season with current ratings.";
+  var PO_ODDS_TITLE = "Probability of making the playoff, from simulating the rest of the regular season with current ratings";
 
   function barScale(ratings) {
     var m = 0;
@@ -1120,8 +1120,8 @@
       .slice(0, 10);
 
     historyRankNote.textContent = direction === "high"
-      ? "Top 10 champions based on odds to win it all at the end of the regular season."
-      : "Bottom 10 champions based on odds to win it all at the end of the regular season.";
+      ? "Top 10 champions based on odds to win it all at the end of the regular season"
+      : "Bottom 10 champions based on odds to win it all at the end of the regular season";
     if (!rows.length) {
       historyRankTableWrap.innerHTML = '<p class="sport-loading">No data</p>';
       return;
@@ -1456,8 +1456,6 @@
   var dmNote = document.getElementById("dmNote");
   var dmSeasonSelect = document.getElementById("dmSeasonSelect");
   var dmDaySelect = document.getElementById("dmDaySelect");
-  var dmPrev = document.getElementById("dmPrev");
-  var dmNext = document.getElementById("dmNext");
   var dmStamp = document.getElementById("dmStamp");
   var dmWrap = document.getElementById("dmWrap");
   state.dmSeasons = {};
@@ -1524,8 +1522,6 @@
         dmSeasonSelect.innerHTML = idx.seasons.map(function (y) { return '<option value="' + y + '">' + y + "</option>"; }).join("");
         dmSeasonSelect.onchange = function () { loadDmSeason(Number(dmSeasonSelect.value)).then(function () { writeUrl(); }); };
         dmDaySelect.onchange = function () { renderDailyMatchups(); writeUrl(); };
-        dmPrev.onclick = function () { stepDmDay(-1); };
-        dmNext.onclick = function () { stepDmDay(1); };
         return loadDmSeason(idx.seasons[0]);
       })
       .catch(function () {});
@@ -1565,14 +1561,6 @@
     });
   }
 
-  function stepDmDay(dir) {
-    // Options are newest first, so "next day" is one option up.
-    var i = dmDaySelect.selectedIndex - dir;
-    if (i < 0 || i >= dmDaySelect.options.length) return;
-    dmDaySelect.selectedIndex = i;
-    renderDailyMatchups();
-    writeUrl();
-  }
 
   // name = canonical (links), shown = the era's name when the two differ.
   function dmTeamLink(name, shown, season) {
@@ -1613,8 +1601,6 @@
     var ps = day.playoffs;
     // Playoff odds: regular-season days only (the WNBA has no play-in).
     var showPo = !ps;
-    dmPrev.disabled = dmDaySelect.selectedIndex >= dmDaySelect.options.length - 1;
-    dmNext.disabled = dmDaySelect.selectedIndex <= 0;
     dmNote.textContent = "Win probability, line, and O/U for every game from LOBO's ratings going into the day. " +
       "Stakes show each team's playoff and title odds with a win and with a loss.";
 
@@ -1828,6 +1814,7 @@
 
   // Any link beats the automatic landing tab.
   url = U.create({ tabs: URL_TABS, activateTab: activateTab, onLink: function () { state.userPickedTab = true; } });
+  U.steppers();   // ◀ ▶ around every Season / Week / Date / Day dropdown (sports-url.js)
 
   buildPills("tsViewPills", state.tsView, onTsView, TS_VIEW_OPTS);
   tsSeasonSelect.hidden = true;

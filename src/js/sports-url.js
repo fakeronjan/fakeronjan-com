@@ -32,6 +32,76 @@
     return allowed.indexOf(value) !== -1 ? value : dflt;
   }
 
+  // ◀ ▶ arrows around a dropdown that steps through an ordered list (season,
+  // week, date, day): ◀ moves one option earlier, ▶ one later, whichever way
+  // the options run, and each greys out at its end. A step fires the
+  // dropdown's own change event, so the page's handler renders and writes the
+  // URL as if the option were picked by hand. The arrows follow the
+  // dropdown's hidden state and refresh when its options or value change.
+  var STEP_LABELS = { Season: 1, Week: 1, Date: 1, Day: 1 };
+  function stepper(sel) {
+    if (!sel || sel.dataset.stepper) return;
+    sel.dataset.stepper = "1";
+    var wrap = document.createElement("span");
+    wrap.className = "step-nav";
+    var noun = (sel.getAttribute("aria-label") || "option").toLowerCase();
+    function btn(html, label) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "pill";
+      b.innerHTML = html;
+      b.setAttribute("aria-label", label + " " + noun);
+      return b;
+    }
+    var prev = btn("&#9664;", "Previous"), next = btn("&#9654;", "Next");
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.appendChild(prev);
+    wrap.appendChild(sel);
+    wrap.appendChild(next);
+    // +1 when the list runs newest first (the fleet's usual order).
+    function towardOlder() {
+      var o = sel.options, n = o.length;
+      if (n < 2) return 1;
+      var a = o[0].value, z = o[n - 1].value, na = Number(a), nz = Number(z);
+      var newestFirst = a !== "" && z !== "" && !isNaN(na) && !isNaN(nz) ? na > nz : a > z;
+      return newestFirst ? 1 : -1;
+    }
+    function target(dir) { return sel.selectedIndex + (dir < 0 ? towardOlder() : -towardOlder()); }
+    function refresh() {
+      wrap.hidden = sel.hidden;
+      var n = sel.options.length;
+      prev.disabled = !(target(-1) >= 0 && target(-1) < n);
+      next.disabled = !(target(1) >= 0 && target(1) < n);
+    }
+    function step(dir) {
+      var i = target(dir);
+      if (i < 0 || i >= sel.options.length) return;
+      sel.selectedIndex = i;
+      refresh();
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    prev.addEventListener("click", function () { step(-1); });
+    next.addEventListener("click", function () { step(1); });
+    sel.addEventListener("change", refresh);
+    new MutationObserver(refresh).observe(sel, { childList: true, attributes: true, attributeFilter: ["hidden"] });
+    // Pages also set the value in code (links, defaults): catch those too.
+    ["value", "selectedIndex"].forEach(function (prop) {
+      var d = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, prop);
+      Object.defineProperty(sel, prop, {
+        configurable: true,
+        get: function () { return d.get.call(this); },
+        set: function (v) { d.set.call(this, v); refresh(); },
+      });
+    });
+    refresh();
+  }
+  // Every Season / Week / Date / Day dropdown on the page.
+  function steppers(root) {
+    (root || document).querySelectorAll("select.sport-select").forEach(function (sel) {
+      if (STEP_LABELS[sel.getAttribute("aria-label")]) stepper(sel);
+    });
+  }
+
   // Seasons in the data are numbers; anything not in the list gets the newest.
   function seasonFrom(value, seasons) {
     var n = Number(value);
@@ -127,5 +197,7 @@
     pick: pick,
     seasonFrom: seasonFrom,
     optionNumbers: optionNumbers,
+    stepper: stepper,
+    steppers: steppers,
   };
 })();

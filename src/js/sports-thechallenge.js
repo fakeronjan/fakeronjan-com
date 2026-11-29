@@ -630,7 +630,7 @@
     var notes = {
       career: "Top 50 careers by sum of positive end-of-season ratings. Rewards quality × longevity.",
       components: "Same Top 50 as Best Careers, but each ERA column is computed from an isolation run (only that event type counts). Columns are NOT additive - they show which dimension drives each player.",
-      seasons: "Top 50 single-season ratings (end-of-season rating, filtered to that season's cast).",
+      seasons: "Top 50 single-season ratings (end-of-season rating, filtered to that season's cast)",
     };
     document.getElementById("goatNote").textContent = notes[state.goatView];
   }

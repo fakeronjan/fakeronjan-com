@@ -146,7 +146,7 @@
       '<div class="proj-labs">' + (q[0] === q[2] ? lab((lo + hi) / 2, q[0]) : lab(a, q[0]) + lab(b, q[2])) + "</div></div>";
   }
   var PROJ_TITLE = "Median record from simulating the rest of the regular season with current ratings. The bar shows the 10th to 90th percentile of wins.";
-  var CFP_ODDS_TITLE = "Probability of making the College Football Playoff, from simulating the rest of the season, the conference title games and the selection committee's choices with current ratings.";
+  var CFP_ODDS_TITLE = "Probability of making the College Football Playoff, from simulating the rest of the season, the conference title games and the selection committee's choices with current ratings";
   var TITLE_ODDS_TITLE = "Probability of winning the national championship, from simulating the rest of the season, the selection committee and the playoff with current ratings. League-wide probabilities sum to 100%.";
 
   function fmtRankMove(rank, prevRank) {
@@ -1254,8 +1254,6 @@
         wmSeasonSelect.innerHTML = idx.seasons.map(function (y) { return '<option value="' + y + '">' + y + "</option>"; }).join("");
         wmSeasonSelect.onchange = function () { loadWmSeason(Number(wmSeasonSelect.value)).then(function () { writeUrl(); }); };
         wmWeekSelect.onchange = function () { renderWeeklyMatchups(); writeUrl(); };
-        wmPrev.onclick = function () { stepWmWeek(-1); };
-        wmNext.onclick = function () { stepWmWeek(1); };
         return loadWmSeason(idx.seasons[0]);
       })
       .catch(function () {});
@@ -1309,24 +1307,12 @@
       (wmKickoff(g) ? '<div class="wm-mark-line sub-line-italic">' + mark + "</div>" : "");
   }
 
-  // Week options run newest first, so "next week" is one option up.
-  var wmPrev = document.getElementById("wmPrev");
-  var wmNext = document.getElementById("wmNext");
-  function stepWmWeek(dir) {
-    var i = wmWeekSelect.selectedIndex - dir;
-    if (i < 0 || i >= wmWeekSelect.options.length) return;
-    wmWeekSelect.selectedIndex = i;
-    renderWeeklyMatchups();
-    writeUrl();
-  }
 
   function renderWeeklyMatchups() {
     var d = state.wmSeasons[state.wmSeason];
     if (!d) return;
     var week = Number(wmWeekSelect.value);
     var wk = d.weeks.filter(function (w) { return w.week === week; })[0];
-    wmPrev.disabled = wmWeekSelect.selectedIndex >= wmWeekSelect.options.length - 1;
-    wmNext.disabled = wmWeekSelect.selectedIndex <= 0;
     var bowls = week === WM_BOWLS;
     var ps = week > WM_BOWLS;              // CFP rounds
     wmNote.textContent = bowls
@@ -1555,6 +1541,7 @@
 
   // Any link beats the automatic landing tab.
   url = U.create({ tabs: URL_TABS, activateTab: activateTab, onLink: function () { state.userPickedTab = true; } });
+  U.steppers();   // ◀ ▶ around every Season / Week / Date / Day dropdown (sports-url.js)
 
   buildPills("tsViewPills", state.tsView, onTsView, TS_VIEW_OPTS);
   tsSeasonSelect.hidden = true;
