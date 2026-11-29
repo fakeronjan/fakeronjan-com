@@ -2448,18 +2448,45 @@
     var series = wa === wb ? "Split " + wa + "-" + wb + tie : (wa > wb ? rvNick(order[0]) + " " + wa + "-" + wb : rvNick(order[1]) + " " + wb + "-" + wa) + tie;
     var sr = state.rvScores && state.rvScores[d.slug] && state.rvScores[d.slug][grp.season];
     var rScore = Array.isArray(sr) ? sr[0] : sr, rRank = Array.isArray(sr) ? sr[1] : null;
-    var parts = ['<b class="rv-season-yr">' + rvSeasonLabel(grp.season) + "</b>"];
-    if (rRank != null) parts.push("<span>Rank <b>" + rRank + "</b></span>");
-    if (rScore != null) parts.push("<span>Rivalry Score <b>" + rScore + "</b></span>");
-    parts.push("<span>" + series + "</span>");
-    po.forEach(function (x) { parts.push("<span>" + x + "</span>"); });
-    order.forEach(function (team) {
-      var f = rvFinal(team, grp.season);
-      if (f) parts.push('<span><span class="wm-rank">' + f.rank + "</span>" + rvNick(team) + ' <span class="wm-dim">' + f.rec + "</span></span>");
+    // Column-aligned: each cell holds the season's version of the game rows'
+    // cell (both teams' rank and record, average Quality/Stakes/Juice with the
+    // high, the pick record, the series and any playoff result). Phones, with
+    // the Season and Result columns hidden, get the year and series in Matchup.
+    var avg = {}, hi = {};
+    ["quality", "stakes", "juice"].forEach(function (k) {
+      var v = grp.games.map(function (m) { return m[k]; }).filter(function (x) { return x != null; });
+      avg[k] = v.length ? Math.round(v.reduce(function (s, x) { return s + x; }, 0) / v.length) : null;
+      hi[k] = v.length > 1 ? Math.max.apply(null, v) : null;   // one meeting: the average is the game
     });
-    if (best != null) parts.push("<span>Highest Juice <b>" + best + "</b></span>");
-    return '<tr class="rv-season"><td colspan="9"><button type="button" class="rv-season-btn" data-rv-season="' + key + '" aria-expanded="' + open + '">' +
-      '<span class="rv-caret" aria-hidden="true">' + (open ? "&#9662;" : "&#9656;") + "</span>" + parts.join('<span class="rv-sep" aria-hidden="true">&middot;</span>') + "</button></td></tr>";
+    var pw = 0, pl = 0;
+    grp.games.forEach(function (m) {
+      if (m.p_home == null) return;
+      var ok = dmCorrect(rvGameObj(m));
+      if (ok === true) pw++; else if (ok === false) pl++;
+    });
+    function btn(inner) {
+      return '<button type="button" class="rv-season-btn" data-rv-season="' + key + '" aria-expanded="' + open + '">' +
+        '<span class="rv-caret" aria-hidden="true">' + (open ? "&#9662;" : "&#9656;") + "</span>" + inner + "</button>";
+    }
+    var yr = '<b class="rv-season-yr">' + rvSeasonLabel(grp.season) + "</b>";
+    var rs = [rRank != null ? "Rank " + rRank : null, rScore != null ? "Score " + rScore : null].filter(Boolean).join(" &middot; ");
+    var teams = order.map(function (team) {
+      var f = rvFinal(team, grp.season);
+      return '<div><span class="wm-at"></span><span class="wm-rank">' + (f ? f.rank : "") + "</span>" + rvNickLink(team, grp.season) +
+        (f ? ' <span class="wm-dim rv-mrec">' + f.rec + "</span>" : "") + "</div>";
+    }).join("");
+    function met(k) { return avg[k] == null ? "-" : '<div class="od-val">' + avg[k] + "</div>" + (hi[k] != null ? '<div class="od-rank">high ' + hi[k] + "</div>" : ""); }
+    var dash = '<span class="wm-dim">-</span>';
+    return '<tr class="rv-season">' +
+      '<td class="col-hide-mobile rv-hide-720 sort-active">' + btn(yr) + (rs ? '<div class="sub-line-italic">' + rs + "</div>" : "") + "</td>" +
+      '<td class="wm-matchup"><div class="rv-show-720">' + btn(yr + (rs ? ' <span class="wm-dim">' + rs + "</span>" : "")) + "</div>" + teams +
+      '<div class="rv-mseries sub-line-italic">' + series + "</div></td>" +
+      '<td class="col-od col-hide-mobile rv-hide-m8">' + met("quality") + "</td>" +
+      '<td class="col-od col-hide-mobile rv-hide-m8">' + met("stakes") + "</td>" +
+      '<td class="col-od wm-juice">' + met("juice") + "</td>" +
+      '<td class="col-od col-hide-mobile">' + (pw + pl ? pw + "-" + pl : dash) + "</td>" +
+      '<td class="col-hide-tablet">' + dash + '</td><td class="col-hide-tablet">' + dash + "</td>" +
+      '<td class="wm-result col-hide-mobile"><span class="rv-sr">' + series + "</span>" + po.map(function (x) { return '<div class="sub-line-italic">' + x + "</div>"; }).join("") + "</td></tr>";
   }
 
   function renderRivalryMeetings(d) {

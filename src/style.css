@@ -1858,6 +1858,13 @@ table.top5 td.rating, table.top5 th.col-rating { color: var(--accent); font-weig
 .rv-season-yr { font-size: 1rem; }
 .rv-caret { color: var(--muted); width: 0.8rem; }
 .rv-sep { color: var(--muted); }
+.rv-season .rv-season-yr { margin-right: 0.15rem; }
+.rv-season .od-rank { font-style: normal; }
+.rv-season td.wm-result { white-space: normal; min-width: 7rem; }   /* playoff lines wrap; the series stays whole */
+.rv-season .rv-sr { white-space: nowrap; }
+.rv-show-720, .rv-mseries { display: none; }
+@media (max-width: 720px) { .rv-show-720 { display: block; margin-bottom: 0.15rem; } }
+@media (max-width: 640px) { .rv-mseries { display: block; } }
 .rv-chart-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.75rem; color: var(--muted); margin-top: 0.4rem; }
 .rv-chart-key span { display: inline-flex; align-items: center; gap: 0.3rem; }
 .rv-chart-key span:nth-child(-n+2) { color: var(--fg); font-weight: 600; }
@@ -1870,6 +1877,7 @@ table.top5 td.rating, table.top5 th.col-rating { color: var(--accent); font-weig
 @media (max-width: 960px) { .rv-table .col-hide-narrow { display: none; } }
 @media (max-width: 1060px) { .rv-meet-table .col-hide-tablet { display: none; } }
 @media (max-width: 900px) { .rv-split-table .rv-hide-t { display: none; } }
+@media (max-width: 760px) { .rv-split-table th { white-space: normal; } }   /* "Stanley Cup Finals", "World Series" stack */
 @media (max-width: 800px) { .rv-meet-table .rv-hide-m8, .rv-split-table .rv-hide-m8 { display: none; } }
 @media (max-width: 720px) { .rv-table .rv-hide-720, .rv-meet-table .rv-hide-720 { display: none; } }
 @media (max-width: 430px) { .rv-table th, .rv-table td { padding-left: 0.3rem; padding-right: 0.3rem; } .rv-table { font-size: 0.78rem; } }
