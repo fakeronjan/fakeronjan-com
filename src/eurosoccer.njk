@@ -23,6 +23,7 @@ eleventyComputed:
     <button class="sport-tab active" data-tab="standings" type="button">Standings</button>
     <button class="sport-tab" data-tab="daily-matchups" id="zdDmNav" hidden type="button">Daily Matchups</button>
     <button class="sport-tab" data-tab="team-summary" type="button">Club Summary</button>
+    <button class="sport-tab" data-tab="rivalries" id="zdRvNav" hidden type="button">Rivalries <span class="tab-tag">Alpha</span></button>
     <button class="sport-tab" data-tab="league-history" type="button">League Winners</button>
     <button class="sport-tab" data-tab="goat" type="button">GOAT Table</button>
   </nav>
@@ -36,6 +37,32 @@ eleventyComputed:
     </div>
     <div id="zdDisrupted" class="sport-disrupted-note" hidden></div>
     <div id="zdStandingsTable" class="sport-table-wrap"></div>
+  </section>
+
+  <section class="sport-view" data-view="rivalries" id="rivalries" hidden>
+    <div class="pill-group sport-pill-wrap" id="rvLeaguePills"></div>
+    <div class="sport-controls">
+      <select id="rvSeasonSelect" class="sport-select" aria-label="Season"></select>
+      <select id="rvTeamSelect" class="sport-select" aria-label="Team"></select>
+      <select id="rvOppSelect" class="sport-select" aria-label="Opponent"></select>
+      <button id="rvClear" class="pill" type="button" hidden>Clear selections</button>
+    </div>
+    <h2 id="rvTitle" class="sport-subhead" hidden></h2>
+    <p class="sport-note" id="rvNote"></p>
+    <div id="rvStamp" class="wc-stamp"></div>
+    <div id="rvWrap" class="sport-table-wrap"><p class="sport-loading">Loading rivalries...</p></div>
+    <div id="rvChartBox" hidden>
+      <div class="sport-controls">
+        <select id="rvChartView" class="sport-select" aria-label="Snapshot">
+          <option value="eos">End of season</option>
+          <option value="all">All weeks</option>
+        </select>
+      </div>
+      <div class="sport-chart-wrap"><svg id="rvChart" role="img" aria-label="Both teams' DILLON rating over time"></svg></div>
+      <div class="rv-chart-key" id="rvChartKey"></div>
+    </div>
+    <div id="rvSplitWrap" class="sport-table-wrap"></div>
+    <div id="rvMeetWrap" class="sport-table-wrap"></div>
   </section>
 
   <section class="sport-view" data-view="daily-matchups" id="daily-matchups" hidden>
@@ -68,7 +95,10 @@ eleventyComputed:
       </select>
     </div>
     <div id="tsDisruptedTop" class="sport-disrupted-note" hidden></div>
-    <div id="tsChartWrap" class="sport-chart-wrap" hidden><svg id="tsChart"></svg></div>
+    <div class="ts-top">
+      <div id="tsChartWrap" class="sport-chart-wrap" hidden><svg id="tsChart"></svg></div>
+      <div id="tsRivals" class="ts-rivals" hidden></div>
+    </div>
     <div id="tsTableWrap" class="sport-table-wrap"><p class="sport-loading">Select a club above</p></div>
     <div id="tsDisruptedBottom" class="sport-disrupted-note sport-disrupted-note-bottom" hidden></div>
   </section>

@@ -1885,6 +1885,9 @@ table.top5 td.rating, table.top5 th.col-rating { color: var(--accent); font-weig
 @media (max-width: 430px) { .rv-table.rv-long .rv-series { display: none; } }   /* on the pair page instead */
 @media (max-width: 430px) { .rv-table.rv-long { font-size: 0.72rem; } .rv-table.rv-long th, .rv-table.rv-long td { padding-left: 0.2rem; padding-right: 0.2rem; } }
 /* Colleges: the school alone once the full name (with mascot) stops fitting */
+@media (max-width: 1780px) { .rv-table.rv-long-xl .col-hide-wide { display: none; } }   /* Euro: wide-only columns step out earlier */
+/* Euro clubs: longest full names in the fleet ("Club Atlético de Madrid"): short names below 1600px */
+@media (max-width: 1600px) { .rv-table.rv-long-xl .rv-full { display: none; } .rv-table.rv-long-xl .rv-nick { display: inline; } }
 @media (max-width: 1200px) { .rv-table.rv-long-full .rv-full { display: none; } .rv-table.rv-long-full .rv-nick { display: inline; } }
 @media (max-width: 400px) { .rv-split-table th, .rv-split-table td { padding-left: 0.3rem; padding-right: 0.3rem; } }
 @media (max-width: 640px) { .rv-table .rank-move { display: block; margin-left: 0; line-height: 1.1; } }

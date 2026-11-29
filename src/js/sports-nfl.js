@@ -1818,10 +1818,18 @@
     rvTitle.hidden = false;
     rvTitle.textContent = rvName(ta) + " vs. " + rvName(tb);
     if (!p) {
+      // Not in this season's table (unranked, or never met): the pair file
+      // has every meeting if they've played; no file means they haven't.
       rvNote.textContent = "";
-      rvStamp.innerHTML = ""; rvSplitWrap.innerHTML = ""; rvMeetWrap.innerHTML = ""; rvChartBox.hidden = true;
-      rvWrap.innerHTML = '<p class="sport-loading">These two have not met since 1970</p>';
-      return;
+      rvWrap.innerHTML = ""; rvStamp.innerHTML = ""; rvSplitWrap.innerHTML = ""; rvChartBox.hidden = true;
+      rvMeetWrap.innerHTML = '<p class="sport-loading">Loading meetings...</p>';
+      var cached = state.rvPairs[slug];
+      return (cached ? Promise.resolve(cached) : fetch(BASE + "/rivalries/pairs/" + slug + ".json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }))
+        .then(function (d) {
+          state.rvPairs[slug] = d;
+          if (rvOppSelect.value && rvTeamSelect.value && (rvSlugName(rvTeamSelect.value) === ta)) renderRivalryDetail(d, ta, tb);
+        })
+        .catch(function () { rvMeetWrap.innerHTML = '<p class="sport-loading">These two have not met since 1970</p>'; });
     }
     rvNote.textContent = "";
     rvWrap.innerHTML = '<table class="sport-table rv-table"><thead><tr><th class="col-num">Rank</th>' +
