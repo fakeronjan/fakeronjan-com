@@ -559,6 +559,9 @@
       });
     }
 
+    // Reserve the Top Rivals card's space before the chart measures its width,
+    // so the chart is drawn at its final size (and the card matches its height).
+    tsRivals.hidden = false;
     drawChart(rows, seasonFilter);
     renderTopRivals(slug, seasonFilter);
 
@@ -2155,10 +2158,10 @@
       function cols(t, s) {
         if (!TC) return null;
         for (var k = 0; k <= 10; k++) {
-          var c = TC.line("NFL", t, s + k) || TC.line("NFL", t, s - k);
+          var c = TC.line("NBA", t, s + k) || TC.line("NBA", t, s - k);
           if (c) return c;
         }
-        return TC.line("NFL", t, null);
+        return TC.line("NBA", t, null);
       }
       var cur = teams.map(function (t, i) { var last = P[i].length ? P[i][P[i].length - 1][2] : first; return cols(t, last); });
       var roles = ["p", "p"];
@@ -2482,13 +2485,17 @@
       var rows = d.pairs.filter(function (p) { return (p.a === team || p.b === team) && p.score != null; }).slice(0, 5);
       if (!rows.length) { tsRivals.hidden = true; return; }
       tsRivals.innerHTML = '<div class="ts-rivals-head">Top Rivals <span class="wm-dim">' + fmtSeason(season) + "</span></div>" +
-        '<ol class="ts-rivals-list">' + rows.map(function (p) {
+        '<table class="ts-rivals-table"><thead><tr><th class="ts-rk">Rank</th><th>Opponent</th>' +
+        '<th class="ts-num">Rivalry<br>Score</th><th>Series</th></tr></thead><tbody>' +
+        rows.map(function (p, i) {
           var mine = p.a === team, opp = mine ? p.b : p.a, oppName = p.current_names[mine ? 1 : 0];
           var us = mine ? p.a_w : p.b_w, them = mine ? p.b_w : p.a_w;
-          return '<li><button type="button" class="ts-rival" data-opp="' + state.nameToSlug[opp] + '" data-season="' + season + '">' +
-            '<span class="ts-rival-name" title="' + oppName + '" data-team-slug="' + state.nameToSlug[opp] + '" data-season="' + season + '">' + dmNick(oppName) + "</span>" +
-            "<b>" + p.score + '</b><span class="wm-dim">' + us + "-" + them + (p.ties ? "-" + p.ties : "") + "</span></button></li>";
-        }).join("") + "</ol>";
+          return '<tr><td class="ts-rk">' + (i + 1) + "</td>" +
+            '<td><button type="button" class="ts-rival" data-opp="' + state.nameToSlug[opp] + '" data-season="' + season + '" title="' + oppName + '">' +
+            '<span class="ts-rival-name" data-team-slug="' + state.nameToSlug[opp] + '" data-season="' + season + '">' + dmNick(oppName) + "</span></button></td>" +
+            '<td class="ts-num"><b>' + p.score + "</b></td>" +
+            "<td>" + us + "-" + them + (p.ties ? "-" + p.ties : "") + "</td></tr>";
+        }).join("") + "</tbody></table>";
       if (window.TeamColors) tsRivals.querySelectorAll(".ts-rival-name").forEach(function (el) { TeamColors.decorate(el, "NBA"); });
       tsRivals.hidden = false;
     }).catch(function () { tsRivals.hidden = true; });
