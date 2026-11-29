@@ -698,6 +698,20 @@ footer {
   border-radius: 8px;
 }
 .sport-chart-wrap svg { width: 100%; height: auto; display: block; }
+/* Team Summary: Top Rivals card beside the rating chart (stacks under it on narrow screens) */
+.ts-top { display: flex; gap: 1rem; align-items: flex-start; }
+.ts-top > .sport-chart-wrap { flex: 1 1 auto; min-width: 0; }
+.ts-rivals { flex: 0 0 15.5rem; margin-bottom: 1rem; padding: 0.75rem 1rem; border: 1px solid var(--muted); border-radius: 8px; }
+.ts-rivals-head { font-weight: 700; font-size: 0.85rem; margin-bottom: 0.35rem; }
+.ts-rivals-list { margin: 0; padding-left: 1.2rem; }
+.ts-rivals-list li { padding: 0.12rem 0; }
+.ts-rival { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) 2rem 3.6rem; column-gap: 0.4rem; width: 100%; align-items: baseline; text-align: left; }
+.ts-rival b { text-align: right; }
+.ts-rival .wm-dim { text-align: right; font-variant-numeric: tabular-nums; }
+.ts-rival-name { min-width: 0; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ts-rival:hover .ts-rival-name, .ts-rival:focus-visible .ts-rival-name { text-decoration: underline; }
+.ts-rival b { font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) { .ts-top { flex-direction: column; gap: 0; } .ts-rivals { flex-basis: auto; } }
 
 .sport-pill-wrap { flex-wrap: wrap; }
 

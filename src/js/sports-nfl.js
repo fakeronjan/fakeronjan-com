@@ -556,6 +556,7 @@
     }
 
     drawChart(rows, seasonFilter);
+    renderTopRivals(slug, seasonFilter);
 
     var canonical = data.team;
     var isSingle = state.tsView === "single";
@@ -1731,6 +1732,7 @@
         rvSeasonSelect.value = String(idx.season);
         rvSeasonSelect.onchange = function () { rvLoadSeason(Number(rvSeasonSelect.value)).then(function () { renderRivalries(); writeUrl(); }); };
         rvNav.hidden = false;
+        if (tsTeamSelect.value) renderTopRivals(tsTeamSelect.value, state.tsView === "single" ? tsSeasonSelect.value : "all");
         var opts = '<option value="">- Any team -</option>' + state.teamsIndex.map(function (t) {
           return '<option value="' + t.slug + '">' + t.name + "</option>";
         }).join("");
@@ -2433,6 +2435,53 @@
     attachLinks(poWrap);
   }
 
+
+  // ── Top Rivals card (Team Summary) ─────────────────────────────────────
+  // The team's five highest Rivalry Scores for the view's time frame: the
+  // current season in the all-seasons view, the chosen season otherwise.
+  // Each opens that rivalry's page for the same season.
+  var tsRivals = document.getElementById("tsRivals");
+  function renderTopRivals(slug, seasonFilter) {
+    var team = slug && state.teamsIndex ? rvSlugName(slug) : null;
+    if (!state.rvIndex || !team) { tsRivals.hidden = true; return; }
+    var season = seasonFilter === "all" ? state.rvIndex.season : Number(seasonFilter);
+    if (!season) { tsRivals.hidden = true; return; }   // season list not filled yet; the next render has it
+    var doc = state.rvSeasonDocs[season];
+    var load = doc ? Promise.resolve(doc) : fetch(BASE + "/rivalries/seasons/" + season + ".json")
+      .then(function (r) { return r.json(); }).then(function (d) { state.rvSeasonDocs[season] = d; return d; });
+    load.then(function (d) {
+      if (tsTeamSelect.value !== slug) return;
+      var rows = d.pairs.filter(function (p) { return (p.a === team || p.b === team) && p.score != null; }).slice(0, 5);
+      if (!rows.length) { tsRivals.hidden = true; return; }
+      tsRivals.innerHTML = '<div class="ts-rivals-head">Top Rivals <span class="wm-dim">' + String(season) + "</span></div>" +
+        '<ol class="ts-rivals-list">' + rows.map(function (p) {
+          var mine = p.a === team, opp = mine ? p.b : p.a, oppName = p.current_names[mine ? 1 : 0];
+          var us = mine ? p.a_w : p.b_w, them = mine ? p.b_w : p.a_w;
+          return '<li><button type="button" class="ts-rival" data-opp="' + state.nameToSlug[opp] + '" data-season="' + season + '">' +
+            '<span class="ts-rival-name" title="' + oppName + '" data-team-slug="' + state.nameToSlug[opp] + '" data-season="' + season + '">' + wmNick(oppName) + "</span>" +
+            "<b>" + p.score + '</b><span class="wm-dim">' + us + "-" + them + (p.ties ? "-" + p.ties : "") + "</span></button></li>";
+        }).join("") + "</ol>";
+      if (window.TeamColors) tsRivals.querySelectorAll(".ts-rival-name").forEach(function (el) { TeamColors.decorate(el, "NFL"); });
+      tsRivals.hidden = false;
+    }).catch(function () { tsRivals.hidden = true; });
+  }
+  tsRivals.addEventListener("click", function (e) {
+    var b = e.target.closest(".ts-rival");
+    if (!b || !state.rvIndex) return;
+    var S = Number(b.dataset.season), teamSlug = tsTeamSelect.value;
+    state.userPickedTab = true;
+    activateTab("rivalries");
+    var go = S === state.rvIndex.season ? Promise.resolve(rvUseSeason(state.rvIndex)) : rvLoadSeason(S);
+    go.then(function () {
+      rvSeasonSelect.value = String(S);
+      rvTeamSelect.value = teamSlug;
+      rvOppSelect.value = b.dataset.opp;
+      renderRivalries();
+      writeUrl(true);
+      window.scrollTo(0, 0);
+    });
+  });
+
   // ═══════════════════════════════ URL state ═══════════════════════════════
   // Shareable URLs (see sports-url.js): per tab, which settings go in the
   // address bar and how a link restores them.
@@ -2535,6 +2584,7 @@
         if (!slug || !U.hasOption(tsTeamSelect, slug)) {
           tsTeamSelect.value = "";
           tsChartWrap.hidden = true;
+          tsRivals.hidden = true;
           document.getElementById("tsDisruptedTop").hidden = true;
           document.getElementById("tsDisruptedBottom").hidden = true;
           tsTableWrap.innerHTML = '<p class="sport-loading">Select a team above</p>';
