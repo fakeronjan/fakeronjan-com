@@ -1828,6 +1828,13 @@ table.top5 td.rating, table.top5 th.col-rating { color: var(--accent); font-weig
 /* Round names wrap under the season or score instead of widening the column */
 .rv-table .od-rank, .rv-meet-table .rv-round { white-space: normal; max-width: 7.5rem; }
 #rvSplitWrap, #rvMeetWrap, #rvChartBox { margin-top: 1rem; }
+.rv-season td { background: color-mix(in srgb, var(--accent) 7%, transparent); padding-top: 0.45rem; padding-bottom: 0.45rem; }
+.rv-season-btn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.5rem; width: 100%; white-space: normal; }
+.rv-season-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rv-season-btn .wm-rank { min-width: 0; margin-right: 0.25rem; }
+.rv-season-yr { font-size: 1rem; }
+.rv-caret { color: var(--muted); width: 0.8rem; }
+.rv-sep { color: var(--muted); }
 .rv-chart-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.75rem; color: var(--muted); margin-top: 0.4rem; }
 .rv-chart-key span { display: inline-flex; align-items: center; gap: 0.3rem; }
 .rv-chart-key span:nth-child(-n+2) { color: var(--fg); font-weight: 600; }
@@ -1842,6 +1849,7 @@ table.top5 td.rating, table.top5 th.col-rating { color: var(--accent); font-weig
 @media (max-width: 800px) { .rv-meet-table .rv-hide-m8, .rv-split-table .rv-hide-m8 { display: none; } }
 @media (max-width: 720px) { .rv-table .rv-hide-720, .rv-meet-table .rv-hide-720 { display: none; } }
 @media (max-width: 400px) { .rv-table th, .rv-table td { padding-left: 0.3rem; padding-right: 0.3rem; } }
+@media (max-width: 640px) { .rv-table .rank-move { display: block; margin-left: 0; line-height: 1.1; } }
 .rv-nick, .rv-mscore { display: none; }
 .rv-mscore.rv-win { font-weight: 700; }
 @media (max-width: 640px) {
