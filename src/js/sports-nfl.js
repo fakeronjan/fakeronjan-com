@@ -1723,7 +1723,7 @@
         rvNav.hidden = false;
         if (tsTeamSelect.value) renderTopRivals(tsTeamSelect.value, state.tsView === "single" ? tsSeasonSelect.value : "all");
         var opts = '<option value="">- Any team -</option>' + state.teamsIndex.map(function (t) {
-          return '<option value="' + t.slug + '">' + t.name + "</option>";
+          return '<option value="' + t.slug + '">' + (t.name || t.team) + "</option>";
         }).join("");
         rvTeamSelect.innerHTML = opts;
         rvOppSelect.innerHTML = opts.replace("- Any team -", "- Any opponent -");
@@ -1745,7 +1745,7 @@
 
   function rvSlugName(slug) {
     var t = state.teamsIndex.filter(function (x) { return x.slug === slug; })[0];
-    return t ? t.name : null;
+    return t ? (t.name || t.team) : null;   // GRIFFEY's index calls it "team"
   }
 
   // A team picked in one dropdown is greyed out in the other; the clear

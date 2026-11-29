@@ -566,7 +566,11 @@
       });
     }
 
+    // Reserve the Top Rivals card's space before the chart measures its width,
+    // so the chart is drawn at its final size (and the card matches its height).
+    tsRivals.hidden = false;
     drawChart(rows, seasonFilter);
+    renderTopRivals(slug, seasonFilter);
 
     var canonical = data.team;
     var isSingle = state.tsView === "single";
@@ -1746,6 +1750,797 @@
     attachLinks(dmWrap);
   }
 
+  // ═══════════════════════════════ Rivalries ══════════════════════════════
+  // Port of the NBA page's Rivalries (sports-nba.js), NHL terms. Every pair of
+  // franchises that has met (rivalries/index.json), plus one page per pair:
+  // the series, each team's side of it, every game with the Daily Matchups
+  // numbers going in. NBA differences: playoff meetings are series (by
+  // round), regular-season games are labeled by date, seasons read 2023-24.
+
+  var rvNav = document.getElementById("nhlRvNav");
+  var rvTeamSelect = document.getElementById("rvTeamSelect");
+  var rvOppSelect = document.getElementById("rvOppSelect");
+  var rvNote = document.getElementById("rvNote");
+  var rvTitle = document.getElementById("rvTitle");
+  var rvStamp = document.getElementById("rvStamp");
+  var rvWrap = document.getElementById("rvWrap");
+  var rvSplitWrap = document.getElementById("rvSplitWrap");
+  var rvMeetWrap = document.getElementById("rvMeetWrap");
+  state.rvPairs = {};
+  state.rvSort = "score"; state.rvAsc = false;
+  state.rvMeetSort = "date"; state.rvMeetAsc = false;
+
+  var RV_SCORE_TITLE = "65% Zeitgeist, 35% Legacy, 0-100 (50 is average)";
+  var RV_ZEIT_TITLE = "Recent meetings, playoff series, Conference Finals and Stanley Cup Finals, Juice";
+  var RV_LEG_TITLE = "All-time meetings, playoff series, Conference Finals and Stanley Cup Finals, series balance";
+  var RV_ADJ_TITLE = function (m) { return "Average " + m + " of their meetings, recent seasons weighted more"; };
+  var RV_HIGH_TITLE = function () { return "Meetings at 80 or more, last 30 seasons"; };
+  function rvNum(v) { return v == null ? '<span class="wm-dim">-</span>' : Math.round(v); }
+
+  function rvName(team) { return state.rvCurrent[team] || team; }
+  function rvNick(team) { return dmNick(rvName(team)); }
+  // "Packers 22-17" from the leader's side; "Tied 18-18" when even.
+  function rvLead(p, aw, bw, t) {
+    var tie = t ? "-" + t : "";
+    if (aw === bw) return "Tied " + aw + "-" + bw + tie;
+    return aw > bw ? rvNick(p.a) + " " + aw + "-" + bw + tie : rvNick(p.b) + " " + bw + "-" + aw + tie;
+  }
+  function rvRec(rec) {
+    var m = rec.match(/^(\d+)-(\d+)(?:-(\d+))?$/);
+    return [+m[1], +m[2], +(m[3] || 0)];
+  }
+  function rvTeamLink(team) {
+    var slug = state.nameToSlug[team];
+    var nm = '<span class="rv-full">' + rvName(team) + '</span><span class="rv-nick">' + rvNick(team) + "</span>";
+    return slug ? '<span class="team-link linked" data-team-slug="' + slug + '" title="' + rvName(team) + '">' + nm + "</span>" : nm;
+  }
+  // Two lines: the leader (or "Tied"), then the record from their side.
+  function rvLead2(p, aw, bw, t) {
+    var tie = t ? "-" + t : "";
+    if (aw === bw) return '<div class="od-val">Tied</div><div class="od-rank">' + aw + "-" + bw + tie + "</div>";
+    var lead = aw > bw;
+    return '<div class="od-val">' + rvNick(lead ? p.a : p.b) + '</div><div class="od-rank">' + (lead ? aw + "-" + bw : bw + "-" + aw) + tie + "</div>";
+  }
+  var RV_ROUND = { R1: "First Round", R2: "Second Round", "Conf Final": "Conference Final", Final: "Stanley Cup Final" };
+  // A playoff game's round, or a regular-season game's date (M/D).
+  function rvMeetLabel(m) {
+    if (m.round) return RV_ROUND[m.round] || m.round;
+
+    var p = m.date.split("-");
+    return (+p[1]) + "/" + (+p[2]);
+  }
+  function rvOrd(m) { return Date.parse(m.date); }
+  function rvCount(n, recStr, p) {
+    if (!n) return '<span class="wm-dim">-</span>';
+    var r = rvRec(recStr);
+    return '<div class="od-val">' + n + '</div><div class="od-rank">' + rvLead(p, r[0], r[1], r[2]) + "</div>";
+  }
+  function rvLast(p) {
+    var x = p.last_meeting;
+    var hw = x.home_pts > x.away_pts, tie = x.home_pts === x.away_pts;
+    var w = tie ? null : (hw ? x.home : x.away);
+    var sc = Math.max(x.home_pts, x.away_pts) + "-" + Math.min(x.home_pts, x.away_pts);
+    return '<div class="od-val">' + (w ? rvNick(w) + " " + sc : "Tie " + sc) + '</div><div class="od-rank">' +
+      fmtSeason(x.season) + " " + rvMeetLabel(x) + "</div>";
+  }
+  function rvStreak(p) {
+    if (!p.streak.n) return '<span class="wm-dim">-</span>';
+    return '<div class="od-val">' + rvNick(p.streak.team) + '</div><div class="od-rank">W' + p.streak.n + "</div>";
+  }
+
+  // One column list drives the rankings table and the pair page's summary row.
+  var RV_COLS = [
+    { key: "legacy", label: "Legacy", cls: "col-od col-hide-zl", title: RV_LEG_TITLE, val: function (p) { return p.legacy; }, html: function (p) { return rvNum(p.legacy); } },
+    { key: "zeit", label: "Zeitgeist", cls: "col-od col-hide-zl", title: RV_ZEIT_TITLE, val: function (p) { return p.zeitgeist; }, html: function (p) { return rvNum(p.zeitgeist); } },
+    { key: "score", label: "Rivalry Score", cls: "col-od", title: RV_SCORE_TITLE, val: function (p) { return p.score; }, html: function (p) { return rvNum(p.score); } },
+    { key: "games", label: "Games", cls: "col-od rv-hide-720", val: function (p) { return p.games; }, html: function (p) { return p.games + '<div class="od-rank">' + p.first + "-" + p.last + "</div>"; } },
+    { key: "series", label: "Series", cls: "col-od", title: "Series leader and record", val: function (p) { return p.balance; }, html: function (p) { return rvLead2(p, p.a_w, p.b_w, p.ties); } },
+    { key: "ps", label: "Playoffs", cls: "col-od", val: function (p) { return p.ps_games; }, html: function (p) { return rvCount(p.ps_games, p.ps_record, p); } },
+    { key: "sb", label: "Stanley Cup Finals", cls: "col-od rv-hide-720", val: function (p) { return p.sb_games; }, html: function (p) { return rvCount(p.sb_games, p.sb_record, p); } },
+    { key: "quality", label: "Quality", cls: "col-od col-hide-narrow", title: RV_ADJ_TITLE("Quality"), val: function (p) { return p.quality_adj; }, html: function (p) { return rvNum(p.quality_adj); } },
+    { key: "stakes", label: "Stakes", cls: "col-od col-hide-narrow", title: RV_ADJ_TITLE("Stakes"), val: function (p) { return p.stakes_adj; }, html: function (p) { return rvNum(p.stakes_adj); } },
+    { key: "juice", label: "Juice", cls: "col-od col-hide-narrow", title: RV_ADJ_TITLE("Juice"), val: function (p) { return p.juice_adj; }, html: function (p) { return rvNum(p.juice_adj); } },
+    { key: "qhigh", label: "Quality 80+", cls: "col-od col-hide-wide", title: RV_HIGH_TITLE("Quality"), val: function (p) { return p.quality_high; }, html: function (p) { return p.quality_high; } },
+    { key: "shigh", label: "Stakes 80+", cls: "col-od col-hide-wide", title: RV_HIGH_TITLE("Stakes"), val: function (p) { return p.stakes_high; }, html: function (p) { return p.stakes_high; } },
+    { key: "jhigh", label: "Juice 80+", cls: "col-od col-hide-wide", title: RV_HIGH_TITLE("Juice"), val: function (p) { return p.juice_high; }, html: function (p) { return p.juice_high; } },
+    { key: "close", label: "One-Goal", cls: "col-od col-hide-wide", title: "Games decided by 1 goal", val: function (p) { return p.one_score; }, html: function (p) { return Math.round(p.one_score * 100) + "%"; } },
+    { key: "streak", label: "Streak", cls: "col-od col-hide-tablet", val: function (p) { return p.streak.n; }, html: rvStreak },
+    { key: "last", label: "Last Meeting", cls: "col-od col-hide-tablet", val: function (p) { return rvOrd(p.last_meeting); }, html: rvLast },
+  ];
+  // Mobile keeps the rivalry, its score, and the series.
+  var RV_MOBILE_HIDE = { games: 1, ps: 1, sb: 1 };
+
+  function rvHead(cols, sortKey, asc, attr) {
+    return cols.map(function (c) {
+      var on = c.key === sortKey;
+      var cls = (c.cls || "") + (RV_MOBILE_HIDE[c.key] ? " col-hide-mobile" : "") + (on ? " sort-active" : "");
+      return '<th class="' + cls + '"' + (c.title ? ' title="' + c.title + '"' : "") + '><button type="button" class="th-sort" ' + attr + '="' + c.key + '">' +
+        c.label + (on ? ' <span class="sort-arrow">' + (asc ? "&uarr;" : "&darr;") + "</span>" : "") + "</button></th>";
+    }).join("");
+  }
+  function rvCells(p, sortKey) {
+    return RV_COLS.map(function (c) {
+      var cls = (c.cls || "") + (RV_MOBILE_HIDE[c.key] ? " col-hide-mobile" : "") + (c.key === sortKey ? " sort-active" : "");
+      return '<td class="' + cls + '">' + c.html(p) + "</td>";
+    }).join("");
+  }
+
+  // A season's table: the current one comes with index.json (through the
+  // latest games); completed seasons load from seasons/<year>.json.
+  var rvSeasonSelect = document.getElementById("rvSeasonSelect");
+  state.rvSeasonDocs = {};
+  function rvUseSeason(doc) {
+    state.rvSeason = doc.season;
+    state.rvRows = doc.pairs;
+    state.rvCurrent = {};
+    state.rvBySlug = {};
+    doc.pairs.forEach(function (p) {
+      state.rvCurrent[p.a] = p.current_names[0];
+      state.rvCurrent[p.b] = p.current_names[1];
+      state.rvBySlug[p.slug] = p;
+    });
+  }
+  function rvLoadSeason(season) {
+    var have = state.rvSeasonDocs[season];
+    var p = have ? Promise.resolve(have) : fetch(BASE + "/rivalries/seasons/" + season + ".json").then(function (r) { return r.json(); });
+    return p.then(function (doc) {
+      state.rvSeasonDocs[season] = doc;
+      rvUseSeason(doc);
+      rvSeasonSelect.value = String(season);
+    });
+  }
+
+  function loadRivalries() {
+    return Promise.all([
+      fetch(BASE + "/rivalries/index.json").then(function (r) { return r.json(); }),
+      fetch(BASE + "/rivalries/scores.json").then(function (r) { return r.json(); }).catch(function () { return {}; }),
+    ])
+      .then(function (res) {
+        var idx = res[0];
+        state.rvIndex = idx;
+        state.rvScores = res[1];
+        state.rvIndexBySlug = {};
+        idx.pairs.forEach(function (p) { state.rvIndexBySlug[p.slug] = p; });
+        state.rvSeasonDocs[idx.season] = idx;
+        rvUseSeason(idx);
+        rvSeasonSelect.innerHTML = idx.seasons.map(function (y) { return '<option value="' + y + '">' + fmtSeason(y) + "</option>"; }).join("");
+        rvSeasonSelect.value = String(idx.season);
+        rvSeasonSelect.onchange = function () { rvLoadSeason(Number(rvSeasonSelect.value)).then(function () { renderRivalries(); writeUrl(); }); };
+        rvNav.hidden = false;
+        if (tsTeamSelect.value) renderTopRivals(tsTeamSelect.value, state.tsView === "single" ? tsSeasonSelect.value : "all");
+        var opts = '<option value="">- Any team -</option>' + state.teamsIndex.map(function (t) {
+          return '<option value="' + t.slug + '">' + (t.name || t.team) + "</option>";
+        }).join("");
+        rvTeamSelect.innerHTML = opts;
+        rvOppSelect.innerHTML = opts.replace("- Any team -", "- Any opponent -");
+        rvTeamSelect.onchange = rvOppSelect.onchange = function () { renderRivalries(); writeUrl(); };
+        renderRivalries();
+      })
+      .catch(function () {});
+  }
+
+  // TeamColors glues its dot to the first name in the link (the full one,
+  // hidden on phones), so the phone nickname gets its own copy.
+  function rvLinks(root) {
+    attachLinks(root);
+    root.querySelectorAll(".team-link .rv-nick").forEach(function (n) {
+      var d = n.parentNode.querySelector(".tc-dot");
+      if (d && !n.querySelector(".tc-dot")) n.insertAdjacentHTML("afterbegin", '<span class="tc-glue">' + d.outerHTML + "</span>");
+    });
+  }
+
+  function rvSlugName(slug) {
+    var t = state.teamsIndex.filter(function (x) { return x.slug === slug; })[0];
+    return t ? (t.name || t.team) : null;   // GRIFFEY's index calls it "team"
+  }
+
+  // A team picked in one dropdown is greyed out in the other; the clear
+  // button shows once anything is picked.
+  var rvClear = document.getElementById("rvClear");
+  function rvSyncSelects() {
+    [[rvTeamSelect, rvOppSelect], [rvOppSelect, rvTeamSelect]].forEach(function (pr) {
+      Array.prototype.forEach.call(pr[0].options, function (o) { o.disabled = !!o.value && o.value === pr[1].value; });
+    });
+    rvClear.hidden = !rvTeamSelect.value && !rvOppSelect.value;
+  }
+  rvClear.addEventListener("click", function () {
+    rvTeamSelect.value = ""; rvOppSelect.value = "";
+    renderRivalries();
+    writeUrl(true);
+  });
+
+  function renderRivalries() {
+    if (rvTeamSelect.value && rvTeamSelect.value === rvOppSelect.value) rvOppSelect.value = "";
+    rvSyncSelects();
+    var ta = rvSlugName(rvTeamSelect.value), tb = rvSlugName(rvOppSelect.value);
+    if (ta && tb && ta !== tb) return renderRivalryPair(ta, tb);
+    rvTitle.hidden = true; rvStamp.innerHTML = ""; rvSplitWrap.innerHTML = ""; rvMeetWrap.innerHTML = ""; rvChartBox.hidden = true;
+    var only = ta || tb;
+    var pairs = state.rvRows.filter(function (p) { return !only || p.a === only || p.b === only; });
+    var col = RV_COLS.filter(function (c) { return c.key === state.rvSort; })[0];
+    pairs = pairs.slice().sort(function (x, y) {
+      var a = col.val(x), b = col.val(y);
+      if (a == null || b == null) { if (a != null) return -1; if (b != null) return 1; }   // no score (inactive): last
+      else { var d = a - b; if (d) return state.rvAsc ? d : -d; }
+      return (x.rank || 1e9) - (y.rank || 1e9);
+    });
+    var byScore = state.rvSort === "score" && !state.rvAsc;
+    rvNote.textContent = "";
+    var rows = pairs.map(function (p, i) {
+      return '<tr class="rv-row" data-rv-slug="' + p.slug + '">' +
+        '<td class="col-rank">' + (byScore ? (p.rank ? fmtRankMove(p.rank, p.prev_rank) : "-") : i + 1) + "</td>" +
+        '<td class="rv-pair"><div>' + rvTeamLink(p.a) + "</div><div>" + rvTeamLink(p.b) + "</div></td>" +
+        rvCells(p, state.rvSort) + "</tr>";
+    }).join("");
+    rvWrap.innerHTML = '<table class="sport-table rv-table"><thead><tr><th class="col-num">Rank</th><th>Rivalry</th>' +
+      rvHead(RV_COLS, state.rvSort, state.rvAsc, "data-rvsort") + "</tr></thead><tbody>" + rows + "</tbody></table>";
+    rvLinks(rvWrap);
+    rvWrap.querySelectorAll(".rv-row").forEach(function (tr) {
+      tr.addEventListener("click", function () {
+        var p = state.rvBySlug[tr.dataset.rvSlug];
+        rvTeamSelect.value = state.nameToSlug[p.a];
+        rvOppSelect.value = state.nameToSlug[p.b];
+        renderRivalries();
+        writeUrl(true);
+      });
+    });
+  }
+
+  rvWrap.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-rvsort]");
+    if (!b) return;
+    e.stopPropagation();
+    var k = b.dataset.rvsort;
+    if (k === state.rvSort) state.rvAsc = !state.rvAsc;
+    else { state.rvSort = k; state.rvAsc = false; }
+    renderRivalries();
+    writeUrl();
+  });
+
+  function renderRivalryPair(ta, tb) {
+    var ab = [ta, tb].sort();
+    var slug = state.nameToSlug[ab[0]] + "__" + state.nameToSlug[ab[1]];
+    var p = state.rvBySlug[slug] || state.rvIndexBySlug[slug];   // a pair yet to meet in the chosen season uses today's row
+    rvTitle.hidden = false;
+    rvTitle.textContent = rvName(ta) + " vs. " + rvName(tb);
+    if (!p) {
+      rvNote.textContent = "";
+      rvStamp.innerHTML = ""; rvSplitWrap.innerHTML = ""; rvMeetWrap.innerHTML = ""; rvChartBox.hidden = true;
+      rvWrap.innerHTML = '<p class="sport-loading">These two have not met since 1970</p>';
+      return;
+    }
+    rvNote.textContent = "";
+    rvWrap.innerHTML = '<table class="sport-table rv-table"><thead><tr><th class="col-num">Rank</th>' +
+      rvHead(RV_COLS, null, false, "data-rvnosort") + "</tr></thead><tbody><tr>" +
+      '<td class="col-rank">' + (p.rank ? fmtRankMove(p.rank, p.prev_rank) : "-") + "</td>" + rvCells(p, null) + "</tr></tbody></table>";
+    rvWrap.querySelectorAll(".th-sort").forEach(function (b) { b.disabled = true; });
+    var have = state.rvPairs[slug];
+    var load = have ? Promise.resolve(have) : fetch(BASE + "/rivalries/pairs/" + slug + ".json").then(function (r) { return r.json(); });
+    rvMeetWrap.innerHTML = '<p class="sport-loading">Loading meetings...</p>';
+    return load.then(function (d) {
+      state.rvPairs[slug] = d;
+      if (rvOppSelect.value && rvTeamSelect.value && (rvSlugName(rvTeamSelect.value) === ta)) renderRivalryDetail(d, ta, tb);
+    });
+  }
+
+  // Each team's side: wins by venue, playoff series and Finals won, scoring.
+  function rvSplit(d, team) {
+    var o = { w: 0, l: 0, t: 0, hw: 0, hl: 0, ht: 0, aw: 0, al: 0, at: 0, nw: 0, nl: 0, nt: 0, pw: 0, pl: 0, sw: 0, sl: 0, pf: 0, pa: 0, best: null };
+    d.meetings.forEach(function (m) {
+      var home = m.home === team;
+      var us = home ? m.home_pts : m.away_pts, them = home ? m.away_pts : m.home_pts;
+      var r = us > them ? "w" : us < them ? "l" : "t";
+      o[r]++;
+      var v = m.neutral ? "n" : home ? "h" : "a";
+      o[v + r]++;
+
+      o.pf += us; o.pa += them;
+      if (r === "w" && (!o.best || us - them > o.best.margin)) o.best = { margin: us - them, m: m, us: us, them: them };
+    });
+    rvSeriesOf(d.meetings).forEach(function (sr) {
+      var won = sr.winner === team;
+      o[won ? "pw" : "pl"]++;
+      if (sr.round === "F") o[won ? "sw" : "sl"]++;
+    });
+    return o;
+  }
+
+  // Day and date, plus tip-off time when listed (Daily Matchups' format).
+  var rvTipoff = typeof dmTipoff === "function" ? dmTipoff : function (g) {
+    return g.kickoff ? new Date(g.kickoff).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : "";
+  };
+  function rvKick(m) { return dmDayLabel(m.date) + (m.kickoff ? ", " + rvTipoff(m) : ""); }
+
+  function rvGameObj(m) {
+    // Shape a meeting like a Weekly Matchups game so its cell renderers apply.
+    return {
+      home: m.home_name, away: m.away_name, neutral: m.neutral, kickoff: m.kickoff, date: m.kickoff ? null : m.date,
+      home_rank: m.home_rank, away_rank: m.away_rank,
+      home_record: m.home_record || "", away_record: m.away_record || "",
+      p_home: m.p_home, result: { home: m.home_pts, away: m.away_pts },
+      stakes: m.odds || null, quality: m.quality, stakes_score: m.stakes, juice: m.juice,
+    };
+  }
+
+  var RV_MEET_COLS = [
+    { key: "date", label: "Season", cls: "col-hide-mobile rv-hide-720", val: rvOrd },
+    { key: "quality", label: "Quality", cls: "col-od col-hide-mobile rv-hide-m8", title: DM_QUALITY_TITLE, val: function (m) { return m.quality; } },
+    { key: "stakes", label: "Stakes", cls: "col-od col-hide-mobile rv-hide-m8", title: DM_STAKES_TITLE, val: function (m) { return m.stakes; } },
+    { key: "juice", label: "Juice", cls: "col-od", title: DM_JUICE_TITLE, val: function (m) { return m.juice; } },
+  ];
+
+  // ── Rating timeline: both teams' SAKIC rating from the first meeting on.
+  // Each team keeps one of its two colors for the whole chart, whichever pair
+  // of colors differs most (current colors, light theme), so no two rivals
+  // share a look. Meetings sit on the winner's line: playoff games larger,
+  // Finals wins a star. A season a team didn't exist breaks its line.
+  var rvChartBox = document.getElementById("rvChartBox");
+  var rvChart = document.getElementById("rvChart");
+  var rvChartKey = document.getElementById("rvChartKey");
+  var rvChartView = document.getElementById("rvChartView");
+  rvChartView.addEventListener("change", function () { renderRivalryChart(); writeUrl(); });
+
+  function rvLab(h) {
+    var c = [1, 3, 5].map(function (i) { var v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    var x = (c[0] * 0.4124 + c[1] * 0.3576 + c[2] * 0.1805) / 0.95047, y = c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722, z = (c[0] * 0.0193 + c[1] * 0.1192 + c[2] * 0.9505) / 1.08883;
+    function f(t) { return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; }
+    x = f(x); y = f(y); z = f(z);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  }
+  function rvDE(a, b) { var p = rvLab(a), q = rvLab(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }
+  function rvLoadTeam(slug) {
+    if (state.teamCache[slug]) return Promise.resolve(state.teamCache[slug]);
+    return fetch(BASE + "/teams/" + slug + ".json").then(function (r) { return r.json(); })
+      .then(function (data) { state.teamCache[slug] = data; return data; });
+  }
+  // x = season S runs from S-1 (October) to S (June), by date.
+  function rvX(season, date) {
+    var t = Date.parse(date), start = Date.UTC(season - 1, 9, 1), end = Date.UTC(season, 6, 1);
+    return season - 1 + Math.max(0, Math.min(1, (t - start) / (end - start)));
+  }
+  // A pair's playoff series: [{season, round, games, winner, w, l}] in order.
+  function rvSeriesOf(ms) {
+    var out = [], idx = {};
+    ms.forEach(function (m) {
+      if (!m.round) return;
+      var k = m.season + ":" + m.round;
+      if (!(k in idx)) { idx[k] = out.length; out.push({ season: m.season, round: m.round, games: [], wins: {} }); }
+      var sr = out[idx[k]];
+      sr.games.push(m);
+      var w = m.home_pts > m.away_pts ? m.home : m.away;
+      sr.wins[w] = (sr.wins[w] || 0) + 1;
+    });
+    out.forEach(function (sr) {
+      var teams = Object.keys(sr.wins).sort(function (a, b) { return sr.wins[b] - sr.wins[a]; });
+      sr.winner = teams[0]; sr.w = sr.wins[teams[0]]; sr.l = teams[1] ? sr.wins[teams[1]] : 0;
+    });
+    return out;
+  }
+
+  // A season's hover: the series, then each game by part (four or fewer
+  // games), or each part summed (more, for sports that meet often).
+  function rvSeasonHover(season, gs, teams, wins) {
+    var wa = wins[teams[0]] || 0, wb = wins[teams[1]] || 0, t = gs.length - wa - wb;
+    function rec(a, b, tie) { return a + "-" + b + (tie ? "-" + tie : ""); }
+    var head = wa === wb ? "Split " + rec(wa, wb, t) : (wa > wb ? rvNick(teams[0]) + " " + rec(wa, wb, t) : rvNick(teams[1]) + " " + rec(wb, wa, t));
+    var lines = [fmtSeason(season) + " \u00b7 " + head];
+    if (gs.length <= 4) {
+      gs.forEach(function (m) {
+        var sc = Math.max(m.home_pts, m.away_pts) + "-" + Math.min(m.home_pts, m.away_pts);
+        var w = m.home_pts === m.away_pts ? null : (m.home_pts > m.away_pts ? m.home : m.away);
+        lines.push(rvMeetLabel(m) + ": " + (w ? rvNick(w) + " " + sc : "Tie " + sc));
+      });
+    } else {
+      var parts = {}, keys = [];
+      gs.forEach(function (m) {
+        var k = m.round ? rvMeetLabel(m) : "Regular season";
+        if (!parts[k]) { parts[k] = {}; keys.push(k); }
+        var w = m.home_pts === m.away_pts ? "tie" : (m.home_pts > m.away_pts ? m.home : m.away);
+        parts[k][w] = (parts[k][w] || 0) + 1;
+      });
+      keys.forEach(function (k) {
+        var a = parts[k][teams[0]] || 0, b = parts[k][teams[1]] || 0, tie = parts[k].tie || 0;
+        var lead = a === b ? "Split " + rec(a, b, tie) : (a > b ? rvNick(teams[0]) + (k === "Regular season" ? " " : " won ") + rec(a, b, tie) : rvNick(teams[1]) + (k === "Regular season" ? " " : " won ") + rec(b, a, tie));
+        lines.push(k + ": " + lead);
+      });
+    }
+    return lines.join("\n");
+  }
+
+  function renderRivalryChart() {
+    var cp = state.rvChartPair;
+    if (!cp) return;
+    var d = cp.d, teams = [d.a, d.b], first = d.first;
+    Promise.all(teams.map(function (t) { return rvLoadTeam(state.nameToSlug[t]); })).then(function (files) {
+      if (state.rvChartPair !== cp) return;
+      renderRivalryMeetings(d);   // season rows can now show each team's record
+      var weekly = rvChartView.value === "all";
+      var P = files.map(function (tf) {
+        var pts = [];
+        Object.keys(tf.seasons).map(Number).filter(function (s) { return s >= first; }).sort(function (a, b) { return a - b; }).forEach(function (s) {
+          var snaps = tf.seasons[s].filter(function (r) { return r.rating != null; });
+          if (!snaps.length) return;
+          if (weekly) snaps.forEach(function (r) { pts.push([rvX(s, r.date), r.rating, s]); });
+          else pts.push([s - 0.04, snaps[snaps.length - 1].rating, s]);
+        });
+        return pts;
+      });
+      if (!P[0].length && !P[1].length) { rvChartBox.hidden = true; return; }
+      rvChartBox.hidden = false;
+
+      // Colors: per season era (team-colors.js), one role per team for the whole chart.
+      var TC = window.TeamColors;
+      // A season with no color era (some teams' 1970) borrows the nearest one.
+      function cols(t, s) {
+        if (!TC) return null;
+        for (var k = 0; k <= 10; k++) {
+          var c = TC.line("NHL", t, s + k) || TC.line("NHL", t, s - k);
+          if (c) return c;
+        }
+        return TC.line("NHL", t, null);
+      }
+      var cur = teams.map(function (t, i) { var last = P[i].length ? P[i][P[i].length - 1][2] : first; return cols(t, last); });
+      var roles = ["p", "p"];
+      if (cur[0] && cur[1]) {
+        var best = -1;
+        ["p", "s"].forEach(function (ra) { ["p", "s"].forEach(function (rb) {
+          var dd = rvDE(cur[0].light[ra], cur[1].light[rb]);
+          if (dd > best) { best = dd; roles = [ra, rb]; }
+        }); });
+      }
+      var FALLBACK = ["var(--accent)", "var(--accent-2)"];
+      // Each team keeps its current color for the whole chart (matching the
+      // legend and the team dots): era colors changed a line's color midway in
+      // half the pairs and clashed with the opponent in some seasons.
+      function paint(i) {
+        var c = cur[i];
+        return c ? 'style="--tcl:' + c.light[roles[i]] + ";--tcd:" + c.dark[roles[i]] + '"' : 'style="--tcl:' + FALLBACK[i] + ";--tcd:" + FALLBACK[i] + '"';
+      }
+
+      var W = Math.max(280, rvChart.parentElement.clientWidth - 32), H = 200, CTOP = 10, CBOT = 172, L = 10, R = 10;
+      rvChart.setAttribute("viewBox", "0 0 " + W + " " + H);
+      var x0 = first - 1, x1 = Math.max.apply(null, P[0].concat(P[1]).map(function (p) { return Math.ceil(p[0]); }));
+      var peak = 0;
+      P.forEach(function (pts) { pts.forEach(function (p) { peak = Math.max(peak, Math.abs(p[1])); }); });
+      var MAX = Math.min(24, Math.max(10, peak * 1.12));
+      function px(x) { return L + (x - x0) / ((x1 - x0) || 1) * (W - L - R); }
+      function py(v) { v = Math.max(-MAX, Math.min(MAX, v)); return CBOT - (v + MAX) / (2 * MAX) * (CBOT - CTOP); }
+      var zeroY = py(0);
+
+      function ctxLine(v) {
+        var y = py(v).toFixed(1);
+        return '<line x1="' + L + '" y1="' + y + '" x2="' + (W - R) + '" y2="' + y + '" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3,3" stroke-opacity="0.55"/>' +
+          '<text x="12" y="' + (py(v) - 3).toFixed(1) + '" font-size="9" fill="var(--muted)">' + (v > 0 ? "+" : "") + v + "</text>";
+      }
+      var ticks = [], step = (x1 - x0) > 30 ? 10 : (x1 - x0) > 12 ? 5 : (x1 - x0) > 5 ? 2 : 1, lastX = -99;
+      for (var y = Math.ceil(x0 / step) * step; y <= x1; y += step) {
+        var tx = px(y - 0.5);
+        if (tx - lastX < 24 || tx > W - R || tx < L) continue;
+        lastX = tx;
+        ticks.push('<line x1="' + tx.toFixed(1) + '" y1="' + (CBOT + 2) + '" x2="' + tx.toFixed(1) + '" y2="' + (CBOT + 6) + '" stroke="var(--muted)" stroke-width="1"/>' +
+          '<text x="' + tx.toFixed(1) + '" y="' + (CBOT + 16) + '" font-size="9" fill="var(--muted)" text-anchor="middle">' + y + "</text>");
+      }
+
+      // Lines: one run per season (colors change by era); the next season joins
+      // on, a skipped season breaks the line.
+      var lines = [];
+      P.forEach(function (pts, i) {
+        var run = null;
+        function flush() {
+          if (run && run.pts.length > 1) lines.push('<polyline class="rv-ln" ' + paint(i, run.season) + ' points="' +
+            run.pts.map(function (p) { return px(p[0]).toFixed(1) + "," + py(p[1]).toFixed(1); }).join(" ") + '" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>');
+        }
+        pts.forEach(function (p) {
+          if (!run || run.season !== p[2]) {
+            var join = run && p[2] === run.season + 1 ? run.pts[run.pts.length - 1] : null;
+            flush();
+            run = { season: p[2], pts: join ? [join] : [] };
+          }
+          run.pts.push(p);
+        });
+        flush();
+        // A single-point season (end-of-playoffs view after a gap) still shows.
+      });
+
+      function yAt(pts, x) {
+        for (var k = 1; k < pts.length; k++) {
+          if (pts[k][0] >= x) {
+            var a = pts[k - 1], b = pts[k];
+            if (b[2] - a[2] > 1) return b[1];
+            var t = (x - a[0]) / ((b[0] - a[0]) || 1);
+            return a[1] + Math.max(0, Math.min(1, t)) * (b[1] - a[1]);
+          }
+        }
+        return pts.length ? pts[pts.length - 1][1] : 0;
+      }
+      // One season at a time: a dot on the line of each team that won a game
+      // that season (a playoff series win shows as a larger ring, a Finals win as
+      // a star), joined by a dotted line when both teams won one. Every
+      // marker's hover gives the whole season.
+      var dots = [], bySeason = {}, order = [];
+      d.meetings.forEach(function (m) {
+        if (!bySeason[m.season]) { bySeason[m.season] = []; order.push(m.season); }
+        bySeason[m.season].push(m);
+      });
+      order.forEach(function (season) {
+        // Regular-season series: its winner gets a dot; a tie puts a dot on
+        // both lines, joined. A playoff series winner gets the ring (a star for
+        // the Finals), replacing its dot, so a split between the regular-season
+        // winner and the playoff winner shows as a dot and a ring, unjoined.
+        var gs = bySeason[season], best = {}, wins = {}, rs = {};
+        gs.forEach(function (m) {
+          var w = m.home_pts > m.away_pts ? m.home : m.away;
+          wins[w] = (wins[w] || 0) + 1;
+          if (!m.round) rs[w] = (rs[w] || 0) + 1;
+        });
+        var ra = rs[teams[0]] || 0, rb = rs[teams[1]] || 0, rsTie = ra === rb && ra > 0;
+        if (ra > rb) best[teams[0]] = 0; else if (rb > ra) best[teams[1]] = 0; else if (rsTie) { best[teams[0]] = 0; best[teams[1]] = 0; }
+        rvSeriesOf(gs).forEach(function (sr) {
+          best[sr.winner] = Math.max(best[sr.winner] == null ? -1 : best[sr.winner], sr.round === "F" ? 2 : 1);
+        });
+        var x = weekly ? rvX(season, gs[gs.length - 1].date) : season - 0.04, cx = px(x);
+        var t = "<title>" + rvSeasonHover(season, gs, teams, wins) + "</title>";
+        var who = [0, 1].filter(function (i) { return teams[i] in best; });
+        if (!who.length) {   // only ties that season
+          dots.push('<circle class="rv-dot" style="--tcl:var(--muted);--tcd:var(--muted)" cx="' + cx.toFixed(1) + '" cy="' + zeroY.toFixed(1) + '" r="3.2" stroke="var(--bg)" stroke-width="1">' + t + "</circle>");
+          return;
+        }
+        var ys = who.map(function (i) { return py(yAt(P[i], x)); });
+        if (who.length === 2 && rsTie) dots.push('<line x1="' + cx.toFixed(1) + '" x2="' + cx.toFixed(1) + '" y1="' + ys[0].toFixed(1) + '" y2="' + ys[1].toFixed(1) + '" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="2,2.5"/>');
+        who.forEach(function (i, k) {
+          var cy = ys[k], fill = paint(i, season), top = best[teams[i]];
+          if (top === 2) {
+            var pts = [];
+            for (var q = 0; q < 10; q++) { var a = Math.PI / 5 * q - Math.PI / 2, rr = q % 2 ? 3.4 : 8; pts.push((cx + rr * Math.cos(a)).toFixed(1) + "," + (cy + rr * Math.sin(a)).toFixed(1)); }
+            dots.push('<polygon class="rv-dot" ' + fill + ' points="' + pts.join(" ") + '" stroke="var(--fg)" stroke-width="1">' + t + "</polygon>");
+          } else if (top === 1) {
+            dots.push('<circle class="rv-dot" ' + fill + ' cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="5.5" stroke="var(--fg)" stroke-width="1.4">' + t + "</circle>");
+          } else {
+            dots.push('<circle class="rv-dot" ' + fill + ' cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="3.2" stroke="var(--bg)" stroke-width="1">' + t + "</circle>");
+          }
+        });
+      });
+
+      rvChart.innerHTML = ctxLine(10) + ctxLine(-10) +
+        '<line x1="' + L + '" y1="' + zeroY.toFixed(1) + '" x2="' + (W - R) + '" y2="' + zeroY.toFixed(1) + '" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4,3"/>' +
+        '<line x1="' + L + '" y1="' + (CBOT + 2) + '" x2="' + (W - R) + '" y2="' + (CBOT + 2) + '" stroke="var(--muted)" stroke-width="1"/>' +
+        ticks.join("") + lines.join("") + dots.join("");
+
+      var last = function (i) { return P[i].length ? P[i][P[i].length - 1][2] : first; };
+      rvChartKey.innerHTML = teams.map(function (t, i) {
+        return '<span><svg width="22" height="10" aria-hidden="true"><line class="rv-ln" ' + paint(i, last(i)) + ' x1="1" y1="5" x2="21" y2="5" stroke-width="2.6" stroke-linecap="round"/></svg>' + rvNick(t) + "</span>";
+      }).join("") +
+        '<span><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="3.2" fill="var(--muted)"/></svg>Regular season won</span>' +
+        '<span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="var(--muted)" stroke="var(--fg)" stroke-width="1.4"/></svg>Playoff series win</span>' +
+        '<span><svg width="18" height="18" aria-hidden="true"><polygon points="9,1 10.9,6.4 16.6,6.5 12,10 13.7,15.5 9,12.2 4.3,15.5 6,10 1.4,6.5 7.1,6.4" fill="var(--muted)" stroke="var(--fg)" stroke-width="1"/></svg>Stanley Cup win</span>' +
+        '<span><svg width="10" height="16" aria-hidden="true"><line x1="5" y1="2" x2="5" y2="14" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="2,2.5"/></svg>Regular season tied</span>';
+    }).catch(function () { rvChartBox.hidden = true; });
+  }
+
+  function renderRivalryDetail(d, ta, tb) {
+    var stamp = "";
+    if (d.upcoming) {
+      var u = d.upcoming, g = rvGameObj(Object.assign({}, u, { home_pts: null, away_pts: null }));
+      var pk = dmPick(Object.assign(g, { home: u.home_name, away: u.away_name }));
+      stamp += '<span class="wc-md-label">Next meeting</span><span class="wc-result">' + rvKick(u) +
+        " &middot; SAKIC pick <b>" + dmNick(pk.team) + " " + dmPct(pk.p) + "</b></span>";
+    }
+    rvStamp.innerHTML = stamp;
+
+    var sides = [ta, tb].map(function (t) { return { team: t, s: rvSplit(d, t) }; });
+    function rec(w, l, t) { return w + "-" + l + (t ? "-" + t : ""); }
+    rvSplitWrap.innerHTML = '<table class="sport-table rv-split-table"><thead><tr><th>Team</th><th>W-L</th>' +
+      '<th class="col-hide-mobile">Home</th><th class="col-hide-mobile">Away</th><th class="col-hide-mobile rv-hide-t">Neutral</th>' +
+      "<th>Playoffs</th><th class=\"col-hide-mobile\">Stanley Cup Finals</th>" +
+      '<th class="col-od col-hide-mobile rv-hide-t" title="Points per meeting">PPG</th><th class="col-hide-mobile rv-hide-m8">Biggest Win</th></tr></thead><tbody>' +
+      sides.map(function (x) {
+        var s = x.s, n = s.w + s.l + s.t, b = s.best;
+        var big = b ? b.us + "-" + b.them + '<div class="sub-line-italic">' + fmtSeason(b.m.season) + " " + rvMeetLabel(b.m) + "</div>" : "-";
+        return '<tr><td class="team-cell">' + rvTeamLink(x.team) + "</td>" +
+          "<td>" + fmtRecord(rec(s.w, s.l, s.t)) + "</td>" +
+          '<td class="col-hide-mobile">' + rec(s.hw, s.hl, s.ht) + '</td><td class="col-hide-mobile">' + rec(s.aw, s.al, s.at) + "</td>" +
+          '<td class="col-hide-mobile rv-hide-t">' + (s.nw + s.nl + s.nt ? rec(s.nw, s.nl, s.nt) : "-") + "</td>" +
+          "<td>" + (s.pw + s.pl ? rec(s.pw, s.pl) : "-") + '</td><td class="col-hide-mobile">' + (s.sw + s.sl ? rec(s.sw, s.sl) : "-") + "</td>" +
+          '<td class="col-od col-hide-mobile rv-hide-t">' + (n ? (s.pf / n).toFixed(1) : "-") + '</td><td class="col-hide-mobile rv-hide-m8">' + big + "</td></tr>";
+      }).join("") + "</tbody></table>";
+    renderRivalryMeetings(d);
+    rvLinks(rvSplitWrap);
+    state.rvChartPair = { d: d, ta: ta, tb: tb };
+    renderRivalryChart();
+  }
+
+  // Both teams are in the page title, so meeting rows use nicknames (the era's
+  // name: Redskins, Oilers) and a short result: winner, score, pick mark.
+  function rvNickLink(name, season) {
+    var slug = state.nameToSlug[name];
+    return slug ? '<span class="team-link linked" data-team-slug="' + slug + '" data-season="' + season + '" title="' + name + '">' + dmNick(name) + "</span>" : dmNick(name);
+  }
+  // Phones fold the score into the matchup cell (Result column hidden there).
+  function rvMScore(g, side) {
+    var us = g.result[side], them = g.result[side === "home" ? "away" : "home"];
+    return ' <span class="rv-mscore' + (us > them ? " rv-win" : "") + '">' + us + "</span>";
+  }
+  function rvResult(g) {
+    var h = g.result.home, a = g.result.away;
+    var ok = g.p_home == null ? null : dmCorrect(g);   // 1970: no pick
+    var mark = ok == null ? "" : (ok ? ' <span class="wc-w">&#10003;</span>' : ' <span class="wc-l">&#10007;</span>');
+    if (h === a) return '<span class="wc-t">T</span> ' + h + "-" + a + mark;
+    return dmNick(h > a ? g.home : g.away) + " " + Math.max(h, a) + "-" + Math.min(h, a) + mark;
+  }
+
+  // NFL pairs meet 1-3 times a season, so seasons start open; a sport with
+  // many meetings a season would start them collapsed.
+  var RV_COLLAPSED_DEFAULT = false;
+  state.rvOpen = {};
+  // Each team's final regular-season record and SAKIC rank that season, from
+  // its team file (loaded for the chart); blank until it arrives.
+  function rvFinal(team, season) {
+    var tf = state.teamCache[state.nameToSlug[team]];
+    var snaps = tf && tf.seasons[season];
+    if (!snaps || !snaps.length) return null;
+    var last = snaps[snaps.length - 1];
+    return { rec: last.regular_record || last.record, rank: last.rank };
+  }
+  function rvSeasonRow(d, grp, key, open) {
+    var cp = state.rvChartPair, order = cp ? [cp.ta, cp.tb] : [d.a, d.b];
+    var w = {}, t = 0, best = null, po = [];
+    grp.games.forEach(function (m) {
+      if (m.home_pts === m.away_pts) t++;
+      else { var win = m.home_pts > m.away_pts ? m.home : m.away; w[win] = (w[win] || 0) + 1; }
+      if (m.juice != null && (best == null || m.juice > best)) best = m.juice;
+    });
+    rvSeriesOf(grp.games).forEach(function (sr) { po.push(rvNick(sr.winner) + " won the " + RV_ROUND[sr.round] + " " + sr.w + "-" + sr.l); });
+    var wa = w[order[0]] || 0, wb = w[order[1]] || 0, tie = t ? "-" + t : "";
+    var series = wa === wb ? "Split " + wa + "-" + wb + tie : (wa > wb ? rvNick(order[0]) + " " + wa + "-" + wb : rvNick(order[1]) + " " + wb + "-" + wa) + tie;
+    var sr = state.rvScores && state.rvScores[d.slug] && state.rvScores[d.slug][grp.season];
+    var rScore = Array.isArray(sr) ? sr[0] : sr, rRank = Array.isArray(sr) ? sr[1] : null;
+    var parts = ['<b class="rv-season-yr">' + fmtSeason(grp.season) + "</b>"];
+    if (rRank != null) parts.push("<span>Rank <b>" + rRank + "</b></span>");
+    if (rScore != null) parts.push("<span>Rivalry Score <b>" + rScore + "</b></span>");
+    parts.push("<span>" + series + "</span>");
+    po.forEach(function (x) { parts.push("<span>" + x + "</span>"); });
+    order.forEach(function (team) {
+      var f = rvFinal(team, grp.season);
+      if (f) parts.push('<span><span class="wm-rank">' + f.rank + "</span>" + rvNick(team) + ' <span class="wm-dim">' + f.rec + "</span></span>");
+    });
+    if (best != null) parts.push("<span>Highest Juice <b>" + best + "</b></span>");
+    return '<tr class="rv-season"><td colspan="9"><button type="button" class="rv-season-btn" data-rv-season="' + key + '" aria-expanded="' + open + '">' +
+      '<span class="rv-caret" aria-hidden="true">' + (open ? "&#9662;" : "&#9656;") + "</span>" + parts.join('<span class="rv-sep" aria-hidden="true">&middot;</span>') + "</button></td></tr>";
+  }
+
+  function renderRivalryMeetings(d) {
+    var col = RV_MEET_COLS.filter(function (c) { return c.key === state.rvMeetSort; })[0];
+    var ms = d.meetings.slice().sort(function (x, y) {
+      var a = col.val(x), b = col.val(y);
+      if (a == null || b == null) return a == null ? (b == null ? 0 : 1) : -1;   // 1970 (no metrics) sorts last
+      var dd = a - b;
+      return (state.rvMeetAsc ? dd : -dd) || rvOrd(y) - rvOrd(x);
+    });
+    function th(c) {
+      var on = c.key === state.rvMeetSort;
+      return '<th class="' + (c.cls || "") + (on ? " sort-active" : "") + '"' + (c.title ? ' title="' + c.title + '"' : "") +
+        '><button type="button" class="th-sort" data-rvmsort="' + c.key + '">' + c.label +
+        (on ? ' <span class="sort-arrow">' + (state.rvMeetAsc ? "&uarr;" : "&darr;") + "</span>" : "") + "</button></th>";
+    }
+    function td(key, html, cls) { return '<td class="' + (cls || "") + (key === state.rvMeetSort ? " sort-active" : "") + '">' + html + "</td>"; }
+    function gameRow(m) {
+      var g = rvGameObj(m), ps = !!m.round, has = m.quality != null;
+      var pk = has ? dmPick(g) : null;
+      return "<tr>" +
+        td("date", fmtSeason(m.season) + '<div class="sub-line-italic rv-round">' + (m.round ? rvMeetLabel(m) : "Regular season") + "</div>", "col-hide-mobile rv-hide-720") +
+        '<td class="wm-matchup"><div><span class="wm-at"></span><span class="wm-rank">' + (g.away_rank || "") + "</span>" + rvNickLink(g.away, m.season) + rvMScore(g, "away") + ' <span class="wm-dim rv-mrec">' + g.away_record + "</span></div>" +
+        '<div><span class="wm-at">' + (g.neutral ? "vs." : "@") + '</span><span class="wm-rank">' + (g.home_rank || "") + "</span>" + rvNickLink(g.home, m.season) + rvMScore(g, "home") + ' <span class="wm-dim rv-mrec">' + g.home_record + "</span></div>" +
+        '<div class="wm-kick sub-line-italic">' + rvKick(m) + "</div></td>" +
+        td("quality", has ? m.quality : "-", "col-od col-hide-mobile rv-hide-m8") +
+        td("stakes", has ? m.stakes : "-", "col-od col-hide-mobile rv-hide-m8") +
+        td("juice", has ? m.juice : "-", "col-od wm-juice") +
+        '<td class="col-od col-hide-mobile">' + (pk ? '<div class="od-val">' + dmNick(pk.team) + '</div><div class="od-rank">' + dmPct(pk.p) + "</div>" : "-") + "</td>" +
+        '<td class="col-hide-tablet">' + (has && !ps ? dmStakesLines(g, "po", ps) : "-") + "</td>" +
+        '<td class="col-hide-tablet">' + (has ? dmStakesLines(g, "title", ps) : "-") + "</td>" +
+        '<td class="wm-result col-hide-mobile">' + rvResult(g) + "</td></tr>";
+    }
+    // Sorted by date, meetings group under a row per season (the series that
+    // year, any playoff winner, both teams' rank and record, the highest Juice).
+    // A metric sort lists the best games across all seasons instead.
+    var rows;
+    if (state.rvMeetSort === "date") {
+      var bySeason = [], idx = {};
+      ms.forEach(function (m) {
+        if (!(m.season in idx)) { idx[m.season] = bySeason.length; bySeason.push({ season: m.season, games: [] }); }
+        bySeason[idx[m.season]].games.push(m);
+      });
+      rows = bySeason.map(function (grp) {
+        var key = d.slug + ":" + grp.season;
+        var open = key in state.rvOpen ? state.rvOpen[key] : !RV_COLLAPSED_DEFAULT;
+        return rvSeasonRow(d, grp, key, open) + (open ? grp.games.map(gameRow).join("") : "");
+      }).join("");
+    } else {
+      rows = ms.map(gameRow).join("");
+    }
+    rvMeetWrap.innerHTML = '<table class="sport-table wm-table rv-meet-table"><thead><tr>' + th(RV_MEET_COLS[0]) + "<th>Matchup</th>" +
+      th(RV_MEET_COLS[1]) + th(RV_MEET_COLS[2]) + th(RV_MEET_COLS[3]) +
+      '<th class="col-od col-hide-mobile">SAKIC pick</th><th class="col-hide-tablet" title="Playoff odds with a win / with a loss">Playoff Odds (W/L)</th>' +
+      '<th class="col-hide-tablet" title="Cup odds with a win / with a loss">Cup Odds (W/L)</th><th class="col-hide-mobile">Result</th></tr></thead><tbody>' + rows + "</tbody></table>";
+    attachLinks(rvMeetWrap);
+  }
+
+  function rvCurrentPair() {
+    var ab = [rvSlugName(rvTeamSelect.value), rvSlugName(rvOppSelect.value)].sort();
+    return state.rvPairs[state.nameToSlug[ab[0]] + "__" + state.nameToSlug[ab[1]]];
+  }
+  rvMeetWrap.addEventListener("click", function (e) {
+    var sb = e.target.closest("[data-rv-season]");
+    if (sb) {
+      var k = sb.dataset.rvSeason;
+      state.rvOpen[k] = sb.getAttribute("aria-expanded") !== "true";
+      var dd = rvCurrentPair();
+      if (dd) renderRivalryMeetings(dd);
+      return;
+    }
+    var b = e.target.closest("[data-rvmsort]");
+    if (!b) return;
+    var k = b.dataset.rvmsort;
+    if (k === state.rvMeetSort) state.rvMeetAsc = !state.rvMeetAsc;
+    else { state.rvMeetSort = k; state.rvMeetAsc = false; }
+    var ab = [rvSlugName(rvTeamSelect.value), rvSlugName(rvOppSelect.value)].sort();
+    var d = state.rvPairs[state.nameToSlug[ab[0]] + "__" + state.nameToSlug[ab[1]]];
+    if (d) renderRivalryMeetings(d);
+    writeUrl();
+  });
+
+
+  // ── Top Rivals card (Team Summary) ─────────────────────────────────────
+  // The team's five highest Rivalry Scores (after their Legacy and Zeitgeist,
+  // composite last like Juice after Quality and Stakes)
+  // for the view's time frame: the
+  // current season in the all-seasons view, the chosen season otherwise.
+  // Each opens that rivalry's page for the same season.
+  var tsRivals = document.getElementById("tsRivals");
+  function renderTopRivals(slug, seasonFilter) {
+    var team = slug && state.teamsIndex ? rvSlugName(slug) : null;
+    if (!state.rvIndex || !team) { tsRivals.hidden = true; return; }
+    var season = seasonFilter === "all" ? state.rvIndex.season : Number(seasonFilter);
+    if (!season) { tsRivals.hidden = true; return; }   // season list not filled yet; the next render has it
+    var doc = state.rvSeasonDocs[season];
+    var load = doc ? Promise.resolve(doc) : fetch(BASE + "/rivalries/seasons/" + season + ".json")
+      .then(function (r) { return r.json(); }).then(function (d) { state.rvSeasonDocs[season] = d; return d; });
+    load.then(function (d) {
+      if (tsTeamSelect.value !== slug) return;
+      var rows = d.pairs.filter(function (p) { return (p.a === team || p.b === team) && p.score != null; }).slice(0, 5);
+      if (!rows.length) { tsRivals.hidden = true; return; }
+      // Same table as the Sports hub's top-5 cards (table.top5 in style.css).
+      tsRivals.innerHTML = '<div class="card-section-label">Top Rivals: ' + fmtSeason(season) + "</div>" +
+        '<table class="top5"><thead><tr><th class="col-rank"></th><th class="col-name">Opponent</th>' +
+        '<th class="col-num">Legacy</th><th class="col-num">Zeitgeist</th><th class="col-rating">Rivalry<br>Score</th></tr></thead><tbody>' +
+        rows.map(function (p, i) {
+          var mine = p.a === team, opp = mine ? p.b : p.a, oppName = p.current_names[mine ? 1 : 0];
+          var dot = window.TeamColors ? TeamColors.dot("NHL", opp, season) : "";
+          return '<tr><td class="rank">' + (i + 1) + "</td>" +
+            '<td class="name"><button type="button" class="ts-rival" data-opp="' + state.nameToSlug[opp] + '" data-season="' + season + '" title="' + oppName + '">' +
+            '<span class="top5-name-inner"><span class="top5-name-text">' + dot + dmNick(oppName) + "</span></span></button></td>" +
+            '<td class="num">' + p.legacy + '</td><td class="num">' + p.zeitgeist + "</td>" +
+            '<td class="rating">' + p.score + "</td></tr>";
+        }).join("") + "</tbody></table>";
+      tsRivals.hidden = false;
+    }).catch(function () { tsRivals.hidden = true; });
+  }
+  tsRivals.addEventListener("click", function (e) {
+    var b = e.target.closest(".ts-rival");
+    if (!b || !state.rvIndex) return;
+    var S = Number(b.dataset.season), teamSlug = tsTeamSelect.value;
+    state.userPickedTab = true;
+    activateTab("rivalries");
+    var go = S === state.rvIndex.season ? Promise.resolve(rvUseSeason(state.rvIndex)) : rvLoadSeason(S);
+    go.then(function () {
+      rvSeasonSelect.value = String(S);
+      rvTeamSelect.value = teamSlug;
+      rvOppSelect.value = b.dataset.opp;
+      renderRivalries();
+      writeUrl(true);
+      window.scrollTo(0, 0);
+    });
+  });
+
   // ═══════════════════════════════ URL state ═══════════════════════════════
   // Shareable URLs (see sports-url.js): per tab, which settings go in the
   // address bar and how a link restores them.
@@ -1798,6 +2593,34 @@
         });
       },
     },
+    "rivalries": {
+      query: function (add) {
+        if (state.rvSeason !== state.rvIndex.season) add("season", state.rvSeason);
+        if (rvTeamSelect.value) add("team", rvTeamSelect.value);
+        if (rvOppSelect.value) add("opp", rvOppSelect.value);
+        var pair = rvTeamSelect.value && rvOppSelect.value;
+        if (!pair && (state.rvSort !== "score" || state.rvAsc)) add("sort", state.rvSort + (state.rvAsc ? "-asc" : ""));
+        if (pair && (state.rvMeetSort !== "date" || state.rvMeetAsc)) add("sort", state.rvMeetSort + (state.rvMeetAsc ? "-asc" : ""));
+        if (pair && rvChartView.value === "all") add("view", "all");
+      },
+      apply: function (p) {
+        if (!state.rvIndex) return Promise.resolve();
+        var season = U.seasonFrom(p.get("season"), state.rvIndex.seasons);
+        var load = season === state.rvIndex.season ? Promise.resolve(rvUseSeason(state.rvIndex)) : rvLoadSeason(season);
+        rvSeasonSelect.value = String(season);
+        return load.then(function () {
+          rvTeamSelect.value = U.hasOption(rvTeamSelect, p.get("team")) ? p.get("team") : "";
+          rvOppSelect.value = U.hasOption(rvOppSelect, p.get("opp")) ? p.get("opp") : "";
+          rvChartView.value = p.get("view") === "all" ? "all" : "eos";
+          var sort = (p.get("sort") || "").split("-"), pair = rvTeamSelect.value && rvOppSelect.value;
+          var keys = (pair ? RV_MEET_COLS : RV_COLS).map(function (c) { return c.key; });
+          var k = keys.indexOf(sort[0]) !== -1 ? sort[0] : (pair ? "date" : "score");
+          if (pair) { state.rvMeetSort = k; state.rvMeetAsc = sort[1] === "asc"; }
+          else { state.rvSort = k; state.rvAsc = sort[1] === "asc"; }
+          return renderRivalries();
+        });
+      },
+    },
     "team-summary": {
       query: function (add) {
         if (tsTeamSelect.value) add("team", tsTeamSelect.value);
@@ -1822,6 +2645,7 @@
         if (!slug || !U.hasOption(tsTeamSelect, slug)) {
           tsTeamSelect.value = "";
           tsChartWrap.hidden = true;
+          tsRivals.hidden = true;
           document.getElementById("tsDisruptedTop").hidden = true;
           document.getElementById("tsDisruptedBottom").hidden = true;
           tsTableWrap.innerHTML = '<p class="sport-loading">Select a team above</p>';
@@ -1926,6 +2750,7 @@
       "goat": loadGoat(),
       "playoff-odds": loadPlayoffOdds(),
       "daily-matchups": loadDailyMatchups(),
+      "rivalries": loadRivalries(),
       "team-summary": Promise.resolve(),
     };
     // The landing view settles once Playoffs has decided whether to take over.
