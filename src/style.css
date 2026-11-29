@@ -1847,6 +1847,7 @@ table.top5 td.rating, table.top5 th.col-rating { color: var(--accent); font-weig
 .rv-pair { white-space: nowrap; }
 /* Round names wrap under the season or score instead of widening the column */
 .rv-table .od-rank, .rv-meet-table .rv-round { white-space: normal; max-width: 7.5rem; }
+.rv-table .od-rank { margin-left: auto; margin-right: auto; }   /* the capped box itself centered, not just its text */
 #rvSplitWrap, #rvMeetWrap, #rvChartBox { margin-top: 1rem; }
 .rv-season td { background: color-mix(in srgb, var(--accent) 7%, transparent); padding-top: 0.45rem; padding-bottom: 0.45rem; }
 .rv-season-btn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.5rem; width: 100%; white-space: normal; }
