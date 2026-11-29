@@ -1753,7 +1753,24 @@
     return t ? t.name : null;
   }
 
+  // A team picked in one dropdown is greyed out in the other; the clear
+  // button shows once anything is picked.
+  var rvClear = document.getElementById("rvClear");
+  function rvSyncSelects() {
+    [[rvTeamSelect, rvOppSelect], [rvOppSelect, rvTeamSelect]].forEach(function (pr) {
+      Array.prototype.forEach.call(pr[0].options, function (o) { o.disabled = !!o.value && o.value === pr[1].value; });
+    });
+    rvClear.hidden = !rvTeamSelect.value && !rvOppSelect.value;
+  }
+  rvClear.addEventListener("click", function () {
+    rvTeamSelect.value = ""; rvOppSelect.value = "";
+    renderRivalries();
+    writeUrl(true);
+  });
+
   function renderRivalries() {
+    if (rvTeamSelect.value && rvTeamSelect.value === rvOppSelect.value) rvOppSelect.value = "";
+    rvSyncSelects();
     var ta = rvSlugName(rvTeamSelect.value), tb = rvSlugName(rvOppSelect.value);
     if (ta && tb && ta !== tb) return renderRivalryPair(ta, tb);
     rvTitle.hidden = true; rvStamp.innerHTML = ""; rvSplitWrap.innerHTML = ""; rvMeetWrap.innerHTML = ""; rvChartBox.hidden = true;
