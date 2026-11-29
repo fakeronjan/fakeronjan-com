@@ -1820,14 +1820,14 @@
       var W = Math.max(280, rvChart.parentElement.clientWidth - 32), H = 200, CTOP = 10, CBOT = 172, L = 10, R = 10;
       rvChart.setAttribute("viewBox", "0 0 " + W + " " + H);
       var x0 = first, x1 = Math.max.apply(null, P[0].concat(P[1]).map(function (p) { return Math.ceil(p[0]); }));
-      // College ratings run from about -30 to past +40, and most pairs sit on
-      // one side of zero: fit the axis to the pair's own range (at least
-      // -10 to +10) rather than centering zero.
-      var vmin = 0, vmax = 0;
-      P.forEach(function (pts) { pts.forEach(function (p) { vmin = Math.min(vmin, p[1]); vmax = Math.max(vmax, p[1]); }); });
-      var HI = Math.min(45, Math.max(10, vmax * 1.12)), LO = Math.max(-45, Math.min(-10, vmin * 1.12));
+      var peak = 0;
+      P.forEach(function (pts) { pts.forEach(function (p) { peak = Math.max(peak, Math.abs(p[1])); }); });
+      // Same range as the Team Summary chart: +/-20 at least, out to the
+      // peak rating (+12% room), capped at +/-48; guides at +/-20.
+      var RV_D_DEFAULT = 20, RV_D_CAP = 48;
+      var MAX = Math.min(RV_D_CAP, Math.max(RV_D_DEFAULT, peak * 1.12));
       function px(x) { return L + (x - x0) / ((x1 - x0) || 1) * (W - L - R); }
-      function py(v) { v = Math.max(LO, Math.min(HI, v)); return CBOT - (v - LO) / (HI - LO) * (CBOT - CTOP); }
+      function py(v) { v = Math.max(-MAX, Math.min(MAX, v)); return CBOT - (v + MAX) / (2 * MAX) * (CBOT - CTOP); }
       var zeroY = py(0);
 
       function ctxLine(v) {
@@ -1927,7 +1927,7 @@
         });
       });
 
-      rvChart.innerHTML = [-10, 10, 20, 30].filter(function (v) { return v > LO && v < HI; }).map(ctxLine).join("") +
+      rvChart.innerHTML = ctxLine(RV_D_DEFAULT) + ctxLine(-RV_D_DEFAULT) +
         '<line x1="' + L + '" y1="' + zeroY.toFixed(1) + '" x2="' + (W - R) + '" y2="' + zeroY.toFixed(1) + '" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4,3"/>' +
         '<line x1="' + L + '" y1="' + (CBOT + 2) + '" x2="' + (W - R) + '" y2="' + (CBOT + 2) + '" stroke="var(--muted)" stroke-width="1"/>' +
         ticks.join("") + lines.join("") + dots.join("");

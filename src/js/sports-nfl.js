@@ -1985,7 +1985,10 @@
       var x0 = first, x1 = Math.max.apply(null, P[0].concat(P[1]).map(function (p) { return Math.ceil(p[0]); }));
       var peak = 0;
       P.forEach(function (pts) { pts.forEach(function (p) { peak = Math.max(peak, Math.abs(p[1])); }); });
-      var MAX = Math.min(24, Math.max(10, peak * 1.12));
+      // Same range as the Team Summary chart: +/-10 at least, out to the
+      // peak rating (+12% room), capped at +/-24; guides at +/-10.
+      var RV_D_DEFAULT = 10, RV_D_CAP = 24;
+      var MAX = Math.min(RV_D_CAP, Math.max(RV_D_DEFAULT, peak * 1.12));
       function px(x) { return L + (x - x0) / ((x1 - x0) || 1) * (W - L - R); }
       function py(v) { v = Math.max(-MAX, Math.min(MAX, v)); return CBOT - (v + MAX) / (2 * MAX) * (CBOT - CTOP); }
       var zeroY = py(0);
@@ -2087,7 +2090,7 @@
         });
       });
 
-      rvChart.innerHTML = ctxLine(10) + ctxLine(-10) +
+      rvChart.innerHTML = ctxLine(RV_D_DEFAULT) + ctxLine(-RV_D_DEFAULT) +
         '<line x1="' + L + '" y1="' + zeroY.toFixed(1) + '" x2="' + (W - R) + '" y2="' + zeroY.toFixed(1) + '" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4,3"/>' +
         '<line x1="' + L + '" y1="' + (CBOT + 2) + '" x2="' + (W - R) + '" y2="' + (CBOT + 2) + '" stroke="var(--muted)" stroke-width="1"/>' +
         ticks.join("") + lines.join("") + dots.join("");

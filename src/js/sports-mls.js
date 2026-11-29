@@ -1913,7 +1913,10 @@
       var x0 = first, x1 = Math.max.apply(null, P[0].concat(P[1]).map(function (p) { return Math.ceil(p[0]); }));
       var peak = 0;
       P.forEach(function (pts) { pts.forEach(function (p) { peak = Math.max(peak, Math.abs(p[1])); }); });
-      var MAX = Math.min(24, Math.max(10, peak * 1.12));
+      // Same range as the Team Summary chart: +/-1 at least, out to the
+      // peak rating (+12% room), capped at +/-3.5; guides at +/-1.
+      var RV_D_DEFAULT = 1, RV_D_CAP = 3.5;
+      var MAX = Math.min(RV_D_CAP, Math.max(RV_D_DEFAULT, peak * 1.12));
       function px(x) { return L + (x - x0) / ((x1 - x0) || 1) * (W - L - R); }
       function py(v) { v = Math.max(-MAX, Math.min(MAX, v)); return CBOT - (v + MAX) / (2 * MAX) * (CBOT - CTOP); }
       var zeroY = py(0);
@@ -2012,7 +2015,7 @@
         });
       });
 
-      rvChart.innerHTML = ctxLine(10) + ctxLine(-10) +
+      rvChart.innerHTML = ctxLine(RV_D_DEFAULT) + ctxLine(-RV_D_DEFAULT) +
         '<line x1="' + L + '" y1="' + zeroY.toFixed(1) + '" x2="' + (W - R) + '" y2="' + zeroY.toFixed(1) + '" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4,3"/>' +
         '<line x1="' + L + '" y1="' + (CBOT + 2) + '" x2="' + (W - R) + '" y2="' + (CBOT + 2) + '" stroke="var(--muted)" stroke-width="1"/>' +
         ticks.join("") + lines.join("") + dots.join("");
@@ -2079,9 +2082,9 @@
     return dmNick(h > a ? g.home : g.away) + " " + Math.max(h, a) + "-" + Math.min(h, a) + mark;
   }
 
-  // NFL pairs meet 1-3 times a season, so seasons start open; a sport with
-  // many meetings a season would start them collapsed.
-  var RV_COLLAPSED_DEFAULT = false;
+  // Pairs meet several times a season here, so seasons start collapsed
+  // (football, with 1-3 meetings, starts them open).
+  var RV_COLLAPSED_DEFAULT = true;
   state.rvOpen = {};
   // Each team's final regular-season record and COBI rank that season, from
   // its team file (loaded for the chart); blank until it arrives.
