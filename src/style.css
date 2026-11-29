@@ -643,7 +643,7 @@ footer {
 .sport-page h1 { margin-bottom: 0; color: var(--accent); text-wrap: balance; }
 .sport-page h1 .nowrap { white-space: nowrap; }
 /* Early-stage tag on a sport tab (e.g. Rivalries Alpha): small and muted, same line. */
-.tab-tag { font-size: 0.72em; font-weight: 500; color: var(--muted); margin-left: 0.15em; white-space: nowrap; }
+.tab-tag { font-size: 0.6em; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-2); margin-left: 0.2em; white-space: nowrap; }
 /* Model name + version (+ Beta/Alpha) beside a sport page's H1; wraps as one unit. */
 .sport-model-tag {
   font-size: 0.45em;
