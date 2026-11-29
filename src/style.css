@@ -1841,8 +1841,9 @@ table.top5 td.rating, table.top5 th.col-rating { color: var(--accent); font-weig
 .rv-table th { white-space: normal; line-height: 1.2; vertical-align: bottom; }
 .rv-table th.col-od { width: 4.4rem; }
 /* Rankings columns step out as the table's measured width stops fitting */
-@media (max-width: 1420px) { .rv-table .col-hide-wide { display: none; } }
-@media (max-width: 1180px) { .rv-table .col-hide-tablet { display: none; } }
+@media (max-width: 1560px) { .rv-table .col-hide-wide { display: none; } }
+@media (max-width: 1060px) { .rv-table .col-hide-zl { display: none; } }
+@media (max-width: 1300px) { .rv-table .col-hide-tablet { display: none; } }
 @media (max-width: 930px) { .rv-table .col-hide-narrow { display: none; } }
 @media (max-width: 1060px) { .rv-meet-table .col-hide-tablet { display: none; } }
 @media (max-width: 900px) { .rv-split-table .rv-hide-t { display: none; } }

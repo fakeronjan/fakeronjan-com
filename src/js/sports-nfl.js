@@ -1601,9 +1601,11 @@
   state.rvSort = "score"; state.rvAsc = false;
   state.rvMeetSort = "date"; state.rvMeetAsc = false;
 
-  var RV_SCORE_TITLE = "How big the rivalry is as of this season, 0-100 against every other active rivalry (50 is average). It rises with frequent meetings, playoff and Super Bowl meetings, and an even series, with recent seasons counting most.";
-  var RV_ADJ_TITLE = function (m) { return "Average " + m + " of their meetings, recent seasons counting most."; };
-  var RV_HIGH_TITLE = function (m) { return "Meetings in the last 30 seasons with a " + m + " of 80 or more."; };
+  var RV_SCORE_TITLE = "60% Zeitgeist, 40% Legacy, 0-100 (50 is average)";
+  var RV_ZEIT_TITLE = "Recent meetings, playoff games, Super Bowls, Juice";
+  var RV_LEG_TITLE = "All-time meetings, playoff games, Super Bowls, series balance";
+  var RV_ADJ_TITLE = function (m) { return "Average " + m + " of their meetings, recent seasons weighted more"; };
+  var RV_HIGH_TITLE = function () { return "Meetings at 80 or more, last 30 seasons"; };
   function rvNum(v) { return v == null ? '<span class="wm-dim">-</span>' : Math.round(v); }
 
   function rvName(team) { return state.rvCurrent[team] || team; }
@@ -1653,8 +1655,10 @@
   // One column list drives the rankings table and the pair page's summary row.
   var RV_COLS = [
     { key: "score", label: "Rivalry Score", cls: "col-od", title: RV_SCORE_TITLE, val: function (p) { return p.score; }, html: function (p) { return rvNum(p.score); } },
+    { key: "zeit", label: "Zeitgeist", cls: "col-od col-hide-zl", title: RV_ZEIT_TITLE, val: function (p) { return p.zeitgeist; }, html: function (p) { return rvNum(p.zeitgeist); } },
+    { key: "legacy", label: "Legacy", cls: "col-od col-hide-zl", title: RV_LEG_TITLE, val: function (p) { return p.legacy; }, html: function (p) { return rvNum(p.legacy); } },
     { key: "games", label: "Games", cls: "col-od rv-hide-720", val: function (p) { return p.games; }, html: function (p) { return p.games + '<div class="od-rank">' + p.first + "-" + p.last + "</div>"; } },
-    { key: "series", label: "Series", cls: "col-od", title: "The team leading the series and its record. Sorts by how even the series is.", val: function (p) { return p.balance; }, html: function (p) { return rvLead2(p, p.a_w, p.b_w, p.ties); } },
+    { key: "series", label: "Series", cls: "col-od", title: "Series leader and record", val: function (p) { return p.balance; }, html: function (p) { return rvLead2(p, p.a_w, p.b_w, p.ties); } },
     { key: "ps", label: "Playoffs", cls: "col-od", val: function (p) { return p.ps_games; }, html: function (p) { return rvCount(p.ps_games, p.ps_record, p); } },
     { key: "sb", label: "Super Bowls", cls: "col-od rv-hide-720", val: function (p) { return p.sb_games; }, html: function (p) { return rvCount(p.sb_games, p.sb_record, p); } },
     { key: "quality", label: "Quality", cls: "col-od col-hide-narrow", title: RV_ADJ_TITLE("Quality"), val: function (p) { return p.quality_adj; }, html: function (p) { return rvNum(p.quality_adj); } },
@@ -1663,7 +1667,7 @@
     { key: "qhigh", label: "Quality 80+", cls: "col-od col-hide-wide", title: RV_HIGH_TITLE("Quality"), val: function (p) { return p.quality_high; }, html: function (p) { return p.quality_high; } },
     { key: "shigh", label: "Stakes 80+", cls: "col-od col-hide-wide", title: RV_HIGH_TITLE("Stakes"), val: function (p) { return p.stakes_high; }, html: function (p) { return p.stakes_high; } },
     { key: "jhigh", label: "Juice 80+", cls: "col-od col-hide-wide", title: RV_HIGH_TITLE("Juice"), val: function (p) { return p.juice_high; }, html: function (p) { return p.juice_high; } },
-    { key: "close", label: "One-Score", cls: "col-od col-hide-wide", title: "Share of meetings decided by 8 points or fewer.", val: function (p) { return p.one_score; }, html: function (p) { return Math.round(p.one_score * 100) + "%"; } },
+    { key: "close", label: "One-Score", cls: "col-od col-hide-wide", title: "Meetings decided by 8 points or fewer", val: function (p) { return p.one_score; }, html: function (p) { return Math.round(p.one_score * 100) + "%"; } },
     { key: "streak", label: "Streak", cls: "col-od col-hide-tablet", val: function (p) { return p.streak.n; }, html: rvStreak },
     { key: "last", label: "Last Meeting", cls: "col-od col-hide-tablet", val: function (p) { return p.last_meeting.season * 1000 + p.last_meeting.week; }, html: rvLast },
   ];
