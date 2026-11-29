@@ -2060,13 +2060,23 @@
         bySeason[m.season].push(m);
       });
       order.forEach(function (season) {
-        var gs = bySeason[season], best = {}, wins = {};
+        // Regular-season series: its winner gets a dot; a tie puts a dot on
+        // both lines, joined. A playoff winner gets the ring (a star for the
+        // Super Bowl), replacing its dot, so a split between the regular-season
+        // winner and the playoff winner shows as a dot and a ring, unjoined.
+        var gs = bySeason[season], best = {}, wins = {}, rs = {};
         gs.forEach(function (m) {
           if (m.home_pts === m.away_pts) return;
           var w = m.home_pts > m.away_pts ? m.home : m.away;
           wins[w] = (wins[w] || 0) + 1;
-          var t = m.week === 104 ? 2 : m.week >= 100 ? 1 : 0;
-          best[w] = Math.max(best[w] == null ? -1 : best[w], t);
+          if (m.week < 100) rs[w] = (rs[w] || 0) + 1;
+        });
+        var ra = rs[teams[0]] || 0, rb = rs[teams[1]] || 0, rsTie = ra === rb && ra > 0;
+        if (ra > rb) best[teams[0]] = 0; else if (rb > ra) best[teams[1]] = 0; else if (rsTie) { best[teams[0]] = 0; best[teams[1]] = 0; }
+        gs.forEach(function (m) {
+          if (m.week < 100 || m.home_pts === m.away_pts) return;
+          var w = m.home_pts > m.away_pts ? m.home : m.away;
+          best[w] = Math.max(best[w] == null ? -1 : best[w], m.week === 104 ? 2 : 1);
         });
         var x = weekly ? rvX(season, gs[gs.length - 1].week) : season + 0.96, cx = px(x);
         var t = "<title>" + rvSeasonHover(season, gs, teams, wins) + "</title>";
@@ -2076,7 +2086,7 @@
           return;
         }
         var ys = who.map(function (i) { return py(yAt(P[i], x)); });
-        if (who.length === 2) dots.push('<line x1="' + cx.toFixed(1) + '" x2="' + cx.toFixed(1) + '" y1="' + ys[0].toFixed(1) + '" y2="' + ys[1].toFixed(1) + '" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="2,2.5"/>');
+        if (who.length === 2 && rsTie) dots.push('<line x1="' + cx.toFixed(1) + '" x2="' + cx.toFixed(1) + '" y1="' + ys[0].toFixed(1) + '" y2="' + ys[1].toFixed(1) + '" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="2,2.5"/>');
         who.forEach(function (i, k) {
           var cy = ys[k], fill = paint(i, season), top = best[teams[i]];
           if (top === 2) {
@@ -2100,10 +2110,10 @@
       rvChartKey.innerHTML = teams.map(function (t, i) {
         return '<span><svg width="22" height="10" aria-hidden="true"><line class="rv-ln" ' + paint(i, last(i)) + ' x1="1" y1="5" x2="21" y2="5" stroke-width="2.6" stroke-linecap="round"/></svg>' + rvNick(t) + "</span>";
       }).join("") +
-        '<span><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="3.2" fill="var(--muted)"/></svg>Regular-season win</span>' +
+        '<span><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="3.2" fill="var(--muted)"/></svg>Regular season won</span>' +
         '<span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="var(--muted)" stroke="var(--fg)" stroke-width="1.4"/></svg>Playoff win</span>' +
         '<span><svg width="18" height="18" aria-hidden="true"><polygon points="9,1 10.9,6.4 16.6,6.5 12,10 13.7,15.5 9,12.2 4.3,15.5 6,10 1.4,6.5 7.1,6.4" fill="var(--muted)" stroke="var(--fg)" stroke-width="1"/></svg>Super Bowl win</span>' +
-        '<span><svg width="10" height="16" aria-hidden="true"><line x1="5" y1="2" x2="5" y2="14" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="2,2.5"/></svg>Both teams won a game</span>';
+        '<span><svg width="10" height="16" aria-hidden="true"><line x1="5" y1="2" x2="5" y2="14" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="2,2.5"/></svg>Regular season tied</span>';
     }).catch(function () { rvChartBox.hidden = true; });
   }
 
@@ -2456,19 +2466,20 @@
       if (tsTeamSelect.value !== slug) return;
       var rows = d.pairs.filter(function (p) { return (p.a === team || p.b === team) && p.score != null; }).slice(0, 5);
       if (!rows.length) { tsRivals.hidden = true; return; }
-      tsRivals.innerHTML = '<div class="ts-rivals-head">Top Rivals <span class="wm-dim">' + String(season) + "</span></div>" +
-        '<table class="ts-rivals-table"><thead><tr><th class="ts-rk">Rank</th><th>Opponent</th>' +
-        '<th class="ts-num">Rivalry<br>Score</th><th>Series</th></tr></thead><tbody>' +
+      // Same table as the Sports hub's top-5 cards (table.top5 in style.css).
+      tsRivals.innerHTML = '<div class="card-section-label">Top Rivals: ' + String(season) + "</div>" +
+        '<table class="top5"><thead><tr><th class="col-rank"></th><th class="col-name">Opponent</th>' +
+        '<th class="col-rating">Rivalry<br>Score</th><th class="col-record">Series</th></tr></thead><tbody>' +
         rows.map(function (p, i) {
           var mine = p.a === team, opp = mine ? p.b : p.a, oppName = p.current_names[mine ? 1 : 0];
           var us = mine ? p.a_w : p.b_w, them = mine ? p.b_w : p.a_w;
-          return '<tr><td class="ts-rk">' + (i + 1) + "</td>" +
-            '<td><button type="button" class="ts-rival" data-opp="' + state.nameToSlug[opp] + '" data-season="' + season + '" title="' + oppName + '">' +
-            '<span class="ts-rival-name" data-team-slug="' + state.nameToSlug[opp] + '" data-season="' + season + '">' + wmNick(oppName) + "</span></button></td>" +
-            '<td class="ts-num"><b>' + p.score + "</b></td>" +
-            "<td>" + us + "-" + them + (p.ties ? "-" + p.ties : "") + "</td></tr>";
+          var dot = window.TeamColors ? TeamColors.dot("NFL", opp, season) : "";
+          return '<tr><td class="rank">' + (i + 1) + "</td>" +
+            '<td class="name"><button type="button" class="ts-rival" data-opp="' + state.nameToSlug[opp] + '" data-season="' + season + '" title="' + oppName + '">' +
+            '<span class="top5-name-inner"><span class="top5-name-text">' + dot + wmNick(oppName) + "</span></span></button></td>" +
+            '<td class="rating">' + p.score + "</td>" +
+            '<td class="record">' + us + "-" + them + (p.ties ? "-" + p.ties : "") + "</td></tr>";
         }).join("") + "</tbody></table>";
-      if (window.TeamColors) tsRivals.querySelectorAll(".ts-rival-name").forEach(function (el) { TeamColors.decorate(el, "NFL"); });
       tsRivals.hidden = false;
     }).catch(function () { tsRivals.hidden = true; });
   }
