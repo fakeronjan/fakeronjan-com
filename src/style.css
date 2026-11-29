@@ -1865,12 +1865,15 @@ table.top5 td.rating, table.top5 th.col-rating { color: var(--accent); font-weig
 @media (max-width: 1560px) { .rv-table .col-hide-wide { display: none; } }
 @media (max-width: 1060px) { .rv-table .col-hide-zl { display: none; } }
 @media (max-width: 1300px) { .rv-table .col-hide-tablet { display: none; } }
-@media (max-width: 930px) { .rv-table .col-hide-narrow { display: none; } }
+@media (max-width: 960px) { .rv-table .col-hide-narrow { display: none; } }
 @media (max-width: 1060px) { .rv-meet-table .col-hide-tablet { display: none; } }
 @media (max-width: 900px) { .rv-split-table .rv-hide-t { display: none; } }
 @media (max-width: 800px) { .rv-meet-table .rv-hide-m8, .rv-split-table .rv-hide-m8 { display: none; } }
 @media (max-width: 720px) { .rv-table .rv-hide-720, .rv-meet-table .rv-hide-720 { display: none; } }
 @media (max-width: 430px) { .rv-table th, .rv-table td { padding-left: 0.3rem; padding-right: 0.3rem; } .rv-table { font-size: 0.78rem; } }
+/* Soccer: longer club nicknames and W-D-L series records need a little more room on phones */
+@media (max-width: 400px) { .rv-table.rv-soccer .rv-series { display: none; } }   /* on the pair page instead */
+@media (max-width: 430px) { .rv-table.rv-soccer { font-size: 0.72rem; } .rv-table.rv-soccer th, .rv-table.rv-soccer td { padding-left: 0.2rem; padding-right: 0.2rem; } }
 @media (max-width: 640px) { .rv-table .rank-move { display: block; margin-left: 0; line-height: 1.1; } }
 .rv-nick, .rv-mscore { display: none; }
 .rv-mscore.rv-win { font-weight: 700; }
