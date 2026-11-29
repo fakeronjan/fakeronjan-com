@@ -1803,9 +1803,9 @@
 
   // One column list drives the rankings table and the pair page's summary row.
   var RV_COLS = [
-    { key: "score", label: "Rivalry Score", cls: "col-od", title: RV_SCORE_TITLE, val: function (p) { return p.score; }, html: function (p) { return rvNum(p.score); } },
-    { key: "zeit", label: "Zeitgeist", cls: "col-od col-hide-zl", title: RV_ZEIT_TITLE, val: function (p) { return p.zeitgeist; }, html: function (p) { return rvNum(p.zeitgeist); } },
     { key: "legacy", label: "Legacy", cls: "col-od col-hide-zl", title: RV_LEG_TITLE, val: function (p) { return p.legacy; }, html: function (p) { return rvNum(p.legacy); } },
+    { key: "zeit", label: "Zeitgeist", cls: "col-od col-hide-zl", title: RV_ZEIT_TITLE, val: function (p) { return p.zeitgeist; }, html: function (p) { return rvNum(p.zeitgeist); } },
+    { key: "score", label: "Rivalry Score", cls: "col-od", title: RV_SCORE_TITLE, val: function (p) { return p.score; }, html: function (p) { return rvNum(p.score); } },
     { key: "games", label: "Games", cls: "col-od rv-hide-720", val: function (p) { return p.games; }, html: function (p) { return p.games + '<div class="od-rank">' + p.first + "-" + p.last + "</div>"; } },
     { key: "series", label: "Series", cls: "col-od", title: "Series leader and record", val: function (p) { return p.balance; }, html: function (p) { return rvLead2(p, p.a_w, p.b_w, p.ties); } },
     { key: "ps", label: "Playoffs", cls: "col-od", val: function (p) { return p.ps_games; }, html: function (p) { return rvCount(p.ps_games, p.ps_record, p); } },
@@ -2460,7 +2460,9 @@
 
 
   // ── Top Rivals card (Team Summary) ─────────────────────────────────────
-  // The team's five highest Rivalry Scores for the view's time frame: the
+  // The team's five highest Rivalry Scores (after their Legacy and Zeitgeist,
+  // composite last like Juice after Quality and Stakes)
+  // for the view's time frame: the
   // current season in the all-seasons view, the chosen season otherwise.
   // Each opens that rivalry's page for the same season.
   var tsRivals = document.getElementById("tsRivals");
@@ -2479,16 +2481,15 @@
       // Same table as the Sports hub's top-5 cards (table.top5 in style.css).
       tsRivals.innerHTML = '<div class="card-section-label">Top Rivals: ' + fmtSeason(season) + "</div>" +
         '<table class="top5"><thead><tr><th class="col-rank"></th><th class="col-name">Opponent</th>' +
-        '<th class="col-rating">Rivalry<br>Score</th><th class="col-record">Series</th></tr></thead><tbody>' +
+        '<th class="col-num">Legacy</th><th class="col-num">Zeitgeist</th><th class="col-rating">Rivalry<br>Score</th></tr></thead><tbody>' +
         rows.map(function (p, i) {
           var mine = p.a === team, opp = mine ? p.b : p.a, oppName = p.current_names[mine ? 1 : 0];
-          var us = mine ? p.a_w : p.b_w, them = mine ? p.b_w : p.a_w;
           var dot = window.TeamColors ? TeamColors.dot("NBA", opp, season) : "";
           return '<tr><td class="rank">' + (i + 1) + "</td>" +
             '<td class="name"><button type="button" class="ts-rival" data-opp="' + state.nameToSlug[opp] + '" data-season="' + season + '" title="' + oppName + '">' +
             '<span class="top5-name-inner"><span class="top5-name-text">' + dot + dmNick(oppName) + "</span></span></button></td>" +
-            '<td class="rating">' + p.score + "</td>" +
-            '<td class="record">' + us + "-" + them + (p.ties ? "-" + p.ties : "") + "</td></tr>";
+            '<td class="num">' + p.legacy + '</td><td class="num">' + p.zeitgeist + "</td>" +
+            '<td class="rating">' + p.score + "</td></tr>";
         }).join("") + "</tbody></table>";
       tsRivals.hidden = false;
     }).catch(function () { tsRivals.hidden = true; });
