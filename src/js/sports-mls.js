@@ -1668,7 +1668,7 @@
         '<td class="rv-pair"><div>' + rvTeamLink(p.a) + "</div><div>" + rvTeamLink(p.b) + "</div></td>" +
         rvCells(p, state.rvSort) + "</tr>";
     }).join("");
-    rvWrap.innerHTML = '<table class="sport-table rv-table rv-soccer"><thead><tr><th class="col-num">Rank</th><th>Rivalry</th>' +
+    rvWrap.innerHTML = '<table class="sport-table rv-table rv-long"><thead><tr><th class="col-num">Rank</th><th>Rivalry</th>' +
       rvHead(RV_COLS, state.rvSort, state.rvAsc, "data-rvsort") + "</tr></thead><tbody>" + rows + "</tbody></table>";
     rvLinks(rvWrap);
     rvWrap.querySelectorAll(".rv-row").forEach(function (tr) {
@@ -1706,7 +1706,7 @@
       return;
     }
     rvNote.textContent = "";
-    rvWrap.innerHTML = '<table class="sport-table rv-table"><thead><tr><th class="col-num">Rank</th>' +
+    rvWrap.innerHTML = '<table class="sport-table rv-table rv-long"><thead><tr><th class="col-num">Rank</th>' +
       rvHead(RV_COLS, null, false, "data-rvnosort") + "</tr></thead><tbody><tr>" +
       '<td class="col-rank">' + (p.rank ? fmtRankMove(p.rank, p.prev_rank) : "-") + "</td>" + rvCells(p, null) + "</tr></tbody></table>";
     rvWrap.querySelectorAll(".th-sort").forEach(function (b) { b.disabled = true; });
