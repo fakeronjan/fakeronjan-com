@@ -235,7 +235,7 @@ title: "Nielsongs | FAKE RONJAN!!"
         l.standings.map(([p, v, raw], i) => `<tr><td class="c">${medal(i, i + 1)}</td><td>${pl(p)}</td><td class="r">${v}${raw !== v ? ` <span class="dim">(${raw} before penalties)</span>` : ''}</td></tr>`).join('') + `</tbody></table>`;
     }
     function renderLeagues() {
-      return leagues().slice().reverse().map(l => `<details><summary><span class="sum-t">${esc(l.name)}</span>${l.musaic ? '<span class="tag">Slack</span>' : ''}<span class="sum-d">Champion: ${esc(l.standings[0][0])} · ${l.rounds.length} rounds · started ${mdy(l.start)}</span></summary><div class="inner">` +
+      return leagues().slice().reverse().map(l => `<details><summary><span class="sum-t">${esc(l.name)}</span>${l.musaic ? '<span class="tag">Slack</span>' : ''}<span class="sum-d">Host: ${pl(l.host)} · Champion: ${pl(l.standings[0][0])} · ${l.rounds.length} rounds · started ${mdy(l.start)}</span></summary><div class="inner">` +
         standings(l) + l.rounds.slice().reverse().map(roundHtml).join('') + `</div></details>`).join('');
     }
     function renderSongs() {
