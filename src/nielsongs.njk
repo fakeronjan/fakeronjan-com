@@ -47,6 +47,11 @@ title: "Nielsongs | FAKE RONJAN!!"
   .ns-panel { background: var(--card); border: 2.5px solid var(--edge); box-shadow: 6px 6px 0 var(--lav); padding: 14px 16px; margin: 0 6px 22px 0; min-width: 0; }
   .ns-panel > h2 { font: 400 1rem var(--t-label); color: var(--teal); margin: 0 0 8px; text-wrap: balance; }
   .ns-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
+  .ns-vis svg { width: 100%; height: auto; display: block; }
+  .ns-vkey { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 6px; font-size: .95rem; }
+  .ns-vdot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .ns-vline { display: inline-block; width: 26px; border-top: 4px solid var(--teal); margin-right: 6px; vertical-align: middle; }
+  .ns-vline.d { border-top: 4px dashed var(--down); }
   .ns-ebar { height: 14px; border-radius: 0 4px 4px 0; background: var(--lav); min-width: 3px; }
   .ns-gcols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; align-items: start; }
   @media (max-width: 640px) { .ns-gcols { grid-template-columns: 1fr; } }
@@ -259,6 +264,63 @@ title: "Nielsongs | FAKE RONJAN!!"
       return { by, rows, bar: e => `<div class="ns-ebar" style="width:${Math.round(100 * by[e].length / mx)}%"></div>` };
     }
     function votedYears(p, sign) { const ys = []; for (const s of songs()) if (dated(s)) for (const [v, pt] of s.votes) if (v === p && Math.sign(pt) === sign) ys.push(s.yr); return ys; }
+    // ---------- taste visuals (precomputed in the statbook's analysis/visuals.py; Music League leagues only)
+    const AN = D.analytics || null;
+    const GCOL = { core: '#0a9a9b', rock: '#e08a1e', pop: '#d65496', loner: '#6a4fc4' };
+    const GNAME = [['core', 'The Core'], ['rock', 'Rock Lane'], ['pop', 'Pop and Soundtracks'], ['loner', 'Loners']];
+    let clipN = 0;
+    const gkey = () => `<div class="ns-vkey">${GNAME.map(([k, l]) => `<span><span class="ns-vdot" style="background:${GCOL[k]}"></span>${l}</span>`).join('')}</div>`;
+    const tx = (x, y, t, a = 'middle', sz = 14, fill = '#1f1a2e') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a}" font-family="Itim, sans-serif" font-size="${sz}" fill="${fill}">${esc(t)}</text>`;
+    function vhead(x, y, p, r = 19) {
+      const col = GCOL[AN.groups[p]] || '#5d5873', ring = `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r + 3}" fill="#fff" stroke="${col}" stroke-width="3"/>`;
+      if (AN.heads[p]) { const id = 'nsh' + (++clipN);
+        return `<g><title>${esc(p)}</title>${ring}<clipPath id="${id}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}"/></clipPath><image href="data:image/jpeg;base64,${AN.heads[p]}" x="${(x - r).toFixed(1)}" y="${(y - r).toFixed(1)}" width="${2 * r}" height="${2 * r}" clip-path="url(#${id})"/></g>`; }
+      const ini = AN.ini[p] || p[0];
+      return `<g><title>${esc(p)}</title>${ring}<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${col}"/><text x="${x.toFixed(1)}" y="${(y + 5.5).toFixed(1)}" text-anchor="middle" font-family="Bungee, sans-serif" font-size="${ini.length > 1 ? 12 : 15}" fill="#fff">${esc(ini)}</text></g>`;
+    }
+    function tasteMapSvg() {
+      const W = 760, H = 520, m = 70, F = '#d5e9e6', M = '#5d5873';
+      const pts = Object.entries(AN.map).map(([p, [a, b]]) => [p, m + a * (W - 2 * m), H - m - b * (H - 2 * m)]);
+      const hit = (p, lx, ly) => pts.some(([q, qx, qy]) => q !== p && Math.abs(qx - lx) < 46 && Math.abs(qy - (ly - 5)) < 28);
+      let o = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Taste map"><line x1="${m - 30}" y1="${H / 2}" x2="${W - m + 30}" y2="${H / 2}" stroke="${F}" stroke-width="2"/><line x1="${W / 2}" y1="${m - 40}" x2="${W / 2}" y2="${H - m + 30}" stroke="${F}" stroke-width="2"/>` +
+        tx(20, H / 2 - 10, AN.axes[0], 'start', 15, M) + tx(W - 20, H / 2 - 10, AN.axes[1], 'end', 15, M) + tx(W / 2, 24, AN.axes[2], 'middle', 15, M) + tx(W / 2, H - 12, AN.axes[3], 'middle', 15, M);
+      for (const [p, x, y] of pts) {
+        let L = [x, y + 40, 'middle'];
+        for (const c of [[x, y + 40, 'middle'], [x, y - 30, 'middle'], [x + 28, y + 5, 'start'], [x - 28, y + 5, 'end']]) { if (!hit(p, c[2] === 'middle' ? c[0] : c[0] + (c[2] === 'start' ? 22 : -22), c[1])) { L = c; break; } }
+        o += vhead(x, y, p) + tx(L[0], L[1], p, L[2]);
+      }
+      return o + '</svg>';
+    }
+    function timelineSvg() {
+      const W = 760, rows = Object.entries(AN.timeline).sort((a, b) => a[1][0] - b[1][0] || a[0].localeCompare(b[0])), H = 90 + rows.length * 40;
+      const l0 = 110, l1 = 730, y0 = 1975, y1 = 2010, X = v => l0 + (Math.min(Math.max(v, y0), y1) - y0) / (y1 - y0) * (l1 - l0);
+      let o = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Heads on a timeline">`;
+      for (let y = y0; y <= y1; y += 5) o += `<line x1="${X(y)}" y1="34" x2="${X(y)}" y2="${H - 40}" stroke="#d5e9e6" stroke-width="1.5"/>` + tx(X(y), H - 16, String(y), 'middle', 14, '#5d5873');
+      rows.forEach(([p, [a, b]], i) => { const y = 56 + i * 40;
+        o += `<line x1="${X(a)}" y1="${y}" x2="${X(b)}" y2="${y}" stroke="#a58bea" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="${X(b)}" cy="${y}" r="7" fill="#fff" stroke="#1f1a2e" stroke-width="2"><title>${esc(p)} gives points to songs from about ${b}</title></circle>` +
+          vhead(X(a), y, p, 14) + tx(X(Math.min(a, b)) - 26, y + 5, p, 'end'); });
+      return o + '</svg>';
+    }
+    function webSvg() {
+      const W = 640, c = 320, R = 230, n = AN.ring.length, pos = {};
+      AN.ring.forEach((p, i) => { const t = 2 * Math.PI * i / n - Math.PI / 2; pos[p] = [c + R * Math.cos(t), c + R * Math.sin(t)]; });
+      let o = `<svg viewBox="0 0 ${W} ${W}" role="img" aria-label="Alliance web">`;
+      for (const e of AN.pairs.slice().sort((a, b) => Math.abs(Math.log(a.m)) - Math.abs(Math.log(b.m)))) {
+        const [x1, y1] = pos[e.a], [x2, y2] = pos[e.b], fan = e.m > 1, w = 2 + 9 * Math.min(Math.abs(Math.log(e.m)) / 0.6, 1);
+        o += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${fan ? '#0a9a9b' : '#c0396b'}" stroke-width="${w.toFixed(1)}" stroke-linecap="round"${fan ? '' : ' stroke-dasharray="10 7"'} opacity=".85"><title>${esc(e.a)} and ${esc(e.b)}: ${e.m.toFixed(2)}x</title></line>`;
+      }
+      for (const p of AN.ring) { const [x, y] = pos[p], dx = (x - c) / R, dy = (y - c) / R; o += vhead(x, y, p, 22) + tx(x + dx * 50, y + dy * 46 + 6, p, 'middle', 19); }
+      return o + '</svg>';
+    }
+    function oldiesSvg() {
+      const W = 760, H = 400, top = 40, bot = 320, Z = v => top + (3 - v) / 5 * (bot - top), bw = (W - 110) / AN.oldies.length;
+      let o = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Points versus the round average by era">`;
+      for (const v of [-2, -1, 0, 1, 2, 3]) o += `<line x1="70" y1="${Z(v)}" x2="${W - 20}" y2="${Z(v)}" stroke="${v ? '#d5e9e6' : '#1f1a2e'}" stroke-width="${v ? 1.5 : 2}"/>` + tx(58, Z(v) + 5, v ? (v > 0 ? '+' : '') + v : '0', 'end', 14, '#5d5873');
+      AN.oldies.forEach(([e, v, n], i) => { const x = 80 + i * bw + bw * .15, w = bw * .7, a = Math.min(Z(0), Z(v)), b = Math.max(Z(0), Z(v));
+        o += `<rect x="${x.toFixed(1)}" y="${a.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(b - a, 2).toFixed(1)}" rx="4" fill="${v > 0 ? '#0a9a9b' : '#c0396b'}"><title>${e}: ${sgn(+v.toFixed(1))} vs the round average, ${n} songs</title></rect>` +
+          tx(x + w / 2, v > 0 ? Z(v) - 10 : Z(v) + 22, (v > 0 ? '+' : '') + v.toFixed(1), 'middle', 16) + tx(x + w / 2, H - 40, e.replace(' and earlier', ''), 'middle', 15) + (e.includes('earlier') ? tx(x + w / 2, H - 20, 'and earlier', 'middle', 13, '#5d5873') : ''); });
+      return o + '</svg>';
+    }
     function renderSongs() {
       const all = songs();
       const vt = x => x.raw ?? x.pts;  // halls rank by the votes a song got, ignoring the no-vote penalty (Ronjan, 12/1)
@@ -282,9 +344,11 @@ title: "Nielsongs | FAKE RONJAN!!"
           const dn = votedYears(p, -1);
           return { p, typ: median(v.map(s => s.yr)), g: Object.entries(gc).sort((a, b) => b[1] - a[1])[0]?.[0] || '-', up: median(votedYears(p, 1)), dn: dn.length >= 5 ? median(dn) : null };
         }).sort((a, b) => a.typ - b.typ || a.p.localeCompare(b.p));
-        return nav + `<div class="ns-panel"><h2>Eras</h2><table class="ns-tbl"><thead><tr><th>Era</th><th>Songs</th><th class="c">Pts/song</th><th class="hs" style="width:45%">Share of all songs</th></tr></thead><tbody>` +
+        return nav + `<div class="ns-panel"><h2>Eras</h2>${AN ? `<p>Points vs the round average, by the decade a song came out</p><div class="ns-vis">${oldiesSvg()}</div>` : ''}<table class="ns-tbl"><thead><tr><th>Era</th><th>Songs</th><th class="c">Pts/song</th><th class="hs" style="width:45%">Share of all songs</th></tr></thead><tbody>` +
           E.rows.map(e => `<tr><td>${e}</td><td>${E.by[e].length}</td><td class="c">${ppg(E.by[e])}</td><td class="hs">${E.bar(e)}</td></tr>`).join('') + `</tbody></table></div>` +
           `<div class="ns-panel"><h2>Genres</h2><div class="ns-gcols">${gtbl(gs.slice(0, half))}${gtbl(gs.slice(half))}</div></div>` +
+          (AN ? `<div class="ns-panel ns-vis"><h2>Taste Map</h2><p>Each player placed by the eras and genres they submit. Close together means similar taste.</p>${gkey()}${tasteMapSvg()}</div>` +
+            `<div class="ns-panel ns-vis"><h2>Heads on a Timeline</h2><p>Each head sits at the typical year a player submits; the open dot is the typical year of the songs they give points to.</p>${timelineSvg()}</div>` : '') +
           `<div class="ns-panel"><h2>Players by Era</h2><table class="ns-tbl"><thead><tr><th>Player</th><th class="c">Typical year</th><th class="hs">Top genre</th><th class="c">Gave points to</th><th class="c hs">Downvoted</th></tr></thead><tbody>` +
           ps.map(r => `<tr><td class="nm">${pl(r.p)}</td><td class="c">${r.typ}</td><td class="hs">${esc(r.g)}</td><td class="c">${r.up ?? '-'}</td><td class="c hs">${r.dn ?? '-'}</td></tr>`).join('') + `</tbody></table></div>`;
       }
@@ -324,7 +388,7 @@ title: "Nielsongs | FAKE RONJAN!!"
         for (const x of pairs) { if (x.a === p) { g += x.dc; gp += x.dn; } if (x.b === p) { r += x.dc; rp += x.dn; } }
         for (const s of songs()) if (s.p === p) { const d = s.votes.reduce((t, v) => t + Math.min(v[1], 0), 0); if (d < 0 && (!worst || d < worst.d)) worst = { s, d }; }
         return { p, g, gp, r, rp, worst }; }).sort((a, b) => a.gp - b.gp);
-      const VT = [['flow', 'Vote Flow'], ['fans', 'Fans & Haters'], ['pairs', 'Collusion & Grudges'], ['mismatch', 'Mismatches'], ['downs', 'Downvotes']];
+      const VT = [['flow', 'Vote Flow'], ['web', 'Alliance Web'], ['fans', 'Fans & Haters'], ['pairs', 'Collusion & Grudges'], ['mismatch', 'Mismatches'], ['downs', 'Downvotes']];
       if (!VT.some(x => x[0] === voteTab)) voteTab = 'flow';
       const nav = `<div class="ns-flip ns-sub" id="ns-vsub">${VT.map(([k, l]) => `<button type="button" data-s="${k}" aria-pressed="${voteTab === k}">${l}</button>`).join('')}</div>`;
       const SEC = {
@@ -342,6 +406,8 @@ title: "Nielsongs | FAKE RONJAN!!"
         pairs: () => `<div class="ns-two"><div class="ns-panel"><h2>The Collusion Index</h2><table class="ns-tbl"><tbody>${coll.map(x => row(`${pl(x.a)} ↔ ${pl(x.b)}`, (x.ab.up + x.ba.up) / x.n, `${sgn(x.ab.up)} / ${sgn(x.ba.up)} · ${x.n} rounds`)).join('')}</tbody></table></div>` +
         `<div class="ns-panel"><h2>Grudges</h2><table class="ns-tbl"><tbody>${grud.map(x => row(`${pl(x.a)} ↔ ${pl(x.b)}`, x.ab.dn + x.ba.dn, `${sgn(x.ab.dn)} / ${sgn(x.ba.dn)}`)).join('')}</tbody></table></div></div>`,
         mismatch: () => `<div class="ns-panel"><h2>Mismatches</h2><p class="ns-lead">Pairs where one person's votes for the other aren't returned at the same rate. Given and Returned are net points, downvotes included.</p><table class="ns-tbl"><thead><tr><th>From</th><th>To</th><th class="r">Given</th><th class="r">Returned</th><th class="r hs">Gap per round</th></tr></thead><tbody>${mism.map(x => `<tr><td class="nm">${pl(x.from)}</td><td>${pl(x.to)}</td><td class="r ${cls(x.give)}">${sgn(x.give)}</td><td class="r ${cls(x.back)}">${sgn(x.back)}</td><td class="r hs">${sgn(x.gap)} · ${x.n} rounds</td></tr>`).join('')}</tbody></table></div>`,
+        web: () => AN ? `<div class="ns-panel ns-vis"><h2>Alliance Web</h2><p>Only the pairs that hold up after controlling for song quality and each league's point budget. Players sit around the circle by taste group, so lines inside a color block are taste neighbors. Thicker means stronger.</p>` +
+          `${gkey()}<div class="ns-vkey"><span><span class="ns-vline"></span>Vote for each other more</span><span><span class="ns-vline d"></span>Vote for each other less</span></div><div style="max-width:640px;margin:0 auto">${webSvg()}</div></div>` : '',
         downs: () => `<div class="ns-panel"><h2>Downvotes</h2><table class="ns-tbl"><thead><tr><th>Player</th><th class="c">Given</th><th class="c">Received</th><th class="hs">Most-downvoted song</th></tr></thead><tbody>` +
         dl.map(x => `<tr><td class="nm">${pl(x.p)}</td><td class="c">${x.g} <span class="dim">(${sgn(x.gp)})</span></td><td class="c">${x.r} <span class="dim">(${sgn(x.rp)})</span></td><td class="hs">${x.worst ? `${esc(x.worst.s.title)} <span class="neg">${sgn(x.worst.d)}</span>` : '<span class="dim">none</span>'}</td></tr>`).join('') + `</tbody></table></div>`,
       };
