@@ -221,8 +221,9 @@ title: "Nielsongs | FAKE RONJAN!!"
     function chips(votes) { return votes.slice().sort((a, b) => b[1] - a[1]).map(v => `<span class="ns-chip ${v[1] > 0 ? 'u' : 'd'}">${pl(v[0])} ${sgn(v[1])}</span>`).join(''); }
     function songHtml(s, opts = {}) {
       const vcs = s.votes.filter(v => v[2]).map(v => `<div><b>${pl(v[0])}:</b> ${esc(v[2])}</div>`).join('');
-      const nv = s.novote && s.league.penalty ? `<div class="nv">Didn't vote this round, so upvotes didn't count (${sgn(s.raw)} before the penalty)</div>` : '';
-      return `<div class="ns-song"><div class="ns-count">${sgn(s.pts)}</div><div><div class="t"><a href="${esc(s.link)}" target="_blank" rel="noopener">${esc(s.title)}</a>${s.league.musaic ? '<span class="tag">musAIc</span>' : ''}</div>` +
+      const shown = opts.votesOnly ? (s.raw ?? s.pts) : s.pts;
+      const nv = !opts.votesOnly && s.novote && s.league.penalty ? `<div class="nv">Didn't vote this round, so upvotes didn't count (${sgn(s.raw)} before the penalty)</div>` : '';
+      return `<div class="ns-song"><div class="ns-count">${sgn(shown)}</div><div><div class="t"><a href="${esc(s.link)}" target="_blank" rel="noopener">${esc(s.title)}</a>${s.league.musaic ? '<span class="tag">musAIc</span>' : ''}</div>` +
         `<div class="by">${esc(s.artist)} · ${pl(s.p)}${opts.where ? ` · ${esc(short(s.league))}` : ''}</div>` +
         (opts.prompt ? `<div class="pr">${esc(prompt(s.round))}</div>` : '') +
         (s.comment ? `<div class="cm">${esc(s.comment)}</div>` : '') + nv +
@@ -243,7 +244,8 @@ title: "Nielsongs | FAKE RONJAN!!"
     }
     function renderSongs() {
       const all = songs();
-      const top = all.slice().sort((a, b) => b.pts - a.pts).slice(0, 25), bot = all.slice().sort((a, b) => a.pts - b.pts).slice(0, 25);
+      const vt = x => x.raw ?? x.pts;  // halls rank by the votes a song got, ignoring the no-vote penalty (Ronjan, 12/1)
+      const top = all.slice().sort((a, b) => vt(b) - vt(a)).slice(0, 25), bot = all.slice().sort((a, b) => vt(a) - vt(b)).slice(0, 25);
       const art = {}; for (const s of all) (art[first(s.artist)] = art[first(s.artist)] || []).push(s);
       const arts = Object.entries(art).filter(([a, v]) => v.length >= 3 && a !== 'Unknown').sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
       const norm = t => t.toLowerCase().replace(/\s+-\s+.*$|\s*\(.*?\)|\s*\[.*?\]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -254,8 +256,8 @@ title: "Nielsongs | FAKE RONJAN!!"
       if (songTab === 'artists') return nav + `<div class="ns-panel"><h2>Most-Submitted Artists</h2><table class="ns-tbl"><thead><tr><th>Artist</th><th class="c">Songs</th><th>Submitted</th></tr></thead><tbody>` +
         arts.map(([a, v]) => `<tr><td class="nm">${esc(a)}</td><td class="c">${v.length}</td><td>${v.map(s => `${esc(s.title)} <span class="who">(${pl(s.p)})</span>`).join(', ')}</td></tr>`).join('') + `</tbody></table></div>`;
       if (songTab === 'repeats') return nav + `<div class="ns-panel"><h2>Submitted More Than Once</h2>${reps.map(v => `<details><summary><span class="sum-t">${esc(v[0].title)}</span><span class="sum-d">${esc(first(v[0].artist))} · ${v.length} times · <span class="who">${v.map(s => pl(s.p)).join(', ')}</span></span></summary><div class="inner">${v.map(s => songHtml(s, { prompt: true, where: true, votes: false })).join('')}</div></details>`).join('')}</div>`;
-      return nav + `<div class="ns-two"><div class="ns-panel"><h2>Hall of Fame</h2>${top.map(s => songHtml(s, { prompt: true, where: true, votes: false })).join('')}</div>` +
-        `<div class="ns-panel"><h2>Hall of Shame</h2>${bot.map(s => songHtml(s, { prompt: true, where: true, votes: false })).join('')}</div></div>`;
+      return nav + `<div class="ns-two"><div class="ns-panel"><h2>Hall of Fame</h2>${top.map(s => songHtml(s, { prompt: true, where: true, votes: false, votesOnly: true })).join('')}</div>` +
+        `<div class="ns-panel"><h2>Hall of Shame</h2>${bot.map(s => songHtml(s, { prompt: true, where: true, votes: false, votesOnly: true })).join('')}</div></div>`;
     }
 
     // ---------- voting math (shared by Voting and Vote Book)
