@@ -47,6 +47,10 @@ title: "Nielsongs | FAKE RONJAN!!"
   .ns-panel > h2 { font: 400 1rem var(--t-label); color: var(--teal); margin: 0 0 8px; text-wrap: balance; }
   .ns-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
   .ns-vis svg { width: 100%; height: auto; display: block; }
+  .ns-av { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 2px solid var(--edge); object-fit: cover; flex: none; color: #fff; font-family: var(--t-label); vertical-align: middle; box-sizing: border-box; }
+  .ns-who { display: inline-flex; align-items: center; gap: 8px; }
+  @media (max-width: 400px) { .ns-tbl .ns-who .ns-av { display: none; } }
+  .ns .ns-pchip { display: inline-flex; align-items: center; gap: 6px; }
   .ns-vkey { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 6px; font-size: .95rem; }
   .ns-vdot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
   .ns-vline { display: inline-block; width: 26px; border-top: 4px solid var(--teal); margin-right: 6px; vertical-align: middle; }
@@ -224,7 +228,7 @@ title: "Nielsongs | FAKE RONJAN!!"
       const rows = allTime().sort(SORT[sortKey]);
       const th = (k, l, x = '') => `<th class="sort ${x} ${sortKey === k ? 'on' : ''}" data-s="${k}">${l}</th>`;
       return `<div class="ns-panel"><h2>All-Time Standings</h2><p class="ns-lead">Beat % is the share of other songs in the same round that a player's song outscored</p><table class="ns-tbl" id="ns-all"><thead><tr><th>Player</th>${th('leagues', 'Leagues', 'c')}${th('titles', 'Titles', 'c')}${th('podiums', 'Podiums', 'c')}${th('best', 'Best', 'c hs')}${th('wins', 'Round wins', 'c hs')}${th('songs', 'Songs', 'c hs')}${th('beat', 'Beat %', 'r')}${th('avg', 'Pts/song', 'r hs')}</tr></thead><tbody>` +
-        rows.map(r => `<tr><td class="nm">${pl(r.p)}</td><td class="c">${r.leagues}</td><td class="c">${r.titles ? `<span class="champ">${r.titles}</span>` : 0}</td><td class="c">${r.podiums}</td><td class="c hs">${r.best === null ? '<span class="dim">-</span>' : medal(r.best - 1, ord(r.best))}</td><td class="c hs">${r.wins}</td><td class="c hs">${r.songs}</td><td class="r">${Math.round(100 * r.beat / r.songs)}%</td><td class="r hs">${r.mlSongs ? (r.mlPts / r.mlSongs).toFixed(1) : '-'}</td></tr>`).join('') +
+        rows.map(r => `<tr><td class="nm">${plA(r.p)}</td><td class="c">${r.leagues}</td><td class="c">${r.titles ? `<span class="champ">${r.titles}</span>` : 0}</td><td class="c">${r.podiums}</td><td class="c hs">${r.best === null ? '<span class="dim">-</span>' : medal(r.best - 1, ord(r.best))}</td><td class="c hs">${r.wins}</td><td class="c hs">${r.songs}</td><td class="r">${Math.round(100 * r.beat / r.songs)}%</td><td class="r hs">${r.mlSongs ? (r.mlPts / r.mlSongs).toFixed(1) : '-'}</td></tr>`).join('') +
         `</tbody></table></div>`;
     }
 
@@ -270,6 +274,14 @@ title: "Nielsongs | FAKE RONJAN!!"
     const AN = D.analytics || null;
     const GCOL = { rock: '#e08a1e', pop: '#d65496', new: '#0a9a9b', karl: '#6a4fc4' };
     const GNAME = AN ? ['rock', 'pop', 'new', 'karl'].map(k => [k, AN.groupNames[k]]) : [];
+    // a player's Slack photo where there's a custom one; otherwise an initials badge in their taste-group color (lavender if ungrouped)
+    function av(p, size = 26) {
+      const st = `width:${size}px;height:${size}px`;
+      if (AN && AN.heads[p]) return `<img class="ns-av" style="${st}" src="data:image/jpeg;base64,${AN.heads[p]}" alt="">`;
+      const ini = (AN && AN.ini[p]) || p[0], bg = (AN && GCOL[AN.groups[p]]) || '#a58bea';
+      return `<span class="ns-av" style="${st};background:${bg};font-size:${Math.round(size * (ini.length > 1 ? .36 : .46))}px" aria-hidden="true">${esc(ini)}</span>`;
+    }
+    const plA = p => `<span class="ns-who">${av(p)}${pl(p)}</span>`;
     let clipN = 0;
     const gkey = () => `<div class="ns-vkey">${GNAME.map(([k, l]) => `<span><span class="ns-vdot" style="background:${GCOL[k]}"></span>${l}</span>`).join('')}</div>`;
     const tx = (x, y, t, a = 'middle', sz = 14, fill = '#1f1a2e') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a}" font-family="Itim, sans-serif" font-size="${sz}" fill="${fill}">${esc(t)}</text>`;
@@ -506,7 +518,7 @@ title: "Nielsongs | FAKE RONJAN!!"
       if (!people.includes(player)) {
         player = null;
         return `<div class="ns-panel"><p class="ns-lead"><label for="ns-pick">Player </label><select id="ns-pick" class="ns-select"><option value="" selected disabled>Select a player</option>${people.map(p => `<option>${esc(p)}</option>`).join('')}</select></p>` +
-          `<div class="ns-flip">${people.map(p => `<a class="ns-pchip" href="#players/${slug(p)}">${esc(p)}</a>`).join('')}</div></div>`;
+          `<div class="ns-flip">${people.map(p => `<a class="ns-pchip" href="#players/${slug(p)}">${av(p, 22)}${esc(p)}</a>`).join('')}</div></div>`;
       }
       const me = player, mine = all.filter(s => s.p === me);
       const rank = s => 1 + s.round.subs.filter(o => o.pts > s.pts).length;
@@ -529,7 +541,7 @@ title: "Nielsongs | FAKE RONJAN!!"
       const PT = [['overview', 'Overview'], ['songs', 'Best & Worst'], ['rounds', 'Round by Round'], ['votes', 'Vote Book']];
       if (!PT.some(x => x[0] === playerTab)) playerTab = 'overview';
       const head = `<div class="ns-panel"><p class="ns-lead"><label for="ns-pick">Player </label><select id="ns-pick" class="ns-select">${people.map(p => `<option${p === me ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></p>` +
-        `<h2 style="font-size:1.4rem;margin-bottom:4px">${esc(me)}</h2><p style="margin:0">${fin.length} league${fin.length === 1 ? '' : 's'} · ${titles} title${titles === 1 ? '' : 's'} · ${pods} podium${pods === 1 ? '' : 's'} · ${mine.length} songs · ${wins} round win${wins === 1 ? '' : 's'} · Beat % ${beat}%</p></div>` +
+        `<h2 style="font-size:1.4rem;margin-bottom:4px;display:flex;align-items:center;gap:12px">${av(me, 56)}${esc(me)}</h2><p style="margin:0">${fin.length} league${fin.length === 1 ? '' : 's'} · ${titles} title${titles === 1 ? '' : 's'} · ${pods} podium${pods === 1 ? '' : 's'} · ${mine.length} songs · ${wins} round win${wins === 1 ? '' : 's'} · Beat % ${beat}%</p></div>` +
         `<div class="ns-flip ns-sub" id="ns-psub">${PT.map(([k, l]) => `<button type="button" data-s="${k}" aria-pressed="${playerTab === k}">${l}</button>`).join('')}</div>`;
       if (playerTab === 'songs') return head + `<div class="ns-two"><div class="ns-panel"><h2>Best Songs</h2>${best.map(s => songHtml(s, { prompt: true, where: true, votes: false })).join('')}</div>` +
         `<div class="ns-panel"><h2>Worst Songs</h2>${worst.map(s => songHtml(s, { prompt: true, where: true, votes: false })).join('')}</div></div>`;
@@ -543,7 +555,7 @@ title: "Nielsongs | FAKE RONJAN!!"
         return head + `<div class="ns-panel"><h2>Highlights</h2><table class="ns-tbl"><tbody>${vrow('Biggest fan of', fanOf, 'given')}${vrow('Biggest fan is', fanIs, 'received')}${vrow('Toughest on', critOf, 'given')}${vrow('Toughest critic is', critIs, 'received')}</tbody></table></div>` +
           `<div class="ns-panel"><h2>Vote Book</h2><p>${esc(me)} gave out ${sgn(tu)} in upvotes and ${sgn(td)} in downvotes</p>` +
           `<table class="ns-tbl"><thead><tr><th>Player</th><th class="c hs">Rounds together</th><th class="r">Gave ↑</th><th class="r">Gave ↓</th><th class="r">Got ↑</th><th class="r">Got ↓</th></tr></thead><tbody>` +
-          rows.map(r => `<tr><td class="nm">${pl(r.p)}</td><td class="c hs">${r.n}</td><td class="r pos">${r.gu ? sgn(r.gu) : '-'}</td><td class="r neg">${r.gd ? sgn(r.gd) : '-'}</td><td class="r pos">${r.ru ? sgn(r.ru) : '-'}</td><td class="r neg">${r.rd ? sgn(r.rd) : '-'}</td></tr>`).join('') + `</tbody></table></div>`;
+          rows.map(r => `<tr><td class="nm">${plA(r.p)}</td><td class="c hs">${r.n}</td><td class="r pos">${r.gu ? sgn(r.gu) : '-'}</td><td class="r neg">${r.gd ? sgn(r.gd) : '-'}</td><td class="r pos">${r.ru ? sgn(r.ru) : '-'}</td><td class="r neg">${r.rd ? sgn(r.rd) : '-'}</td></tr>`).join('') + `</tbody></table></div>`;
       }
       return head + `<div class="ns-panel"><h2>Finishes</h2><table class="ns-tbl"><thead><tr><th>League</th><th class="c">Finish</th><th class="r">Points</th></tr></thead><tbody>` +
         fin.map(f => `<tr><td>${esc(f.l.name)}${f.l.musaic ? '<span class="tag">Slack</span>' : ''}<div class="dim">started ${mdy(f.l.start)}</div></td><td class="c">${place(f)}</td><td class="r">${!f.row ? '<span class="dim">-</span>' : f.l.musaic ? sgn(f.row[1]) : f.row[1]}${f.row && !f.l.musaic && f.row[2] !== f.row[1] ? `<div class="dim" style="white-space:normal;text-wrap:balance">(${f.row[2]} before penalties)</div>` : ''}</td></tr>`).join('') + `</tbody></table></div>` +
