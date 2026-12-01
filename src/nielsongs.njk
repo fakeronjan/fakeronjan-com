@@ -47,6 +47,9 @@ title: "Nielsongs | FAKE RONJAN!!"
   .ns-panel { background: var(--card); border: 2.5px solid var(--edge); box-shadow: 6px 6px 0 var(--lav); padding: 14px 16px; margin: 0 6px 22px 0; min-width: 0; }
   .ns-panel > h2 { font: 400 1rem var(--t-label); color: var(--teal); margin: 0 0 8px; text-wrap: balance; }
   .ns-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
+  .ns-ebar { height: 14px; border-radius: 0 4px 4px 0; background: var(--lav); min-width: 3px; }
+  .ns-gcols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; align-items: start; }
+  @media (max-width: 640px) { .ns-gcols { grid-template-columns: 1fr; } }
   @media (max-width: 860px) { .ns-two { grid-template-columns: 1fr; } }
   .ns-lead { margin: 0 0 10px; color: var(--mute); }
 
@@ -244,6 +247,18 @@ title: "Nielsongs | FAKE RONJAN!!"
       return leagues().slice().reverse().map(l => `<details><summary><span class="sum-t">${esc(l.name)}</span>${l.musaic ? '<span class="tag">Slack</span>' : ''}<span class="sum-d">Host: ${pl(l.host)} · Champion: ${pl(l.standings[0][0])} · ${l.rounds.length} rounds · started ${mdy(l.start)}</span></summary><div class="inner">` +
         standings(l) + l.rounds.slice().reverse().map(roundHtml).join('') + `</div></details>`).join('');
     }
+    // ---------- eras + genres (release years: MusicBrainz, Deezer, iTunes, Wikipedia; see the statbook README)
+    const era = s => s.cl ? 'Classical' : !s.yr ? null : s.yr < 1970 ? '1960s and earlier' : `${Math.floor(s.yr / 10) * 10}s`;
+    const ERAS = ['Classical', '1960s and earlier', '1970s', '1980s', '1990s', '2000s', '2010s', '2020s'];
+    const median = a => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : Math.round((b[m - 1] + b[m]) / 2); };
+    const dated = s => s.yr && !s.cl;
+    const ppg = list => { const ml = list.filter(s => !s.league.musaic); return ml.length ? (ml.reduce((t, s) => t + (s.raw ?? s.pts), 0) / ml.length).toFixed(1) : '-'; };
+    function eraBars(list) {
+      const by = {}; for (const s of list) { const e = era(s); if (e) (by[e] = by[e] || []).push(s); }
+      const rows = ERAS.filter(e => by[e]), mx = Math.max(...rows.map(e => by[e].length));
+      return { by, rows, bar: e => `<div class="ns-ebar" style="width:${Math.round(100 * by[e].length / mx)}%"></div>` };
+    }
+    function votedYears(p, sign) { const ys = []; for (const s of songs()) if (dated(s)) for (const [v, pt] of s.votes) if (v === p && Math.sign(pt) === sign) ys.push(s.yr); return ys; }
     function renderSongs() {
       const all = songs();
       const vt = x => x.raw ?? x.pts;  // halls rank by the votes a song got, ignoring the no-vote penalty (Ronjan, 12/1)
@@ -253,8 +268,26 @@ title: "Nielsongs | FAKE RONJAN!!"
       const norm = t => t.toLowerCase().replace(/\s+-\s+.*$|\s*\(.*?\)|\s*\[.*?\]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
       const rep = {}; for (const s of all) { const k = norm(s.title) + '|' + first(s.artist).toLowerCase(); (rep[k] = rep[k] || []).push(s); }
       const reps = Object.values(rep).filter(v => v.length > 1).sort((a, b) => b.length - a.length || b[0].pts - a[0].pts);
-      const SUB = [['halls', 'Hall of Fame & Shame'], ['artists', 'Most-Submitted Artists'], ['repeats', 'Submitted More Than Once']];
+      const SUB = [['halls', 'Hall of Fame & Shame'], ['artists', 'Most-Submitted Artists'], ['repeats', 'Submitted More Than Once'], ['eras', 'Eras & Genres']];
       const nav = `<div class="ns-flip ns-sub" id="ns-sub">${SUB.map(([k, l]) => `<button type="button" data-s="${k}" aria-pressed="${songTab === k}">${l}</button>`).join('')}</div>`;
+      if (songTab === 'eras') {
+        const E = eraBars(all);
+        const G = {}; for (const s of all) if (s.gen) (G[s.gen] = G[s.gen] || []).push(s);
+        const gs = Object.entries(G).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).slice(0, 12);
+        const half = Math.ceil(gs.length / 2), gtbl = rows => `<table class="ns-tbl"><thead><tr><th>Genre</th><th>Songs</th><th class="c">Pts/song</th></tr></thead><tbody>` +
+          rows.map(([g, v]) => `<tr><td>${esc(g)}</td><td>${v.length}</td><td class="c">${ppg(v)}</td></tr>`).join('') + `</tbody></table>`;
+        const by = {}; for (const s of all) if (dated(s)) (by[s.p] = by[s.p] || []).push(s);
+        const ps = Object.entries(by).filter(([, v]) => v.length >= 15).map(([p, v]) => {
+          const gc = {}; for (const s of v) if (s.gen) gc[s.gen] = (gc[s.gen] || 0) + 1;
+          const dn = votedYears(p, -1);
+          return { p, typ: median(v.map(s => s.yr)), g: Object.entries(gc).sort((a, b) => b[1] - a[1])[0]?.[0] || '-', up: median(votedYears(p, 1)), dn: dn.length >= 5 ? median(dn) : null };
+        }).sort((a, b) => a.typ - b.typ || a.p.localeCompare(b.p));
+        return nav + `<div class="ns-panel"><h2>Eras</h2><table class="ns-tbl"><thead><tr><th>Era</th><th>Songs</th><th class="c">Pts/song</th><th class="hs" style="width:45%">Share of all songs</th></tr></thead><tbody>` +
+          E.rows.map(e => `<tr><td>${e}</td><td>${E.by[e].length}</td><td class="c">${ppg(E.by[e])}</td><td class="hs">${E.bar(e)}</td></tr>`).join('') + `</tbody></table></div>` +
+          `<div class="ns-panel"><h2>Genres</h2><div class="ns-gcols">${gtbl(gs.slice(0, half))}${gtbl(gs.slice(half))}</div></div>` +
+          `<div class="ns-panel"><h2>Players by Era</h2><table class="ns-tbl"><thead><tr><th>Player</th><th class="c">Typical year</th><th class="hs">Top genre</th><th class="c">Gave points to</th><th class="c hs">Downvoted</th></tr></thead><tbody>` +
+          ps.map(r => `<tr><td class="nm">${pl(r.p)}</td><td class="c">${r.typ}</td><td class="hs">${esc(r.g)}</td><td class="c">${r.up ?? '-'}</td><td class="c hs">${r.dn ?? '-'}</td></tr>`).join('') + `</tbody></table></div>`;
+      }
       if (songTab === 'artists') return nav + `<div class="ns-panel"><h2>Most-Submitted Artists</h2><table class="ns-tbl"><thead><tr><th>Artist</th><th class="c">Songs</th><th>Submitted</th></tr></thead><tbody>` +
         arts.map(([a, v]) => `<tr><td class="nm">${esc(a)}</td><td class="c">${v.length}</td><td>${v.map(s => `${esc(s.title)} <span class="who">(${pl(s.p)})</span>`).join(', ')}</td></tr>`).join('') + `</tbody></table></div>`;
       if (songTab === 'repeats') return nav + `<div class="ns-panel"><h2>Submitted More Than Once</h2>${reps.map(v => `<details><summary><span class="sum-t">${esc(v[0].title)}</span><span class="sum-d">${esc(first(v[0].artist))} · ${v.length} times · <span class="who">${v.map(s => pl(s.p)).join(', ')}</span></span></summary><div class="inner">${v.map(s => songHtml(s, { prompt: true, where: true, votes: false })).join('')}</div></details>`).join('')}</div>`;
@@ -365,6 +398,17 @@ title: "Nielsongs | FAKE RONJAN!!"
       press('ns-metric', 'm', 'metric'); press('ns-dir', 'd', 'dir');
       draw();
     }
+    function taste(me, mine) {
+      const E = eraBars(mine); if (!E.rows.length) return '';
+      const gc = {}; for (const s of mine) if (s.gen) gc[s.gen] = (gc[s.gen] || 0) + 1;
+      const top = Object.entries(gc).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3);
+      const yrs = mine.filter(dated).map(s => s.yr), up = votedYears(me, 1), dn = votedYears(me, -1);
+      const yrow = (l, v) => `<tr><td>${l}</td><td class="c">${v ?? '-'}</td></tr>`;
+      return `<div class="ns-panel"><h2>Taste</h2><div class="ns-gcols"><table class="ns-tbl"><thead><tr><th>Songs by era</th><th style="width:50%"></th><th>Songs</th></tr></thead><tbody>` +
+        E.rows.map(e => `<tr><td>${e}</td><td>${E.bar(e)}</td><td>${E.by[e].length}</td></tr>`).join('') + `</tbody></table><div>` +
+        `<table class="ns-tbl"><thead><tr><th>Typical year</th><th class="c">Year</th></tr></thead><tbody>${yrow('Songs submitted', median(yrs))}${yrow('Songs given points', median(up))}${yrow('Songs downvoted', dn.length >= 5 ? median(dn) : null)}</tbody></table>` +
+        (top.length ? `<table class="ns-tbl"><thead><tr><th>Top genres</th><th>Songs</th></tr></thead><tbody>${top.map(([g, n]) => `<tr><td>${esc(g)}</td><td>${n}</td></tr>`).join('')}</tbody></table>` : '') + `</div></div></div>`;
+    }
     function renderPlayers() {
       const all = songs(), people = [...new Set([...all.map(s => s.p), ...leagues().flatMap(l => l.standings.map(r => r[0]))])].sort((a, b) => a.localeCompare(b));
       if (!people.includes(player)) {
@@ -410,7 +454,8 @@ title: "Nielsongs | FAKE RONJAN!!"
           rows.map(r => `<tr><td class="nm">${pl(r.p)}</td><td class="c hs">${r.n}</td><td class="r pos">${r.gu ? sgn(r.gu) : '-'}</td><td class="r neg">${r.gd ? sgn(r.gd) : '-'}</td><td class="r pos">${r.ru ? sgn(r.ru) : '-'}</td><td class="r neg">${r.rd ? sgn(r.rd) : '-'}</td></tr>`).join('') + `</tbody></table></div>`;
       }
       return head + `<div class="ns-panel"><h2>Finishes</h2><table class="ns-tbl"><thead><tr><th>League</th><th class="c">Finish</th><th class="r">Points</th></tr></thead><tbody>` +
-        fin.map(f => `<tr><td>${esc(f.l.name)}${f.l.musaic ? '<span class="tag">Slack</span>' : ''}<div class="dim">started ${mdy(f.l.start)}</div></td><td class="c">${place(f)}</td><td class="r">${!f.row ? '<span class="dim">-</span>' : f.l.musaic ? sgn(f.row[1]) : f.row[1]}${f.row && !f.l.musaic && f.row[2] !== f.row[1] ? ` <span class="dim">(${f.row[2]} before penalties)</span>` : ''}</td></tr>`).join('') + `</tbody></table></div>` +
+        fin.map(f => `<tr><td>${esc(f.l.name)}${f.l.musaic ? '<span class="tag">Slack</span>' : ''}<div class="dim">started ${mdy(f.l.start)}</div></td><td class="c">${place(f)}</td><td class="r">${!f.row ? '<span class="dim">-</span>' : f.l.musaic ? sgn(f.row[1]) : f.row[1]}${f.row && !f.l.musaic && f.row[2] !== f.row[1] ? `<div class="dim" style="white-space:normal;text-wrap:balance">(${f.row[2]} before penalties)</div>` : ''}</td></tr>`).join('') + `</tbody></table></div>` +
+        taste(me, mine) +
         (favs.length ? `<div class="ns-panel"><h2>Favorite Artists</h2><table class="ns-tbl"><tbody>${favs.map(([a, v]) => `<tr><td class="nm">${esc(a)}</td><td>${v.map(s => esc(s.title)).join(', ')}</td></tr>`).join('')}</tbody></table></div>` : '');
     }
 
@@ -439,7 +484,7 @@ title: "Nielsongs | FAKE RONJAN!!"
       tab = TABS.some(x => x[0] === t) ? t : 'all';
       const who = d && everyone().find(p => slug(p) === d);
       if (tab === 'players') { player = who || player; playerTab = d2 || 'overview'; if (who && !withM && !ML.some(l => l.standings.some(r => r[0] === who))) withM = true; }
-      if (tab === 'songs') songTab = ['artists', 'repeats'].includes(d) ? d : 'halls';
+      if (tab === 'songs') songTab = ['artists', 'repeats', 'eras'].includes(d) ? d : 'halls';
       if (tab === 'all') sortKey = SORT[d] ? d : 'titles';
       if (tab === 'voting') voteTab = d || 'flow';
       tog.checked = withM; render();
