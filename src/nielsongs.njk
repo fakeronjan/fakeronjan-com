@@ -293,18 +293,18 @@ title: "Nielsongs | FAKE RONJAN!!"
       }
       return o + '</svg>';
     }
-    const thumb = (x, y, up) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${up ? 1 : -1})"><title>${up ? 'Gave points to' : 'Downvoted'}</title><circle r="11" fill="#fff" stroke="${up ? '#0a9a9b' : '#c0396b'}" stroke-width="2"/><path d="M-5 -1 h3 v7 h-3 z M-1 -1 l3 -6 q2 -1 2 1 l-1 4 h4 q2 0 1.5 2 l-1.5 5 q-.4 1 -1.5 1 h-6.5 z" fill="${up ? '#0a9a9b' : '#c0396b'}"/></g>`;
+    const thumb = (x, y, up) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${up ? 1 : -1})"><title>${up ? 'Gave points to' : 'Downvoted'}</title><circle r="9" fill="#fff" stroke="${up ? '#0a9a9b' : '#c0396b'}" stroke-width="2"/><path transform="scale(.82)" d="M-5 -1 h3 v7 h-3 z M-1 -1 l3 -6 q2 -1 2 1 l-1 4 h4 q2 0 1.5 2 l-1.5 5 q-.4 1 -1.5 1 h-6.5 z" fill="${up ? '#0a9a9b' : '#c0396b'}"/></g>`;
     function timelineSvg(rows) {
-      const W = 760, H = 76 + rows.length * 44, l0 = 220, l1 = 740, y0 = 1975, y1 = 2010, X = v => l0 + (Math.min(Math.max(v, y0), y1) - y0) / (y1 - y0) * (l1 - l0);
+      const W = 760, H = 84 + rows.length * 68, l0 = 220, l1 = 740, y0 = 1975, y1 = 2010, X = v => l0 + (Math.min(Math.max(v, y0), y1) - y0) / (y1 - y0) * (l1 - l0);
       let o = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="What each player submits and votes for, by year">`;
       for (let y = y0; y <= y1; y += 5) o += `<line x1="${X(y)}" y1="16" x2="${X(y)}" y2="${H - 40}" stroke="#d5e9e6" stroke-width="1.5"/>` + tx(X(y), H - 16, String(y), 'middle', 14, '#5d5873');
-      rows.forEach((r, i) => { const y = 40 + i * 44, xs = [r.typ, r.up, r.dn].filter(v => v).map(X);
+      rows.forEach((r, i) => { const y = 50 + i * 68, xs = [r.typ, r.up, r.dn].filter(v => v).map(X);
         o += `<line x1="${Math.min(...xs)}" y1="${y}" x2="${Math.max(...xs)}" y2="${y}" stroke="#a58bea" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round"/>` +
-          tx(12, y + 5, r.p, 'start', 15) + tx(100, y + 5, r.g, 'start', 13, '#5d5873') + vhead(X(r.typ), y, r.p, 14);
-        // thumbs sit on top of the photo; when they'd overlap it or each other, they step up (like) or down (downvote)
-        const near = (a, b) => a && b && Math.abs(X(a) - X(b)) < 24, both = near(r.up, r.dn);
-        if (r.dn) o += thumb(X(r.dn), y + (near(r.dn, r.typ) || both ? 13 : 0), false);
-        if (r.up) o += thumb(X(r.up), y - (near(r.up, r.typ) || both ? 13 : 0), true); });
+          tx(12, y + 5, r.p, 'start', 15) + tx(100, y + 5, r.g, 'start', 13, '#5d5873');
+        // thumbs get their own lanes, up above the line and down below; connectors go behind the photo so nothing covers a face
+        if (r.up) o += `<line x1="${X(r.up)}" y1="${y - 15}" x2="${X(r.up)}" y2="${y}" stroke="#0a9a9b" stroke-width="1.5"/>`;
+        if (r.dn) o += `<line x1="${X(r.dn)}" y1="${y}" x2="${X(r.dn)}" y2="${y + 15}" stroke="#c0396b" stroke-width="1.5"/>`;
+        o += vhead(X(r.typ), y, r.p, 13) + (r.up ? thumb(X(r.up), y - 24, true) : '') + (r.dn ? thumb(X(r.dn), y + 24, false) : ''); });
       return o + '</svg>';
     }
     function webSvg() {
