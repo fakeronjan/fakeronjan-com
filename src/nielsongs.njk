@@ -51,6 +51,9 @@ title: "Nielsongs | FAKE RONJAN!!"
   .ns-vdot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
   .ns-vline { display: inline-block; width: 26px; border-top: 4px solid var(--teal); margin-right: 6px; vertical-align: middle; }
   .ns-vline.d { border-top: 4px dashed var(--down); }
+  .ns-foot { margin: 6px 4px 0; color: var(--mute); font-size: .9rem; line-height: 1.5; max-width: 72ch; }
+  .ns-foot p { margin: 0 0 8px; }
+  .ns-foot b { color: var(--ink); font-weight: 400; font-family: var(--t-label); font-size: .78rem; letter-spacing: .02em; }
   .ns-ebar { height: 14px; border-radius: 0 4px 4px 0; background: var(--lav); min-width: 3px; }
   .ns-gcols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; align-items: start; }
   @media (max-width: 640px) { .ns-gcols { grid-template-columns: 1fr; } }
@@ -290,14 +293,18 @@ title: "Nielsongs | FAKE RONJAN!!"
       }
       return o + '</svg>';
     }
-    function timelineSvg() {
-      const W = 760, rows = Object.entries(AN.timeline).sort((a, b) => a[1][0] - b[1][0] || a[0].localeCompare(b[0])), H = 90 + rows.length * 40;
-      const l0 = 110, l1 = 730, y0 = 1975, y1 = 2010, X = v => l0 + (Math.min(Math.max(v, y0), y1) - y0) / (y1 - y0) * (l1 - l0);
-      let o = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Heads on a timeline">`;
-      for (let y = y0; y <= y1; y += 5) o += `<line x1="${X(y)}" y1="34" x2="${X(y)}" y2="${H - 40}" stroke="#d5e9e6" stroke-width="1.5"/>` + tx(X(y), H - 16, String(y), 'middle', 14, '#5d5873');
-      rows.forEach(([p, [a, b]], i) => { const y = 56 + i * 40;
-        o += `<line x1="${X(a)}" y1="${y}" x2="${X(b)}" y2="${y}" stroke="#a58bea" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="${X(b)}" cy="${y}" r="7" fill="#fff" stroke="#1f1a2e" stroke-width="2"><title>${esc(p)} gives points to songs from about ${b}</title></circle>` +
-          vhead(X(a), y, p, 14) + tx(X(Math.min(a, b)) - 26, y + 5, p, 'end'); });
+    const thumb = (x, y, up) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${up ? 1 : -1})"><title>${up ? 'Gave points to' : 'Downvoted'}</title><circle r="11" fill="#fff" stroke="${up ? '#0a9a9b' : '#c0396b'}" stroke-width="2"/><path d="M-5 -1 h3 v7 h-3 z M-1 -1 l3 -6 q2 -1 2 1 l-1 4 h4 q2 0 1.5 2 l-1.5 5 q-.4 1 -1.5 1 h-6.5 z" fill="${up ? '#0a9a9b' : '#c0396b'}"/></g>`;
+    function timelineSvg(rows) {
+      const W = 760, H = 76 + rows.length * 44, l0 = 220, l1 = 740, y0 = 1975, y1 = 2010, X = v => l0 + (Math.min(Math.max(v, y0), y1) - y0) / (y1 - y0) * (l1 - l0);
+      let o = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="What each player submits and votes for, by year">`;
+      for (let y = y0; y <= y1; y += 5) o += `<line x1="${X(y)}" y1="16" x2="${X(y)}" y2="${H - 40}" stroke="#d5e9e6" stroke-width="1.5"/>` + tx(X(y), H - 16, String(y), 'middle', 14, '#5d5873');
+      rows.forEach((r, i) => { const y = 40 + i * 44, xs = [r.typ, r.up, r.dn].filter(v => v).map(X);
+        o += `<line x1="${Math.min(...xs)}" y1="${y}" x2="${Math.max(...xs)}" y2="${y}" stroke="#a58bea" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round"/>` +
+          tx(12, y + 5, r.p, 'start', 15) + tx(100, y + 5, r.g, 'start', 13, '#5d5873') + vhead(X(r.typ), y, r.p, 14);
+        // thumbs sit on top of the photo; when they'd overlap it or each other, they step up (like) or down (downvote)
+        const near = (a, b) => a && b && Math.abs(X(a) - X(b)) < 24, both = near(r.up, r.dn);
+        if (r.dn) o += thumb(X(r.dn), y + (near(r.dn, r.typ) || both ? 13 : 0), false);
+        if (r.up) o += thumb(X(r.up), y - (near(r.up, r.typ) || both ? 13 : 0), true); });
       return o + '</svg>';
     }
     function webSvg() {
@@ -339,7 +346,7 @@ title: "Nielsongs | FAKE RONJAN!!"
     }
 
     function renderAnalytics() {
-        const all = songs(), E = eraBars(all);
+        const all = ML.flatMap(l => l.rounds.flatMap(r => r.subs)), E = eraBars(all);  // Analytics is Music League only
         const G = {}; for (const s of all) if (s.gen) (G[s.gen] = G[s.gen] || []).push(s);
         const gs = Object.entries(G).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).slice(0, 12);
         const half = Math.ceil(gs.length / 2), gtbl = rows => `<table class="ns-tbl"><thead><tr><th>Genre</th><th>Songs</th><th class="c">Pts/song</th></tr></thead><tbody>` +
@@ -353,10 +360,8 @@ title: "Nielsongs | FAKE RONJAN!!"
         const decades = `<div class="ns-panel"><h2>Points by Decade</h2>${AN ? `<p>How each decade's songs did against the other songs in the same round. Above zero means they beat their round.</p><div class="ns-vis">${oldiesSvg()}</div>` : ''}<table class="ns-tbl"><thead><tr><th>Era</th><th>Songs</th><th class="c">Pts/song</th><th class="hs" style="width:45%">Share of all songs</th></tr></thead><tbody>` +
           E.rows.map(e => `<tr><td>${e}</td><td>${E.by[e].length}</td><td class="c">${ppg(E.by[e])}</td><td class="hs">${E.bar(e)}</td></tr>`).join('') + `</tbody></table></div>` +
           `<div class="ns-panel"><h2>Genres</h2><div class="ns-gcols">${gtbl(gs.slice(0, half))}${gtbl(gs.slice(half))}</div></div>`;
-        const taste = (AN ? `<div class="ns-panel ns-vis"><h2>Who Has Similar Taste</h2><p>Players who submit the same kinds of music sit closer together. Each color is a group with similar taste.</p>${gkey()}${tasteMapSvg()}</div>` +
-            `<div class="ns-panel ns-vis"><h2>What They Submit vs. What They Vote For</h2><p>Each photo marks the typical year of a player's songs. The open circle marks the typical year of the songs that player gives points to.</p>${timelineSvg()}</div>` : '') +
-          `<div class="ns-panel"><h2>Players by Era</h2><table class="ns-tbl"><thead><tr><th>Player</th><th class="c">Typical year</th><th class="hs">Top genre</th><th class="c">Gave points to</th><th class="c hs">Downvoted</th></tr></thead><tbody>` +
-          ps.map(r => `<tr><td class="nm">${pl(r.p)}</td><td class="c">${r.typ}</td><td class="hs">${esc(r.g)}</td><td class="c">${r.up ?? '-'}</td><td class="c hs">${r.dn ?? '-'}</td></tr>`).join('') + `</tbody></table></div>`;
+        const taste = AN ? `<div class="ns-panel ns-vis"><h2>Who Has Similar Taste</h2><p>Players who submit the same kinds of music sit closer together. Each color is a group with similar taste.</p>${gkey()}${tasteMapSvg()}</div>` +
+            `<div class="ns-panel ns-vis"><h2>What They Submit vs. What They Vote For</h2><p>Each photo marks the typical year of a player's songs. The thumbs mark the typical year of the songs that player gave points to and downvoted. Next to each name is the genre they submit most.</p>${timelineSvg(ps)}</div>` : '';
         const mx = AN ? Math.max(...AN.styles.map(r => r[1])) : 1;
         const styles = AN ? `<div class="ns-panel"><h2>All In or Spread Out</h2><p>How much of each round's points a player gives their single favorite song. A higher number means they go all in.</p><table class="ns-tbl"><thead><tr><th>Player</th><th class="c" style="white-space:normal">To their favorite</th><th class="hs" style="width:40%"></th><th class="c" style="white-space:normal">Songs given points</th></tr></thead><tbody>` +
           AN.styles.slice().sort((a, b) => b[1] - a[1]).map(([p, top, n]) => `<tr><td class="nm">${pl(p)}</td><td class="c">${Math.round(top * 100)}%</td><td class="hs"><div class="ns-ebar" style="width:${Math.round(100 * top / mx)}%"></div></td><td class="c">${n.toFixed(1)}</td></tr>`).join('') + `</tbody></table></div>` : '';
@@ -365,7 +370,13 @@ title: "Nielsongs | FAKE RONJAN!!"
         const AT = [['decades', 'Decades & Genres'], ['taste', 'Taste'], ['styles', 'Voting Styles'], ['alliances', 'Alliances']];
         if (!AT.some(x => x[0] === anTab)) anTab = 'decades';
         const nav = `<div class="ns-flip ns-sub" id="ns-asub">${AT.map(([k, l]) => `<button type="button" data-s="${k}" aria-pressed="${anTab === k}">${l}</button>`).join('')}</div>`;
-        return nav + { decades, taste, styles, alliances }[anTab];
+        const METHOD = {
+          decades: "Each song's points are the votes it received, before any penalty for skipping a vote. For Points by Decade, each song is compared with the average song in its own round, then those differences are averaged by decade. Songs from the 1950s count with the 1960s, and classical pieces are grouped by when they were written.",
+          taste: "Each player's songs are summed up as a mix of decades and genres. Players with similar mixes sit closer together on the map, and the color groups are players whose mixes are most alike. A typical year is the middle year of a player's songs, or of the songs they voted on. The downvote thumb only appears for players with at least 5 downvotes. Only players with at least 15 songs with a known year are shown.",
+          styles: "For each round a player voted in, this takes the share of their upvote points that went to the one song they gave the most, then averages across rounds. Leagues limited how many points one song could get (3 to 6), which keeps everyone's share well under 100%.",
+          alliances: "For each pair, the points they gave each other are compared with the points everyone else gave the same songs, adjusted for how many points each league handed out. A line is drawn only when the result stayed the same across 400 re-runs, each using a random mix of the rounds. Only players with at least 15 songs are included." };
+        const foot = `<div class="ns-foot"><p><b>How this works.</b> ${METHOD[anTab]}</p><p><b>Sources.</b> Votes, songs, and standings come from each league's Music League data export. Release years come from MusicBrainz, Apple's iTunes catalog, Deezer, and Wikipedia, checked against each other. Genres come from Deezer. Player photos come from Slack. Everything on this tab covers the 8 Music League leagues only.</p></div>`;
+        return nav + { decades, taste, styles, alliances }[anTab] + foot;
     }
 
     // ---------- voting math (shared by Voting and Vote Book)
@@ -534,6 +545,7 @@ title: "Nielsongs | FAKE RONJAN!!"
 
     function render() {
       tabsEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === tab));
+      tog.closest('label').hidden = tab === 'analytics';  // Analytics covers the 8 Music League leagues only
       tip.hidden = true;
       body.innerHTML = { all: renderAll, players: renderPlayers, leagues: renderLeagues, songs: renderSongs, voting: renderVoting, analytics: renderAnalytics }[tab]();
       if (tab === 'voting' && voteTab === 'flow') drawFlow();
