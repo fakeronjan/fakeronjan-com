@@ -64,6 +64,7 @@ title: "Nielsongs | FAKE RONJAN!!"
   .ns .champ { color: var(--teal); }
   .ns .champ::after { content: ' ★'; color: var(--lav); }
   .ns .medal { display: inline-block; min-width: 1.9em; padding: 0 7px; border: 2px solid var(--edge); border-radius: 999px; box-shadow: 2px 2px 0 var(--edge); color: #1f1a2e; text-align: center; white-space: nowrap; line-height: 1.45; }
+  .ns .medal .mi { margin-right: 4px; font-size: 1.2em; line-height: 1; vertical-align: -2px; }
   .ns .medal.m1 { background: #f2c94c; } .ns .medal.m2 { background: #cfd6de; } .ns .medal.m3 { background: #e0a26e; }
   .ns .tag { font: 400 0.62rem var(--t-label); padding: 1px 6px; border: 1.5px solid var(--lav); color: var(--lav); vertical-align: 2px; margin-left: 4px; white-space: nowrap; }
 
@@ -160,7 +161,7 @@ title: "Nielsongs | FAKE RONJAN!!"
   const sgn = v => { const n = Math.round(v * 10) / 10; return (n > 0 ? '+' : '') + n; };
   const cls = v => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
   const mdy = d => { const [y, m, dd] = d.split('-'); return `${+m}/${+dd}/${y}`; };
-  const medal = (i, label) => i < 3 ? `<span class="medal m${i + 1}">${label}</span>` : label;
+  const medal = (i, label) => i < 3 ? `<span class="medal m${i + 1}"><span class="mi" aria-hidden="true">${['🥇', '🥈', '🥉'][i]}</span>${label}</span>` : label;
   const ord = n => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
   const first = a => (a || '').split(',')[0].trim();
   const short = l => l.musaic ? 'musAIc' : l.name.split(':')[0];
