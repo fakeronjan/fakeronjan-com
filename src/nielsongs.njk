@@ -58,6 +58,8 @@ title: "Nielsongs | FAKE RONJAN!!"
   .ns-tbl td.nm { color: var(--teal); }
   .ns a.pl { color: inherit; text-decoration: underline dotted color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 3px; }
   .ns a.pl:hover { color: var(--teal); }
+  /* player names after an artist: bold teal so they don't blend into the artist line (Ronjan, 12/1) */
+  .ns .by a.pl, .ns .who a.pl { font-weight: 700; color: var(--teal); }
   @media (max-width: 560px) { .ns-tbl .hs { display: none; } .ns-tbl td, .ns-tbl th { padding: 6px 4px; } }
   .ns .pos { color: var(--up); } .ns .neg { color: var(--down); }
   .ns .dim { color: var(--mute); font-size: 0.88rem; }
@@ -250,8 +252,8 @@ title: "Nielsongs | FAKE RONJAN!!"
       const SUB = [['halls', 'Hall of Fame & Shame'], ['artists', 'Most-Submitted Artists'], ['repeats', 'Submitted More Than Once']];
       const nav = `<div class="ns-flip ns-sub" id="ns-sub">${SUB.map(([k, l]) => `<button type="button" data-s="${k}" aria-pressed="${songTab === k}">${l}</button>`).join('')}</div>`;
       if (songTab === 'artists') return nav + `<div class="ns-panel"><h2>Most-Submitted Artists</h2><table class="ns-tbl"><thead><tr><th>Artist</th><th class="c">Songs</th><th>Submitted</th></tr></thead><tbody>` +
-        arts.map(([a, v]) => `<tr><td class="nm">${esc(a)}</td><td class="c">${v.length}</td><td>${v.map(s => `${esc(s.title)} <span class="dim">(${pl(s.p)})</span>`).join(', ')}</td></tr>`).join('') + `</tbody></table></div>`;
-      if (songTab === 'repeats') return nav + `<div class="ns-panel"><h2>Submitted More Than Once</h2>${reps.map(v => `<details><summary><span class="sum-t">${esc(v[0].title)}</span><span class="sum-d">${esc(first(v[0].artist))} · ${v.length} times · ${v.map(s => esc(s.p)).join(', ')}</span></summary><div class="inner">${v.map(s => songHtml(s, { prompt: true, where: true, votes: false })).join('')}</div></details>`).join('')}</div>`;
+        arts.map(([a, v]) => `<tr><td class="nm">${esc(a)}</td><td class="c">${v.length}</td><td>${v.map(s => `${esc(s.title)} <span class="who">(${pl(s.p)})</span>`).join(', ')}</td></tr>`).join('') + `</tbody></table></div>`;
+      if (songTab === 'repeats') return nav + `<div class="ns-panel"><h2>Submitted More Than Once</h2>${reps.map(v => `<details><summary><span class="sum-t">${esc(v[0].title)}</span><span class="sum-d">${esc(first(v[0].artist))} · ${v.length} times · <span class="who">${v.map(s => pl(s.p)).join(', ')}</span></span></summary><div class="inner">${v.map(s => songHtml(s, { prompt: true, where: true, votes: false })).join('')}</div></details>`).join('')}</div>`;
       return nav + `<div class="ns-two"><div class="ns-panel"><h2>Hall of Fame</h2>${top.map(s => songHtml(s, { prompt: true, where: true, votes: false })).join('')}</div>` +
         `<div class="ns-panel"><h2>Hall of Shame</h2>${bot.map(s => songHtml(s, { prompt: true, where: true, votes: false })).join('')}</div></div>`;
     }
