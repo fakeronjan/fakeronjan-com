@@ -116,6 +116,8 @@ title: "Nielsongs | FAKE RONJAN!!"
   .ns-side input[type=range] { width: 100%; accent-color: var(--teal); }
   .ns-sub { margin: 0 0 16px; }
   .ns-tip { position: fixed; z-index: 20; pointer-events: none; background: var(--card); color: var(--ink); border: 2px solid var(--edge); box-shadow: 3px 3px 0 var(--lav); padding: 6px 10px; font: 0.92rem var(--t-body); max-width: 240px; }
+  .ns .ns-pchip { font: 0.95rem var(--t-body); padding: 4px 11px; border: 2px solid var(--edge); background: var(--card); color: var(--ink); text-decoration: none; box-shadow: 2px 2px 0 var(--edge); }
+  .ns .ns-pchip:hover { background: var(--teal); color: var(--card); }
   .ns-select { font: 1rem var(--t-body); padding: 6px 10px; border: 2.5px solid var(--edge); background: var(--card); color: var(--ink); }
 </style>
 
@@ -192,7 +194,7 @@ title: "Nielsongs | FAKE RONJAN!!"
     const TABS = [['all', 'All-Time'], ['players', 'Players'], ['leagues', 'Leagues'], ['songs', 'Songs'], ['voting', 'Voting']];
     const tabsEl = document.getElementById('ns-tabs'), body = document.getElementById('ns-body'), tog = document.getElementById('ns-tog'), tip = document.getElementById('ns-tip');
     tabsEl.innerHTML = TABS.map(([k, l]) => `<button type="button" data-k="${k}">${l}</button>`).join('');
-    tabsEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.k; go(true); } });
+    tabsEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.k; if (tab === 'players') player = null; go(true); } });
     tog.addEventListener('change', () => { withM = tog.checked; go(false); });
 
     // ---------- All-Time
@@ -365,7 +367,11 @@ title: "Nielsongs | FAKE RONJAN!!"
     }
     function renderPlayers() {
       const all = songs(), people = [...new Set([...all.map(s => s.p), ...leagues().flatMap(l => l.standings.map(r => r[0]))])].sort((a, b) => a.localeCompare(b));
-      if (!people.includes(player)) player = people.includes('Ronjan') ? 'Ronjan' : people[0];
+      if (!people.includes(player)) {
+        player = null;
+        return `<div class="ns-panel"><p class="ns-lead"><label for="ns-pick">Player </label><select id="ns-pick" class="ns-select"><option value="" selected disabled>Select a player</option>${people.map(p => `<option>${esc(p)}</option>`).join('')}</select></p>` +
+          `<div class="ns-flip">${people.map(p => `<a class="ns-pchip" href="#players/${slug(p)}">${esc(p)}</a>`).join('')}</div></div>`;
+      }
       const me = player, mine = all.filter(s => s.p === me);
       const rank = s => 1 + s.round.subs.filter(o => o.pts > s.pts).length;
       const fin = leagues().slice().reverse().map(l => { const i = l.standings.findIndex(r => r[0] === me); const played = i >= 0 || l.rounds.some(r => r.subs.some(x => x.p === me)); return played ? { l, i, row: i >= 0 ? l.standings[i] : null } : null; }).filter(Boolean);
@@ -416,13 +422,13 @@ title: "Nielsongs | FAKE RONJAN!!"
       const vs = document.getElementById('ns-vsub'); if (vs) vs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { voteTab = b.dataset.s; go(true); } });
       const t = document.getElementById('ns-all'); if (t) t.addEventListener('click', e => { const h = e.target.closest('th.sort'); if (h) { sortKey = h.dataset.s; go(false); } });
       const sb = document.getElementById('ns-sub'); if (sb) sb.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { songTab = b.dataset.s; go(true); } });
-      const pk = document.getElementById('ns-pick'); if (pk) pk.addEventListener('change', () => { player = pk.value; go(true); });
+      const pk = document.getElementById('ns-pick'); if (pk) pk.addEventListener('change', () => { if (pk.value) { player = pk.value; go(true); } });
       const ps = document.getElementById('ns-psub'); if (ps) ps.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { playerTab = b.dataset.s; go(true); } });
     }
     // ---------- URL holds the whole view: ?musaic=1#tab/detail (e.g. #players/lisa, #players/lisa/votes, #songs/artists, #all/beat)
     const everyone = () => [...new Set([...ML, MU].flatMap(l => [...l.standings.map(r => r[0]), ...l.rounds.flatMap(r => r.subs.map(x => x.p))]))];
     function url() {
-      const d = tab === 'players' ? slug(player || '') + (playerTab === 'overview' ? '' : '/' + playerTab) : tab === 'songs' ? (songTab === 'halls' ? '' : songTab) : tab === 'all' ? (sortKey === 'titles' ? '' : sortKey) : tab === 'voting' ? (voteTab === 'flow' ? '' : voteTab) : '';
+      const d = tab === 'players' ? (player ? slug(player) + (playerTab === 'overview' ? '' : '/' + playerTab) : '') : tab === 'songs' ? (songTab === 'halls' ? '' : songTab) : tab === 'all' ? (sortKey === 'titles' ? '' : sortKey) : tab === 'voting' ? (voteTab === 'flow' ? '' : voteTab) : '';
       return location.pathname + (withM ? '?musaic=1' : '') + '#' + tab + (d ? '/' + d : '');
     }
     function go(push) { render(); const u = url(); if (u !== location.pathname + location.search + location.hash) history[push ? 'pushState' : 'replaceState'](null, '', u); }
