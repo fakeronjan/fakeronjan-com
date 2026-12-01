@@ -190,7 +190,7 @@ title: "Nielsongs | FAKE RONJAN!!"
       const P = {}, g = p => P[p] || (P[p] = { p, leagues: 0, titles: 0, podiums: 0, best: 99, wins: 0, songs: 0, beat: 0, mlPts: 0, mlSongs: 0 });
       for (const l of leagues()) {
         l.standings.forEach(([p], i) => { const r = g(p); r.leagues++; if (i === 0) r.titles++; if (i < 3) r.podiums++; r.best = Math.min(r.best, i + 1); });
-        for (const rd of l.rounds) for (const s of rd.subs) { const r = g(s.p); r.songs++; r.beat += s.beat; if (s.top) r.wins++; if (!l.musaic) { r.mlPts += s.pts; r.mlSongs++; } }
+        for (const rd of l.rounds) for (const s of rd.subs) { const r = g(s.p); r.songs++; r.beat += s.beat; if (s.top) r.wins++; r.mlPts += s.pts; r.mlSongs++; }
       }
       return Object.values(P);
     }
