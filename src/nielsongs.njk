@@ -3,236 +3,345 @@ permalink: "/nielsongs/"
 layout: base.njk
 title: "Nielsongs | FAKE RONJAN!!"
 ---
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Caveat:wght@700&family=VT323&family=Itim&display=swap">
 <style>
   /* Not in the navbar on purpose: reachable by link only, like /nielson-traitors/.
      The data is encrypted (/data/nielsongs.enc.json, AES-GCM, PBKDF2 key) and only
-     decrypts in the browser with the password. Rebuild: music-league-statbook/
-     build_data.py, then encrypt.js (see that folder's README). */
-  .ns { --ns-line: color-mix(in srgb, var(--fg) 14%, transparent); --ns-soft: color-mix(in srgb, var(--fg) 5%, transparent); --ns-pos: #15803d; --ns-neg: #b91c1c; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ns { --ns-pos: #4ade80; --ns-neg: #f87171; } }
-  :root[data-theme="dark"] .ns { --ns-pos: #4ade80; --ns-neg: #f87171; }
-  .ns h1 { margin-bottom: 0.6rem; }
-  .ns-gate { max-width: 360px; margin: 2rem 0; display: flex; gap: 0.5rem; }
-  .ns-gate input { flex: 1; min-width: 0; padding: 0.55rem 0.7rem; font: inherit; border: 1px solid var(--ns-line); border-radius: 8px; background: var(--bg); color: var(--fg); }
-  .ns-gate button, .ns-toggle { font: inherit; cursor: pointer; }
-  .ns-gate button { padding: 0.55rem 1rem; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 700; }
-  .ns-err { color: var(--ns-neg); min-height: 1.4em; }
+     decrypts in the browser with the password. Rebuild steps live in
+     ~/code/fakeronjan/games/music-league-statbook/README.md.
+     Look (Ronjan, 12/1/2026): mixtape cassette concept in sticker-panel format,
+     teal + lavender, music-note wallpaper, Itim for tables, Bungee for labels. */
+  .ns { --ink: #1f1a2e; --teal: #0a9a9b; --lav: #a58bea; --lav-soft: #ece4fb; --card: #ffffff; --paper: #f2fbfa;
+        --faint: #d5e9e6; --mute: #5d5873; --up: #12805c; --down: #c0396b; --edge: #1f1a2e;
+        --t-body: 'Itim', 'Manrope', system-ui, sans-serif; --t-label: 'Bungee', 'Space Grotesk', sans-serif;
+        --t-hand: 'Caveat', 'Itim', cursive; --t-count: 'VT323', ui-monospace, monospace; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ns { --ink: #f1edfa; --teal: #3fcfcd; --lav: #bea8ff; --lav-soft: #2b2545; --card: #1d2a2b; --paper: #12201f; --faint: #2c4443; --mute: #a9a4bf; --up: #4fd19a; --down: #f07ba5; --edge: #f1edfa; } }
+  :root[data-theme="dark"] .ns { --ink: #f1edfa; --teal: #3fcfcd; --lav: #bea8ff; --lav-soft: #2b2545; --card: #1d2a2b; --paper: #12201f; --faint: #2c4443; --mute: #a9a4bf; --up: #4fd19a; --down: #f07ba5; --edge: #f1edfa; }
+
+  .ns { color: var(--ink); font-family: var(--t-body); font-size: 1rem; border-radius: 14px; padding: 18px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='140' viewBox='0 0 170 140'%3E%3Cg fill='%230a9a9b' fill-opacity='.13'%3E%3Cellipse cx='22' cy='40' rx='7' ry='5' transform='rotate(-20 22 40)'/%3E%3Crect x='27' y='10' width='2.4' height='30'/%3E%3Cellipse cx='112' cy='108' rx='7' ry='5' transform='rotate(-20 112 108)'/%3E%3Cellipse cx='136' cy='101' rx='7' ry='5' transform='rotate(-20 136 101)'/%3E%3Crect x='117' y='78' width='2.4' height='30'/%3E%3Crect x='141' y='71' width='2.4' height='30'/%3E%3Cpath d='M117 78 L143.4 71 L143.4 77 L117 84Z'/%3E%3C/g%3E%3Cg fill='%23a58bea' fill-opacity='.16'%3E%3Cellipse cx='84' cy='32' rx='6' ry='4.5' transform='rotate(-20 84 32)'/%3E%3Crect x='88.5' y='6' width='2.2' height='26'/%3E%3Cpath d='M90.7 6 q8 6 4 16 q3-8-4-11Z'/%3E%3Cpath d='M30 112 q8-12 16 0 t16 0' fill='none' stroke='%23a58bea' stroke-opacity='.4' stroke-width='2.5'/%3E%3C/g%3E%3C/svg%3E"), var(--paper); }
   .ns [hidden] { display: none !important; }
-  .ns-bar { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--ns-line); margin-bottom: 1.2rem; }
-  .ns-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 0.2rem; }
+  .ns a { color: inherit; text-decoration-color: color-mix(in srgb, var(--teal) 60%, transparent); text-underline-offset: 2px; }
+  .ns-cass { display: flex; gap: 18px; align-items: center; background: var(--card); border: 2.5px solid var(--edge); box-shadow: 6px 6px 0 var(--lav); padding: 12px 16px; margin-bottom: 18px; }
+  .ns-cass svg { flex: none; width: 96px; height: auto; }
+  .ns-cass h1 { font: 400 2.2rem var(--t-label); margin: 0; line-height: 1.05; color: var(--ink); text-shadow: 3px 3px 0 var(--teal); text-wrap: balance; }
+  .ns-cass .side { font: 700 1.25rem var(--t-hand); color: var(--lav); margin-top: 2px; }
+  @media (max-width: 560px) { .ns-cass svg { width: 64px; } .ns-cass h1 { font-size: 1.7rem; } .ns-cass .side { font-size: 1.05rem; } }
+
+  .ns-gate { display: flex; gap: 10px; max-width: 380px; }
+  .ns-gate input { flex: 1; min-width: 0; padding: 9px 12px; font: 1rem var(--t-body); border: 2.5px solid var(--edge); background: var(--card); color: var(--ink); }
+  .ns-btn { font: 400 0.82rem var(--t-label); padding: 9px 14px; border: 2px solid var(--edge); background: var(--teal); color: var(--card); box-shadow: 3px 3px 0 var(--edge); cursor: pointer; }
+  .ns-err { color: var(--down); min-height: 1.4em; margin: 8px 0 0; }
+
+  .ns-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 0 12px; background: var(--paper); }
+  .ns-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; padding: 2px 6px 6px 2px; min-width: 0; max-width: 100%; }
   .ns-tabs::-webkit-scrollbar { display: none; }
-  .ns-tabs button { flex: none; white-space: nowrap; border: none; background: none; color: var(--muted); font: 600 0.95rem 'Space Grotesk', sans-serif; padding: 0.7rem 0.8rem; border-bottom: 3px solid transparent; cursor: pointer; }
-  .ns-tabs button.on { color: var(--fg); border-bottom-color: var(--accent); }
-  .ns-toggle { display: inline-flex; align-items: center; gap: 0.45rem; margin: 0 0 1rem; color: var(--muted); font-size: 0.9rem; }
-  .ns h2 { font-family: 'Space Grotesk', sans-serif; font-size: 1.25rem; margin: 1.6rem 0 0.6rem; }
-  .ns-tbl { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
-  .ns-tbl th { text-align: left; font-weight: 600; color: var(--muted); font-size: 0.8rem; padding: 0.4rem 0.45rem; border-bottom: 2px solid var(--ns-line); white-space: nowrap; }
-  .ns-tbl th.sort { cursor: pointer; }
-  .ns-tbl th.sort.on { color: var(--fg); }
-  .ns-tbl td { padding: 0.45rem; border-bottom: 1px solid var(--ns-line); vertical-align: top; }
-  .ns-tbl .c { text-align: center; }
-  .ns-tbl .r { text-align: right; white-space: nowrap; }
-  .ns-tbl td.name { font-weight: 600; }
-  .ns .pos { color: var(--ns-pos); } .ns .neg { color: var(--ns-neg); }
-  .ns .dim { color: var(--muted); font-size: 0.82rem; }
-  .ns-champ { color: var(--gold); font-weight: 700; }
-  .ns details { border: 1px solid var(--ns-line); border-radius: 10px; margin: 0 0 0.6rem; }
-  .ns details > summary { cursor: pointer; padding: 0.7rem 0.9rem; list-style: none; }
+  .ns-tabs button { flex: none; white-space: nowrap; font: 400 0.78rem var(--t-label); padding: 7px 12px; border: 2px solid var(--edge); background: var(--card); color: var(--ink); box-shadow: 3px 3px 0 var(--edge); cursor: pointer; }
+  .ns-tabs button.on { background: var(--teal); color: var(--card); }
+  .ns-tog { display: inline-flex; align-items: center; gap: 7px; font-size: 0.95rem; cursor: pointer; margin-left: auto; }
+  .ns-tog input { width: 17px; height: 17px; accent-color: var(--teal); }
+  @media (max-width: 760px) { .ns-tog { margin-left: 2px; } }
+
+  .ns-panel { background: var(--card); border: 2.5px solid var(--edge); box-shadow: 6px 6px 0 var(--lav); padding: 14px 16px; margin: 0 6px 22px 0; min-width: 0; }
+  .ns-panel > h2 { font: 400 1rem var(--t-label); color: var(--teal); margin: 0 0 8px; text-wrap: balance; }
+  .ns-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
+  @media (max-width: 860px) { .ns-two { grid-template-columns: 1fr; } }
+  .ns-lead { margin: 0 0 10px; color: var(--mute); }
+
+  .ns-tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .ns-tbl th { text-align: left; font: 400 0.68rem var(--t-label); padding: 6px; border-bottom: 2px solid var(--edge); white-space: nowrap; }
+  .ns-tbl th.sort { cursor: pointer; } .ns-tbl th.sort.on { color: var(--teal); }
+  .ns-tbl td { padding: 7px 6px; border-bottom: 1px dashed var(--faint); vertical-align: top; }
+  .ns-tbl .c { text-align: center; } .ns-tbl .r { text-align: right; white-space: nowrap; }
+  .ns-tbl td.nm { color: var(--teal); }
+  @media (max-width: 560px) { .ns-tbl .hs { display: none; } .ns-tbl td, .ns-tbl th { padding: 6px 4px; } }
+  .ns .pos { color: var(--up); } .ns .neg { color: var(--down); }
+  .ns .dim { color: var(--mute); font-size: 0.88rem; }
+  .ns .champ { color: var(--teal); }
+  .ns .champ::after { content: ' ★'; color: var(--lav); }
+  .ns .tag { font: 400 0.62rem var(--t-label); padding: 1px 6px; border: 1.5px solid var(--lav); color: var(--lav); vertical-align: 2px; margin-left: 4px; white-space: nowrap; }
+
+  .ns details { background: var(--card); border: 2.5px solid var(--edge); box-shadow: 5px 5px 0 var(--lav); margin: 0 6px 14px 0; }
+  .ns details > summary { cursor: pointer; padding: 11px 14px; list-style: none; }
   .ns details > summary::-webkit-details-marker { display: none; }
-  .ns details > summary::before { content: '▸'; display: inline-block; width: 1em; color: var(--muted); }
-  .ns details[open] > summary::before { content: '▾'; }
-  .ns details .inner { padding: 0 0.9rem 0.8rem; }
-  .ns details details { margin: 0.45rem 0; background: var(--ns-soft); }
-  .ns-sum-t { font-weight: 700; }
-  .ns-sum-d { display: block; margin-left: 1em; color: var(--muted); font-size: 0.86rem; }
-  .ns-song { padding: 0.65rem 0; border-top: 1px solid var(--ns-line); display: grid; grid-template-columns: 3.2rem 1fr; gap: 0 0.7rem; }
+  .ns details > summary::before { content: '▶'; display: inline-block; width: 1.3em; color: var(--teal); font-size: 0.8em; }
+  .ns details[open] > summary::before { content: '▼'; }
+  .ns details .inner { padding: 0 14px 12px; }
+  .ns details details { box-shadow: none; border-width: 2px; margin: 10px 0 0; background: var(--paper); }
+  .ns .sum-t { font: 400 0.95rem var(--t-label); }
+  .ns details details .sum-t { font: 1.02rem var(--t-body); }
+  .ns .sum-d { display: block; margin-left: 1.5em; color: var(--mute); font-size: 0.9rem; }
+
+  .ns-song { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); gap: 0 12px; padding: 10px 0; border-top: 1px dashed var(--faint); }
   .ns-song:first-child { border-top: none; }
-  .ns-pts { font: 700 1.1rem 'Space Grotesk', sans-serif; text-align: right; }
-  .ns-song .t { font-weight: 600; }
-  .ns-song .t a { color: inherit; }
-  .ns-song .by { color: var(--muted); font-size: 0.88rem; }
-  .ns-song .cm { font-style: italic; font-size: 0.88rem; margin-top: 0.25rem; }
-  .ns-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.35rem; }
-  .ns-chip { font-size: 0.78rem; padding: 0.1rem 0.45rem; border-radius: 999px; border: 1px solid var(--ns-line); white-space: nowrap; }
-  .ns-vc { font-size: 0.84rem; margin-top: 0.3rem; }
-  .ns-vc div { margin-top: 0.15rem; }
-  .ns-vc b { font-weight: 600; }
-  .ns-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.6rem; }
-  @media (max-width: 760px) { .ns-two { grid-template-columns: 1fr; } }
-  @media (max-width: 560px) { .ns-tbl .hide-sm { display: none; } .ns-tbl { font-size: 0.88rem; } .ns-tbl td, .ns-tbl th { padding: 0.4rem 0.3rem; } }
-  .ns-note { color: var(--muted); font-size: 0.9rem; margin: 0 0 0.8rem; }
+  .ns-count { font: 400 1.6rem var(--t-count); background: var(--ink); color: var(--card); text-align: center; border-radius: 4px; line-height: 1.25; align-self: start; }
+  .ns-song .t { font-size: 1.05rem; }
+  .ns-song .by { color: var(--mute); font-size: 0.92rem; }
+  .ns-song .pr { font: 700 1.08rem var(--t-hand); color: var(--lav); margin-top: 3px; }
+  .ns-song .cm { margin-top: 4px; }
+  .ns-song .cm::before { content: '“'; } .ns-song .cm::after { content: '”'; }
+  .ns-song .nv { color: var(--mute); font-size: 0.86rem; margin-top: 3px; }
+  .ns-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+  .ns-chip { font-size: 0.84rem; padding: 0 8px; border-radius: 999px; border: 2px solid currentColor; white-space: nowrap; }
+  .ns-chip.u { color: var(--up); } .ns-chip.d { color: var(--down); border-style: dashed; }
+  .ns-vc { margin-top: 6px; font-size: 0.93rem; } .ns-vc div { margin-top: 2px; }
+  .ns-inst { padding: 8px 0; border-top: 1px dashed var(--faint); }
+  .ns-inst:first-of-type { border-top: none; }
+
+  .ns-flow-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 18px; align-items: start; }
+  @media (max-width: 860px) { .ns-flow-wrap { grid-template-columns: 1fr; } }
+  .ns-flow { width: 100%; height: auto; display: block; max-width: 640px; margin: 0 auto; touch-action: manipulation; }
+  .ns-flow .lbl { font: 15px var(--t-body); fill: var(--ink); cursor: pointer; }
+  .ns-flow .lbl.f { fill: var(--teal); font-weight: 700; }
+  .ns-flow .node { fill: var(--lav); stroke: var(--edge); stroke-width: 2; cursor: pointer; }
+  .ns-flow .node.f { fill: var(--teal); }
+  .ns-flow path.e { fill: none; stroke-linecap: round; }
+  .ns-flow path.e.u { stroke: var(--up); } .ns-flow path.e.d { stroke: var(--down); stroke-dasharray: 6 4; }
+  .ns-side p { margin: 0 0 10px; }
+  .ns-key { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  .ns-key svg { flex: none; }
+  .ns-flip { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .ns-flip button { font: 0.9rem var(--t-body); padding: 4px 11px; border: 2px solid var(--edge); background: var(--card); color: var(--ink); cursor: pointer; }
+  .ns-flip button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+  .ns-tip { position: fixed; z-index: 20; pointer-events: none; background: var(--card); color: var(--ink); border: 2px solid var(--edge); box-shadow: 3px 3px 0 var(--lav); padding: 6px 10px; font: 0.92rem var(--t-body); max-width: 240px; }
+  .ns-select { font: 1rem var(--t-body); padding: 6px 10px; border: 2.5px solid var(--edge); background: var(--card); color: var(--ink); }
 </style>
 
-<div class="ns">
-  <h1>Nielsongs</h1>
+<div class="ns" id="ns">
+  <div class="ns-cass">
+    <svg viewBox="0 0 120 76" aria-hidden="true"><rect x="2" y="2" width="116" height="72" rx="8" fill="var(--lav-soft)" stroke="var(--edge)" stroke-width="3"/><rect x="14" y="12" width="92" height="30" rx="4" fill="var(--card)" stroke="var(--edge)" stroke-width="2"/><circle cx="38" cy="27" r="9" fill="var(--teal)"/><circle cx="82" cy="27" r="9" fill="var(--teal)"/><circle cx="38" cy="27" r="3" fill="var(--card)"/><circle cx="82" cy="27" r="3" fill="var(--card)"/><path d="M28 74 L36 56 H84 L92 74" fill="none" stroke="var(--edge)" stroke-width="3"/></svg>
+    <div><h1>Nielsongs</h1><div class="side">Side A: Music League · Side B: musAIc</div></div>
+  </div>
   <form class="ns-gate" id="ns-gate">
     <input type="password" id="ns-pw" placeholder="Password" autocomplete="current-password" aria-label="Password">
-    <button type="submit">Open</button>
+    <button type="submit" class="ns-btn">Play</button>
   </form>
   <p class="ns-err" id="ns-err"></p>
   <div id="ns-app" hidden>
-    <div class="ns-bar"><nav class="ns-tabs" id="ns-tabs"></nav></div>
-    <label class="ns-toggle" id="ns-tog-wrap"><input type="checkbox" id="ns-tog"> Include musAIc League</label>
+    <div class="ns-bar">
+      <nav class="ns-tabs" id="ns-tabs" aria-label="Sections"></nav>
+      <label class="ns-tog"><input type="checkbox" id="ns-tog"> Include musAIc League</label>
+    </div>
     <div id="ns-body"></div>
   </div>
+  <div class="ns-tip" id="ns-tip" hidden></div>
 </div>
 
 <script>
 (function () {
-  const KEY = 'nielsongs_pw';
+  const PW = 'nielsongs_pw', MK = 'nielsongs_musaic', VB = 'nielsongs_votebook';
+  const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   async function decrypt(pw) {
     const enc = await (await fetch('/data/nielsongs.enc.json')).json();
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
-    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(enc.salt), iterations: enc.iter, hash: 'SHA-256' },
-      base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(enc.iv) }, key, b64(enc.ct));
-    return JSON.parse(new TextDecoder().decode(pt));
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(enc.salt), iterations: enc.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(enc.iv) }, key, b64(enc.ct))));
   }
-  const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
-                  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
   async function open(pw, quiet) {
-    try {
-      const data = await decrypt(pw);
-      store.set(KEY, pw);
+    try { const d = await decrypt(pw); store.set(PW, pw);
       document.getElementById('ns-gate').hidden = true; document.getElementById('ns-err').hidden = true;
-      document.getElementById('ns-app').hidden = false;
-      start(data);
-    } catch (e) { if (!quiet) document.getElementById('ns-err').textContent = 'Wrong password'; }
+      document.getElementById('ns-app').hidden = false; start(d);
+    } catch (e) { if (!quiet) document.getElementById('ns-err').textContent = 'That password doesn’t match. Try again.'; }
   }
   document.getElementById('ns-gate').addEventListener('submit', e => { e.preventDefault(); open(document.getElementById('ns-pw').value); });
-  const saved = store.get(KEY); if (saved) open(saved, true);
+  const saved = store.get(PW); if (saved) open(saved, true);
 
   const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const sgn = v => { const n = Math.round(v * 10) / 10; return (n > 0 ? '+' : '') + n; };
   const cls = v => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
   const mdy = d => { const [y, m, dd] = d.split('-'); return `${+m}/${+dd}/${y}`; };
-  const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
-  const spotify = uri => 'https://open.spotify.com/track/' + uri.split(':').pop();
-  const firstArtist = a => a.split(',')[0].trim();
+  const ord = n => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+  const first = a => (a || '').split(',')[0].trim();
+  const short = l => l.musaic ? 'musAIc' : l.name.split(':')[0];
 
   function start(D) {
-    const TABS = [['all', 'All-Time'], ['leagues', 'Leagues'], ['songs', 'Songs'], ['voting', 'Voting'], ['musaic', 'musAIc']];
-    let tab = 'all', withM = false, sortKey = 'titles';
-    const tabsEl = document.getElementById('ns-tabs'), body = document.getElementById('ns-body');
-    const tog = document.getElementById('ns-tog'), togWrap = document.getElementById('ns-tog-wrap');
+    // ---------- normalize both games into one league list
+    const ML = D.leagues.map(l => ({ ...l, musaic: false, rounds: l.rounds.map(r => ({ ...r, subs: r.subs.map(s => ({ ...s, link: 'https://open.spotify.com/track/' + s.uri.split(':').pop() })) })) }));
+    const MU = { ...D.musaic, musaic: true,
+      standings: D.musaic.standings.map(([p, t, v, pen]) => [p, t, v, pen]),
+      rounds: D.musaic.rounds.map(r => ({ ...r, subs: r.subs.map(s => ({ ...s, link: s.url })) })) };
+    for (const l of [...ML, MU]) for (const r of l.rounds) {
+      const n = r.subs.length;
+      for (const s of r.subs) {
+        s.league = l; s.round = r;
+        const below = r.subs.filter(o => o !== s && o.pts < s.pts).length, tie = r.subs.filter(o => o !== s && o.pts === s.pts).length;
+        s.beat = n > 1 ? (below + tie / 2) / (n - 1) : 1;
+        s.top = r.subs.every(o => o.pts <= s.pts);
+      }
+    }
+    let withM = store.get(MK) === '1', tab = 'all', sortKey = 'titles';
+    const leagues = () => (withM ? [...ML, MU] : ML).slice().sort((a, b) => a.start.localeCompare(b.start));
+    const songs = () => leagues().flatMap(l => l.rounds.flatMap(r => r.subs));
+
+    const TABS = [['all', 'All-Time'], ['leagues', 'Leagues'], ['songs', 'Songs'], ['voting', 'Voting'], ['book', 'Vote Book']];
+    const tabsEl = document.getElementById('ns-tabs'), body = document.getElementById('ns-body'), tog = document.getElementById('ns-tog'), tip = document.getElementById('ns-tip');
     tabsEl.innerHTML = TABS.map(([k, l]) => `<button type="button" data-k="${k}">${l}</button>`).join('');
     tabsEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.k; render(); } });
-    tog.addEventListener('change', () => { withM = tog.checked; render(); });
+    tog.checked = withM;
+    tog.addEventListener('change', () => { withM = tog.checked; store.set(MK, withM ? '1' : '0'); render(); });
 
-    // ---------- derived data
-    const L = D.leagues.slice();              // chronological
-    const M = D.musaic;
+    // ---------- All-Time
     function allTime() {
-      const P = {};
-      const get = p => P[p] || (P[p] = { p, leagues: 0, titles: 0, podiums: 0, roundWins: 0, songs: 0, pts: 0, mlSongs: 0, best: 99 });
-      for (const l of L) {
-        l.standings.forEach(([p], i) => { const r = get(p); r.leagues++; if (i === 0) r.titles++; if (i < 3) r.podiums++; r.best = Math.min(r.best, i + 1); });
-        for (const rd of l.rounds) {
-          const top = Math.max(...rd.subs.map(s => s.pts));
-          for (const s of rd.subs) { const r = get(s.p); r.songs++; r.mlSongs++; r.pts += s.pts; if (s.pts === top) r.roundWins++; }
-        }
-      }
-      if (withM) {
-        M.standings.forEach(([p], i) => { const r = get(p); r.leagues++; if (M.winner.includes(p)) r.titles++; if (i < 3) r.podiums++; r.best = Math.min(r.best, i + 1); });
-        for (const rd of M.rounds) for (const s of rd.subs) get(s.p).songs++;
+      const P = {}, g = p => P[p] || (P[p] = { p, leagues: 0, titles: 0, podiums: 0, best: 99, wins: 0, songs: 0, beat: 0, mlPts: 0, mlSongs: 0 });
+      for (const l of leagues()) {
+        l.standings.forEach(([p], i) => { const r = g(p); r.leagues++; if (i === 0) r.titles++; if (i < 3) r.podiums++; r.best = Math.min(r.best, i + 1); });
+        for (const rd of l.rounds) for (const s of rd.subs) { const r = g(s.p); r.songs++; r.beat += s.beat; if (s.top) r.wins++; if (!l.musaic) { r.mlPts += s.pts; r.mlSongs++; } }
       }
       return Object.values(P);
     }
-    const SORTS = { titles: (a, b) => b.titles - a.titles || b.podiums - a.podiums || b.pts / (b.mlSongs || 1) - a.pts / (a.mlSongs || 1),
-      podiums: (a, b) => b.podiums - a.podiums || b.titles - a.titles, leagues: (a, b) => b.leagues - a.leagues || b.titles - a.titles,
-      roundWins: (a, b) => b.roundWins - a.roundWins, songs: (a, b) => b.songs - a.songs,
-      avg: (a, b) => (b.mlSongs ? b.pts / b.mlSongs : -99) - (a.mlSongs ? a.pts / a.mlSongs : -99), best: (a, b) => a.best - b.best || b.titles - a.titles };
-
+    const SORT = { titles: (a, b) => b.titles - a.titles || b.podiums - a.podiums || b.beat / b.songs - a.beat / a.songs,
+      leagues: (a, b) => b.leagues - a.leagues || b.titles - a.titles, podiums: (a, b) => b.podiums - a.podiums || b.titles - a.titles,
+      best: (a, b) => a.best - b.best || b.titles - a.titles, wins: (a, b) => b.wins - a.wins, songs: (a, b) => b.songs - a.songs,
+      beat: (a, b) => b.beat / b.songs - a.beat / a.songs, avg: (a, b) => (b.mlSongs ? b.mlPts / b.mlSongs : -99) - (a.mlSongs ? a.mlPts / a.mlSongs : -99) };
     function renderAll() {
-      const rows = allTime().sort(SORTS[sortKey]);
+      const rows = allTime().sort(SORT[sortKey]);
       const th = (k, l, x = '') => `<th class="sort ${x} ${sortKey === k ? 'on' : ''}" data-s="${k}">${l}</th>`;
-      return `<table class="ns-tbl" id="ns-all"><thead><tr><th>Player</th>${th('leagues', 'Leagues', 'c')}${th('titles', 'Titles', 'c')}${th('podiums', 'Podiums', 'c')}${th('best', 'Best', 'c hide-sm')}${th('roundWins', 'Round wins', 'c hide-sm')}${th('songs', 'Songs', 'c hide-sm')}${th('avg', 'Pts/song', 'r')}</tr></thead><tbody>` +
-        rows.map(r => `<tr><td class="name">${esc(r.p)}</td><td class="c">${r.leagues}</td><td class="c ${r.titles ? 'ns-champ' : ''}">${r.titles}</td><td class="c">${r.podiums}</td><td class="c hide-sm">${ord(r.best)}</td><td class="c hide-sm">${r.roundWins}</td><td class="c hide-sm">${r.songs}</td><td class="r">${r.mlSongs ? (r.pts / r.mlSongs).toFixed(1) : '-'}</td></tr>`).join('') +
-        `</tbody></table>`;
+      return `<div class="ns-panel"><h2>All-Time Standings</h2><p class="ns-lead">Beat % is the share of other songs in the same round that a player's song outscored.</p><table class="ns-tbl" id="ns-all"><thead><tr><th>Player</th>${th('leagues', 'Leagues', 'c')}${th('titles', 'Titles', 'c')}${th('podiums', 'Podiums', 'c')}${th('best', 'Best', 'c hs')}${th('wins', 'Round wins', 'c hs')}${th('songs', 'Songs', 'c hs')}${th('beat', 'Beat %', 'r')}${th('avg', 'Pts/song', 'r hs')}</tr></thead><tbody>` +
+        rows.map(r => `<tr><td class="nm">${esc(r.p)}</td><td class="c">${r.leagues}</td><td class="c">${r.titles ? `<span class="champ">${r.titles}</span>` : 0}</td><td class="c">${r.podiums}</td><td class="c hs">${ord(r.best)}</td><td class="c hs">${r.wins}</td><td class="c hs">${r.songs}</td><td class="r">${Math.round(100 * r.beat / r.songs)}%</td><td class="r hs">${r.mlSongs ? (r.mlPts / r.mlSongs).toFixed(1) : '-'}</td></tr>`).join('') +
+        `</tbody></table></div>`;
     }
 
-    function songHtml(s, i, musaic) {
-      const link = musaic ? s.url : spotify(s.uri);
-      const by = musaic ? esc(s.p) : `${esc(s.artist)} · ${esc(s.p)}`;
-      const chips = s.votes.slice().sort((a, b) => b[1] - a[1]).map(v => `<span class="ns-chip ${cls(v[1])}">${esc(v[0])} ${sgn(v[1])}</span>`).join('');
+    // ---------- songs + rounds
+    const prompt = r => r.name.trim() + (r.desc && r.desc.trim() ? `: ${r.desc.trim()}` : '');
+    function chips(votes) { return votes.slice().sort((a, b) => b[1] - a[1]).map(v => `<span class="ns-chip ${v[1] > 0 ? 'u' : 'd'}">${esc(v[0])} ${sgn(v[1])}</span>`).join(''); }
+    function songHtml(s, opts = {}) {
       const vcs = s.votes.filter(v => v[2]).map(v => `<div><b>${esc(v[0])}:</b> ${esc(v[2])}</div>`).join('');
-      const nv = !musaic && s.novote ? `<div class="dim">Didn't vote this round, so upvotes didn't count (${sgn(s.raw)} before the penalty)</div>` : '';
-      return `<div class="ns-song"><div class="ns-pts ${cls(s.pts)}">${sgn(s.pts)}</div><div><div class="t"><a href="${esc(link)}" target="_blank" rel="noopener">${esc(s.title)}</a></div><div class="by">${by}</div>` +
-        (s.comment ? `<div class="cm">“${esc(s.comment)}”</div>` : '') + nv + (chips ? `<div class="ns-chips">${chips}</div>` : '') + (vcs ? `<div class="ns-vc">${vcs}</div>` : '') + `</div></div>`;
+      const nv = s.novote && s.league.penalty ? `<div class="nv">Didn't vote this round, so upvotes didn't count (${sgn(s.raw)} before the penalty)</div>` : '';
+      return `<div class="ns-song"><div class="ns-count">${sgn(s.pts)}</div><div><div class="t"><a href="${esc(s.link)}" target="_blank" rel="noopener">${esc(s.title)}</a>${s.league.musaic ? '<span class="tag">musAIc</span>' : ''}</div>` +
+        `<div class="by">${esc(s.artist)} · ${esc(s.p)}${opts.where ? ` · ${esc(short(s.league))}` : ''}</div>` +
+        (opts.prompt ? `<div class="pr">${esc(prompt(s.round))}</div>` : '') +
+        (s.comment ? `<div class="cm">${esc(s.comment)}</div>` : '') + nv +
+        (opts.votes !== false && s.votes.length ? `<div class="ns-chips">${chips(s.votes)}</div>` : '') + (opts.votes !== false && vcs ? `<div class="ns-vc">${vcs}</div>` : '') + `</div></div>`;
     }
-    function roundHtml(rd, musaic) {
-      const meta = [rd.date ? mdy(rd.date) : '', rd.desc].filter(Boolean).map(esc).join(' · ');
-      return `<details><summary><span class="ns-sum-t">Round ${rd.n}: ${esc(rd.name)}</span>${meta ? `<span class="ns-sum-d">${meta}</span>` : ''}</summary><div class="inner">${rd.subs.map((s, i) => songHtml(s, i, musaic)).join('')}</div></details>`;
+    function roundHtml(r) {
+      return `<details><summary><span class="sum-t">Round ${r.n}: ${esc(r.name)}</span><span class="sum-d">${[r.date ? mdy(r.date) : '', r.desc].filter(Boolean).map(esc).join(' · ')}</span></summary><div class="inner">${r.subs.map(s => songHtml(s)).join('')}</div></details>`;
     }
-    function standingsHtml(rows, raw) {
+    function standings(l) {
+      if (l.musaic) return `<p class="ns-lead">Played in Slack. Every vote moved a song up or down, and the player who finished closest to zero won. Skipped submissions and skipped votes cost points.</p><table class="ns-tbl"><thead><tr><th class="c">#</th><th>Player</th><th class="r">Final</th><th class="r hs">Votes</th><th class="r hs">Skips</th></tr></thead><tbody>` +
+        l.standings.map(([p, t, v, pen], i) => `<tr><td class="c">${i + 1}</td><td class="${i === 0 ? 'champ' : ''}">${esc(p)}</td><td class="r">${sgn(t)}</td><td class="r hs">${sgn(v)}</td><td class="r hs">${pen && (pen.submit || pen.vote) ? sgn((pen.submit || 0) + (pen.vote || 0)) : '-'}</td></tr>`).join('') + `</tbody></table>`;
       return `<table class="ns-tbl"><thead><tr><th class="c">#</th><th>Player</th><th class="r">Points</th></tr></thead><tbody>` +
-        rows.map(([p, v, r], i) => `<tr><td class="c">${i + 1}</td><td class="name ${i === 0 ? 'ns-champ' : ''}">${esc(p)}</td><td class="r">${v}${raw && r !== v ? ` <span class="dim">(${r} before penalties)</span>` : ''}</td></tr>`).join('') + `</tbody></table>`;
+        l.standings.map(([p, v, raw], i) => `<tr><td class="c">${i + 1}</td><td class="${i === 0 ? 'champ' : ''}">${esc(p)}</td><td class="r">${v}${raw !== v ? ` <span class="dim">(${raw} before penalties)</span>` : ''}</td></tr>`).join('') + `</tbody></table>`;
     }
     function renderLeagues() {
-      return L.slice().reverse().map(l => `<details><summary><span class="ns-sum-t">${esc(l.name)}</span><span class="ns-sum-d">Champion: ${esc(l.standings[0][0])} · ${l.rounds.length} rounds · started ${mdy(l.start)}</span></summary><div class="inner">` +
-        standingsHtml(l.standings, true) + `<h2>Rounds</h2>` + l.rounds.slice().reverse().map(rd => roundHtml(rd, false)).join('') + `</div></details>`).join('');
+      return leagues().slice().reverse().map(l => `<details><summary><span class="sum-t">${esc(l.name)}</span>${l.musaic ? '<span class="tag">Slack</span>' : ''}<span class="sum-d">Champion: ${esc(l.standings[0][0])} · ${l.rounds.length} rounds · started ${mdy(l.start)}</span></summary><div class="inner">` +
+        standings(l) + l.rounds.slice().reverse().map(roundHtml).join('') + `</div></details>`).join('');
     }
-
     function renderSongs() {
-      const all = []; for (const l of L) for (const rd of l.rounds) for (const s of rd.subs) all.push({ ...s, league: l.name, round: rd.name });
-      const row = s => `<tr><td class="r ${cls(s.pts)}">${sgn(s.pts)}</td><td><a href="${spotify(s.uri)}" target="_blank" rel="noopener">${esc(s.title)}</a><div class="dim">${esc(firstArtist(s.artist))} · ${esc(s.p)} · ${esc(s.round)}</div></td></tr>`;
-      const tbl = rows => `<table class="ns-tbl"><tbody>${rows.map(row).join('')}</tbody></table>`;
-      const top = all.slice().sort((a, b) => b.pts - a.pts).slice(0, 25);
-      const bottom = all.slice().sort((a, b) => a.pts - b.pts).slice(0, 25);
-      const art = {}; for (const s of all) { const a = firstArtist(s.artist); (art[a] = art[a] || []).push(s.p); }
-      const arts = Object.entries(art).filter(([, v]) => v.length >= 3).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
-      const cnt = ps => { const c = {}; ps.forEach(p => c[p] = (c[p] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1]).map(([p, n]) => n > 1 ? `${p} ×${n}` : p).join(', '); };
-      const rep = {}; for (const s of all) { const k = s.title.toLowerCase().replace(/ - .*| \(.*/g, '').trim() + '|' + firstArtist(s.artist).toLowerCase(); (rep[k] = rep[k] || []).push(s); }
-      const reps = Object.values(rep).filter(v => v.length > 1).sort((a, b) => b.length - a.length);
-      return `<div class="ns-two"><div><h2>Hall of Fame</h2>${tbl(top)}</div><div><h2>Hall of Shame</h2>${tbl(bottom)}</div></div>` +
-        `<h2>Most-Submitted Artists</h2><table class="ns-tbl"><thead><tr><th>Artist</th><th class="c">Songs</th><th>Submitted by</th></tr></thead><tbody>${arts.map(([a, ps]) => `<tr><td class="name">${esc(a)}</td><td class="c">${ps.length}</td><td>${esc(cnt(ps))}</td></tr>`).join('')}</tbody></table>` +
-        `<h2>Submitted More Than Once</h2><table class="ns-tbl"><tbody>${reps.map(v => `<tr><td><span class="name">${esc(v[0].title)}</span> <span class="dim">${esc(firstArtist(v[0].artist))}</span><div class="dim">${v.map(s => `${esc(s.p)} (${esc(s.league.replace(/:.*/, ''))}, ${sgn(s.pts)})`).join(' · ')}</div></td></tr>`).join('')}</tbody></table>`;
+      const all = songs();
+      const top = all.slice().sort((a, b) => b.pts - a.pts).slice(0, 25), bot = all.slice().sort((a, b) => a.pts - b.pts).slice(0, 25);
+      const art = {}; for (const s of all) (art[first(s.artist)] = art[first(s.artist)] || []).push(s);
+      const arts = Object.entries(art).filter(([a, v]) => v.length >= 3 && a !== 'Unknown').sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+      const norm = t => t.toLowerCase().replace(/\s+-\s+.*$|\s*\(.*?\)|\s*\[.*?\]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+      const rep = {}; for (const s of all) { const k = norm(s.title) + '|' + first(s.artist).toLowerCase(); (rep[k] = rep[k] || []).push(s); }
+      const reps = Object.values(rep).filter(v => v.length > 1).sort((a, b) => b.length - a.length || b[0].pts - a[0].pts);
+      return `<div class="ns-two"><div class="ns-panel"><h2>Hall of Fame</h2>${top.map(s => songHtml(s, { prompt: true, where: true, votes: false })).join('')}</div>` +
+        `<div class="ns-panel"><h2>Hall of Shame</h2>${bot.map(s => songHtml(s, { prompt: true, where: true, votes: false })).join('')}</div></div>` +
+        `<div class="ns-panel"><h2>Most-Submitted Artists</h2><table class="ns-tbl"><thead><tr><th>Artist</th><th class="c">Songs</th><th>Submitted</th></tr></thead><tbody>` +
+        arts.map(([a, v]) => `<tr><td class="nm">${esc(a)}</td><td class="c">${v.length}</td><td>${v.map(s => `${esc(s.title)} <span class="dim">(${esc(s.p)})</span>`).join(', ')}</td></tr>`).join('') + `</tbody></table></div>` +
+        `<div class="ns-panel"><h2>Submitted More Than Once</h2>${reps.map(v => `<details><summary><span class="sum-t">${esc(v[0].title)}</span><span class="sum-d">${esc(first(v[0].artist))} · ${v.length} times · ${v.map(s => esc(s.p)).join(', ')}</span></summary><div class="inner">${v.map(s => songHtml(s, { prompt: true, where: true, votes: false })).join('')}</div></details>`).join('')}</div>`;
     }
 
-    function renderVoting() {
-      const give = {}, shared = {}, downs = {}, downsGot = {};
-      const add = (a, b, v) => { const k = a + '|' + b; give[k] = (give[k] || 0) + v; };
-      const rounds = []; for (const l of L) for (const rd of l.rounds) rounds.push(rd);
-      if (withM) for (const rd of M.rounds) rounds.push(rd);
-      for (const rd of rounds) {
-        const inRound = new Set(rd.subs.map(s => s.p));
-        for (const s of rd.subs) for (const [v, p] of s.votes) {
-          add(v, s.p, p);
-          if (p < 0) { downs[v] = (downs[v] || 0) + 1; downsGot[s.p] = (downsGot[s.p] || 0) + 1; }
-        }
-        for (const a of inRound) for (const b of inRound) if (a !== b) shared[a + '|' + b] = (shared[a + '|' + b] || 0) + 1;
+    // ---------- voting math (shared by Voting and Vote Book)
+    function voteStats() {
+      const ups = {}, downs = {}, dcount = {}, shared = {}, people = new Set();
+      const k = (a, b) => a + '|' + b, add = (o, key, v) => o[key] = (o[key] || 0) + v;
+      for (const l of leagues()) for (const r of l.rounds) {
+        const inR = r.subs.map(s => s.p); inR.forEach(p => people.add(p));
+        for (const a of inR) for (const b of inR) if (a !== b) add(shared, k(a, b), 1);
+        for (const s of r.subs) for (const [v, p] of s.votes) { people.add(v); if (p > 0) add(ups, k(v, s.p), p); else if (p < 0) { add(downs, k(v, s.p), p); add(dcount, k(v, s.p), 1); } }
       }
-      const MIN = 10;
-      const pairs = Object.entries(give).filter(([k]) => (shared[k] || 0) >= MIN).map(([k, v]) => { const [a, b] = k.split('|'); return { a, b, v, n: shared[k], per: v / shared[k] }; });
-      const fans = pairs.slice().sort((x, y) => y.per - x.per).slice(0, 15);
-      const critics = pairs.slice().sort((x, y) => x.per - y.per).slice(0, 10);
-      const mutual = []; const seen = new Set();
-      for (const x of pairs) { const k = [x.a, x.b].sort().join('|'); if (seen.has(k)) continue; seen.add(k);
-        const back = pairs.find(y => y.a === x.b && y.b === x.a); if (!back) continue;
-        mutual.push({ a: x.a, b: x.b, ab: x.v, ba: back.v, per: (x.v + back.v) / x.n, n: x.n }); }
-      mutual.sort((x, y) => y.per - x.per);
-      const pr = r => `<tr><td class="name">${esc(r.a)} → ${esc(r.b)}</td><td class="r ${cls(r.v)}">${sgn(r.v)}</td><td class="r dim">${r.n} rounds · ${sgn(r.per)} per round</td></tr>`;
-      const dl = Object.keys({ ...downs, ...downsGot }).map(p => [p, downs[p] || 0, downsGot[p] || 0]).sort((a, b) => b[1] - a[1]);
-      return `<div class="ns-two"><div><h2>Biggest Fans</h2><table class="ns-tbl"><tbody>${fans.map(pr).join('')}</tbody></table></div>` +
-        `<div><h2>Toughest Critics</h2><table class="ns-tbl"><tbody>${critics.map(pr).join('')}</tbody></table></div></div>` +
-        `<h2>The Collusion Index</h2><table class="ns-tbl"><thead><tr><th>Pair</th><th class="r">Each way</th><th class="r">Per round</th></tr></thead><tbody>${mutual.slice(0, 15).map(m => `<tr><td class="name">${esc(m.a)} ↔ ${esc(m.b)}</td><td class="r">${sgn(m.ab)} / ${sgn(m.ba)}</td><td class="r">${sgn(m.per)}</td></tr>`).join('')}</tbody></table>` +
-        `<h2>Downvotes</h2><table class="ns-tbl"><thead><tr><th>Player</th><th class="c">Given</th><th class="c">Received</th></tr></thead><tbody>${dl.map(([p, g, r]) => `<tr><td class="name">${esc(p)}</td><td class="c">${g}</td><td class="c">${r}</td></tr>`).join('')}</tbody></table>`;
+      return { ups, downs, dcount, shared, people: [...people].sort((a, b) => a.localeCompare(b)), k };
     }
-
-    function renderMusaic() {
-      const rows = M.standings.map(([p, total, votePts, pen], i) => `<tr><td class="c">${i + 1}</td><td class="name ${M.winner.includes(p) ? 'ns-champ' : ''}">${esc(p)}</td><td class="r">${sgn(total)}</td><td class="r hide-sm">${sgn(votePts)}</td><td class="r hide-sm">${pen && (pen.submit || pen.vote) ? sgn((pen.submit || 0) + (pen.vote || 0)) : '-'}</td></tr>`).join('');
-      return `<p class="ns-note">One Slack season, ten rounds. Every vote moved points up or down, and the player closest to zero won. Skipping a submission or a vote cost points.</p>` +
-        `<table class="ns-tbl"><thead><tr><th class="c">#</th><th>Player</th><th class="r">Final</th><th class="r hide-sm">Votes</th><th class="r hide-sm">Skips</th></tr></thead><tbody>${rows}</tbody></table>` +
-        `<h2>Rounds</h2>` + M.rounds.slice().reverse().map(rd => roundHtml(rd, true)).join('');
+    function renderVoting() {
+      const V = voteStats(), MIN = 20, P = V.people;
+      const pairs = []; for (const a of P) for (const b of P) if (a !== b) { const key = V.k(a, b); pairs.push({ a, b, up: V.ups[key] || 0, dn: V.downs[key] || 0, dc: V.dcount[key] || 0, n: V.shared[key] || 0 }); }
+      const fans = pairs.filter(x => x.n >= MIN).sort((x, y) => y.up / y.n - x.up / x.n).slice(0, 10);
+      const haters = pairs.filter(x => x.dn < 0).sort((x, y) => x.dn - y.dn || y.dc - x.dc).slice(0, 10);
+      const und = []; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+        const ab = pairs.find(x => x.a === P[i] && x.b === P[j]), ba = pairs.find(x => x.a === P[j] && x.b === P[i]); und.push({ a: P[i], b: P[j], ab, ba, n: ab.n }); }
+      const coll = und.filter(x => x.n >= MIN).sort((x, y) => (y.ab.up + y.ba.up) / y.n - (x.ab.up + x.ba.up) / x.n).slice(0, 10);
+      const grud = und.filter(x => x.ab.dn < 0 && x.ba.dn < 0).sort((x, y) => (x.ab.dn + x.ba.dn) - (y.ab.dn + y.ba.dn)).slice(0, 10);
+      const per = v => sgn(v);
+      const row = (l, v, d) => `<tr><td class="nm">${l}</td><td class="r ${cls(v)}">${sgn(v)}</td><td class="r dim">${d}</td></tr>`;
+      const dl = P.map(p => { let g = 0, gp = 0, r = 0, rp = 0, worst = null;
+        for (const x of pairs) { if (x.a === p) { g += x.dc; gp += x.dn; } if (x.b === p) { r += x.dc; rp += x.dn; } }
+        for (const s of songs()) if (s.p === p) { const d = s.votes.reduce((t, v) => t + Math.min(v[1], 0), 0); if (d < 0 && (!worst || d < worst.d)) worst = { s, d }; }
+        return { p, g, gp, r, rp, worst }; }).sort((a, b) => a.gp - b.gp);
+      return `<div class="ns-panel"><h2>Where the Votes Go</h2><div class="ns-flow-wrap"><div id="ns-flow"></div><div class="ns-side">
+          <p>Each arrow is one person's votes to another across every round they shared. Thicker arrows carry more points. Tap a name to see all of that person's arrows.</p>
+          <div class="ns-key"><svg width="44" height="12"><path d="M2 6 H42" stroke="var(--up)" stroke-width="4"/></svg>Upvote points</div>
+          <div class="ns-key"><svg width="44" height="12"><path d="M2 6 H42" stroke="var(--down)" stroke-width="4" stroke-dasharray="6 4"/></svg>Downvote points</div>
+          <div class="ns-flip"><button type="button" data-f="u" aria-pressed="true">Upvotes</button><button type="button" data-f="d" aria-pressed="true">Downvotes</button><button type="button" data-f="all" aria-pressed="false">Every arrow</button></div>
+          <p class="dim" id="ns-focus-note"></p></div></div></div>` +
+        `<div class="ns-two"><div class="ns-panel"><h2>Biggest Fans</h2><table class="ns-tbl"><tbody>${fans.map(x => row(`${esc(x.a)} → ${esc(x.b)}`, x.up, `${per(x.up / x.n)} per round · ${x.n} rounds`)).join('')}</tbody></table></div>` +
+        `<div class="ns-panel"><h2>Biggest Haters</h2><table class="ns-tbl"><tbody>${haters.map(x => row(`${esc(x.a)} → ${esc(x.b)}`, x.dn, `${x.dc} downvote${x.dc === 1 ? '' : 's'} · ${x.n} rounds`)).join('')}</tbody></table></div></div>` +
+        `<div class="ns-two"><div class="ns-panel"><h2>The Collusion Index</h2><table class="ns-tbl"><tbody>${coll.map(x => row(`${esc(x.a)} ↔ ${esc(x.b)}`, (x.ab.up + x.ba.up) / x.n, `${sgn(x.ab.up)} / ${sgn(x.ba.up)} · ${x.n} rounds`)).join('')}</tbody></table></div>` +
+        `<div class="ns-panel"><h2>Grudges</h2><table class="ns-tbl"><tbody>${grud.map(x => row(`${esc(x.a)} ↔ ${esc(x.b)}`, x.ab.dn + x.ba.dn, `${sgn(x.ab.dn)} / ${sgn(x.ba.dn)}`)).join('')}</tbody></table></div></div>` +
+        `<div class="ns-panel"><h2>Downvotes</h2><table class="ns-tbl"><thead><tr><th>Player</th><th class="c">Given</th><th class="c">Received</th><th class="hs">Most-downvoted song</th></tr></thead><tbody>` +
+        dl.map(x => `<tr><td class="nm">${esc(x.p)}</td><td class="c">${x.g} <span class="dim">(${sgn(x.gp)})</span></td><td class="c">${x.r} <span class="dim">(${sgn(x.rp)})</span></td><td class="hs">${x.worst ? `${esc(x.worst.s.title)} <span class="neg">${sgn(x.worst.d)}</span>` : '<span class="dim">none</span>'}</td></tr>`).join('') + `</tbody></table></div>`;
+    }
+    function drawFlow() {
+      const host = document.getElementById('ns-flow'); if (!host) return;
+      const V = voteStats(), P = V.people, N = P.length, C = 330, R = 225;
+      let focus = null, show = { u: true, d: true, all: false };
+      const pos = P.map((p, i) => { const a = -Math.PI / 2 + 2 * Math.PI * i / N; return { p, a, x: C + R * Math.cos(a), y: C + R * Math.sin(a) }; });
+      const idx = Object.fromEntries(P.map((p, i) => [p, i]));
+      const edges = []; for (const a of P) for (const b of P) if (a !== b) { const key = V.k(a, b);
+        if (V.ups[key]) edges.push({ a, b, t: 'u', v: V.ups[key] }); if (V.downs[key]) edges.push({ a, b, t: 'd', v: -V.downs[key], c: V.dcount[key] }); }
+      const maxU = Math.max(...edges.filter(e => e.t === 'u').map(e => e.v)), maxD = Math.max(...edges.filter(e => e.t === 'd').map(e => e.v));
+      function path(e) {
+        const A = pos[idx[e.a]], B = pos[idx[e.b]], dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+        const off = e.t === 'u' ? 10 : 18, x1 = A.x + ux * 14 - uy * off * .4, y1 = A.y + uy * 14 + ux * off * .4, x2 = B.x - ux * 18 - uy * off * .4, y2 = B.y - uy * 18 + ux * off * .4;
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, cx = mx + (C - mx) * 0.35 - uy * off * 2, cy = my + (C - my) * 0.35 + ux * off * 2;
+        return `M${x1.toFixed(1)} ${y1.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+      }
+      const W = e => e.t === 'u' ? 0.7 + 7 * Math.sqrt(e.v / maxU) : 0.9 + 5 * Math.sqrt(e.v / maxD);
+      const labels = pos.map(o => { const lx = C + (R + 24) * Math.cos(o.a), ly = C + (R + 24) * Math.sin(o.a), anc = Math.abs(Math.cos(o.a)) < 0.2 ? 'middle' : Math.cos(o.a) > 0 ? 'start' : 'end';
+        return `<circle class="node" data-p="${esc(o.p)}" cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="10"/><text class="lbl" data-p="${esc(o.p)}" x="${lx.toFixed(1)}" y="${(ly + 5).toFixed(1)}" text-anchor="${anc}">${esc(o.p)}</text>`; }).join('');
+      host.innerHTML = `<svg class="ns-flow" viewBox="0 0 660 660" role="img" aria-label="Vote flow between players"><defs>
+        <marker id="ns-au" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--up)"/></marker>
+        <marker id="ns-ad" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--down)"/></marker></defs>
+        <g id="ns-edges">${edges.sort((x, y) => x.v / (x.t === 'u' ? maxU : maxD) - y.v / (y.t === 'u' ? maxU : maxD)).map((e, i) => `<path class="e ${e.t}" data-i="${i}" d="${path(e)}" stroke-width="${W(e).toFixed(2)}" marker-end="url(#ns-a${e.t})"/>`).join('')}</g>${labels}</svg>`;
+      const svg = host.querySelector('svg'), els = [...svg.querySelectorAll('path.e')];
+      const rankU = edges.filter(e => e.t === 'u').sort((x, y) => y.v - x.v), rankD = edges.filter(e => e.t === 'd').sort((x, y) => y.v - x.v);
+      const big = new Set([...rankU.slice(0, 30), ...rankD.slice(0, 15)]);
+      function paint() {
+        els.forEach(el => { const e = edges[+el.dataset.i];
+          const mine = focus && (e.a === focus || e.b === focus);
+          const vis = show[e.t] && (focus ? mine : (show.all || big.has(e)));
+          el.style.display = vis ? '' : 'none'; el.style.opacity = focus ? 0.9 : show.all ? (e.t === 'u' ? 0.4 : 0.6) : 0.8; });
+        svg.querySelectorAll('[data-p]').forEach(n => n.classList.toggle('f', n.dataset.p === focus));
+        document.getElementById('ns-focus-note').textContent = focus ? `Showing all of ${focus}'s votes, given and received. Tap ${focus} again to go back.`
+          : show.all ? 'Showing every arrow.' : 'Showing the 30 biggest upvote flows and the 15 biggest downvote flows.';
+      }
+      svg.addEventListener('click', ev => { const n = ev.target.closest('[data-p]'); if (n) { focus = focus === n.dataset.p ? null : n.dataset.p; paint(); } });
+      svg.addEventListener('mousemove', ev => { const el = ev.target.closest('path.e'); if (!el) { tip.hidden = true; return; }
+        const e = edges[+el.dataset.i]; tip.innerHTML = `<b>${esc(e.a)} → ${esc(e.b)}</b><br>${e.t === 'u' ? `${sgn(e.v)} upvote points` : `${sgn(-e.v)} in ${e.c} downvote${e.c === 1 ? '' : 's'}`} over ${V.shared[V.k(e.a, e.b)] || 0} shared rounds`;
+        tip.hidden = false; tip.style.left = Math.min(ev.clientX + 14, innerWidth - 250) + 'px'; tip.style.top = (ev.clientY + 14) + 'px'; });
+      svg.addEventListener('mouseleave', () => tip.hidden = true);
+      document.querySelectorAll('.ns-flip button').forEach(b => b.addEventListener('click', () => { const f = b.dataset.f; show[f] = !show[f]; b.setAttribute('aria-pressed', show[f]); paint(); }));
+      paint();
+    }
+    function renderBook() {
+      const V = voteStats(), P = V.people; let me = store.get(VB); if (!P.includes(me)) me = P.includes('Ronjan') ? 'Ronjan' : P[0];
+      const rows = P.filter(p => p !== me).map(p => ({ p, n: V.shared[V.k(me, p)] || 0, gu: V.ups[V.k(me, p)] || 0, gd: V.downs[V.k(me, p)] || 0, ru: V.ups[V.k(p, me)] || 0, rd: V.downs[V.k(p, me)] || 0 }))
+        .sort((a, b) => b.gu - a.gu || a.gd - b.gd);
+      const tu = rows.reduce((t, r) => t + r.gu, 0), td = rows.reduce((t, r) => t + r.gd, 0);
+      return `<div class="ns-panel"><h2>Vote Book</h2><p class="ns-lead"><label for="ns-who">Whose votes? </label><select id="ns-who" class="ns-select">${P.map(p => `<option${p === me ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></p>` +
+        `<p>${esc(me)} gave out ${sgn(tu)} in upvotes and ${sgn(td)} in downvotes.</p>` +
+        `<table class="ns-tbl"><thead><tr><th>Player</th><th class="c hs">Rounds together</th><th class="r">Gave ↑</th><th class="r">Gave ↓</th><th class="r">Got ↑</th><th class="r">Got ↓</th></tr></thead><tbody>` +
+        rows.map(r => `<tr><td class="nm">${esc(r.p)}</td><td class="c hs">${r.n}</td><td class="r pos">${r.gu ? sgn(r.gu) : '-'}</td><td class="r neg">${r.gd ? sgn(r.gd) : '-'}</td><td class="r pos">${r.ru ? sgn(r.ru) : '-'}</td><td class="r neg">${r.rd ? sgn(r.rd) : '-'}</td></tr>`).join('') + `</tbody></table></div>`;
     }
 
     function render() {
       tabsEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === tab));
-      togWrap.hidden = !(tab === 'all' || tab === 'voting');
-      body.innerHTML = { all: renderAll, leagues: renderLeagues, songs: renderSongs, voting: renderVoting, musaic: renderMusaic }[tab]();
-      const t = document.getElementById('ns-all');
-      if (t) t.addEventListener('click', e => { const h = e.target.closest('th.sort'); if (h) { sortKey = h.dataset.s; render(); } });
+      tip.hidden = true;
+      body.innerHTML = { all: renderAll, leagues: renderLeagues, songs: renderSongs, voting: renderVoting, book: renderBook }[tab]();
+      if (tab === 'voting') drawFlow();
+      const t = document.getElementById('ns-all'); if (t) t.addEventListener('click', e => { const h = e.target.closest('th.sort'); if (h) { sortKey = h.dataset.s; render(); } });
+      const w = document.getElementById('ns-who'); if (w) w.addEventListener('change', () => { store.set(VB, w.value); render(); });
     }
     render();
   }
