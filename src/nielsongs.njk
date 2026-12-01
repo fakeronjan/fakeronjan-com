@@ -268,8 +268,8 @@ title: "Nielsongs | FAKE RONJAN!!"
     function votedYears(p, sign) { const ys = []; for (const s of songs()) if (dated(s)) for (const [v, pt] of s.votes) if (v === p && Math.sign(pt) === sign) ys.push(s.yr); return ys; }
     // ---------- taste visuals (precomputed in the statbook's analysis/visuals.py; Music League leagues only)
     const AN = D.analytics || null;
-    const GCOL = { core: '#0a9a9b', rock: '#e08a1e', pop: '#d65496', loner: '#6a4fc4' };
-    const GNAME = [['core', 'The Core'], ['rock', 'Rock Lane'], ['pop', 'Pop and Soundtracks'], ['loner', 'Loners']];
+    const GCOL = { rock: '#e08a1e', pop: '#d65496', new: '#0a9a9b', karl: '#6a4fc4' };
+    const GNAME = AN ? ['rock', 'pop', 'new', 'karl'].map(k => [k, AN.groupNames[k]]) : [];
     let clipN = 0;
     const gkey = () => `<div class="ns-vkey">${GNAME.map(([k, l]) => `<span><span class="ns-vdot" style="background:${GCOL[k]}"></span>${l}</span>`).join('')}</div>`;
     const tx = (x, y, t, a = 'middle', sz = 14, fill = '#1f1a2e') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a}" font-family="Itim, sans-serif" font-size="${sz}" fill="${fill}">${esc(t)}</text>`;
@@ -281,11 +281,18 @@ title: "Nielsongs | FAKE RONJAN!!"
       return `<g><title>${esc(p)}</title>${ring}<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${col}"/><text x="${x.toFixed(1)}" y="${(y + 5.5).toFixed(1)}" text-anchor="middle" font-family="Bungee, sans-serif" font-size="${ini.length > 1 ? 12 : 15}" fill="#fff">${esc(ini)}</text></g>`;
     }
     function tasteMapSvg() {
-      const W = 760, H = 520, m = 70, F = '#d5e9e6', M = '#5d5873';
+      const W = 760, H = 560, m = 80, F = '#d5e9e6', M = '#5d5873';
       const pts = Object.entries(AN.map).map(([p, [a, b]]) => [p, m + a * (W - 2 * m), H - m - b * (H - 2 * m)]);
       const hit = (p, lx, ly) => pts.some(([q, qx, qy]) => q !== p && Math.abs(qx - lx) < 46 && Math.abs(qy - (ly - 5)) < 28);
       let o = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Taste map"><line x1="${m - 30}" y1="${H / 2}" x2="${W - m + 30}" y2="${H / 2}" stroke="${F}" stroke-width="2"/><line x1="${W / 2}" y1="${m - 40}" x2="${W / 2}" y2="${H - m + 30}" stroke="${F}" stroke-width="2"/>` +
-        tx(20, H / 2 - 10, AN.axes[0], 'start', 15, M) + tx(W - 20, H / 2 - 10, AN.axes[1], 'end', 15, M) + tx(W / 2, 24, AN.axes[2], 'middle', 15, M) + tx(W / 2, H - 12, AN.axes[3], 'middle', 15, M);
+        tx(10, H / 2 - 30, AN.axes[0], 'start', 13, M) + tx(W - 10, H / 2 - 10, AN.axes[1], 'end', 13, M) + tx(W / 2, 24, AN.axes[2], 'middle', 15, M) + tx(W / 2, H - 12, AN.axes[3], 'middle', 15, M);
+      // a circle around each group: the groups come from clustering these same two components
+      for (const [g] of GNAME) {
+        const m = pts.filter(([p]) => AN.groups[p] === g); if (!m.length) continue;
+        const cx = m.reduce((t, q) => t + q[1], 0) / m.length, cy = m.reduce((t, q) => t + q[2], 0) / m.length;
+        const r = Math.max(...m.map(([, x, y]) => Math.hypot(x - cx, y - cy))) + 32;
+        o += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${GCOL[g]}" fill-opacity=".08" stroke="${GCOL[g]}" stroke-width="2" stroke-dasharray="6 5"/>`;
+      }
       for (const [p, x, y] of pts) {
         let L = [x, y + 40, 'middle'];
         for (const c of [[x, y + 40, 'middle'], [x, y - 30, 'middle'], [x + 28, y + 5, 'start'], [x - 28, y + 5, 'end']]) { if (!hit(p, c[2] === 'middle' ? c[0] : c[0] + (c[2] === 'start' ? 22 : -22), c[1])) { L = c; break; } }
@@ -370,11 +377,12 @@ title: "Nielsongs | FAKE RONJAN!!"
         const AT = [['decades', 'Decades & Genres'], ['taste', 'Taste'], ['styles', 'Voting Styles'], ['alliances', 'Alliances']];
         if (!AT.some(x => x[0] === anTab)) anTab = 'decades';
         const nav = `<div class="ns-flip ns-sub" id="ns-asub">${AT.map(([k, l]) => `<button type="button" data-s="${k}" aria-pressed="${anTab === k}">${l}</button>`).join('')}</div>`;
+        const pc = AN ? AN.variance.map(v => Math.round(v * 100)) : [0, 0];
         const METHOD = {
-          decades: "Each song's points are the votes it received, before any penalty for skipping a vote. For Points by Decade, each song is compared with the average song in its own round, then those differences are averaged by decade. Songs from the 1950s count with the 1960s, and classical pieces are grouped by when they were written.",
-          taste: "Each player's songs are summed up as a mix of decades and genres. Players with similar mixes sit closer together on the map, and the color groups are players whose mixes are most alike. A typical year is the middle year of a player's songs, or of the songs they voted on. The downvote thumb only appears for players with at least 5 downvotes. Only players with at least 15 songs with a known year are shown.",
-          styles: "For each round a player voted in, this takes the share of their upvote points that went to the one song they gave the most, then averages across rounds. Leagues limited how many points one song could get (3 to 6), which keeps everyone's share well under 100%.",
-          alliances: "For each pair, the points they gave each other are compared with the points everyone else gave the same songs, adjusted for how many points each league handed out. A line is drawn only when the result stayed the same across 400 re-runs, each using a random mix of the rounds. Only players with at least 15 songs are included." };
+          decades: "Points are the votes a song received, before any penalty for skipping a vote. Points by Decade is round-adjusted: each song's points minus the mean of its own round, then averaged by decade, so a high-scoring round doesn't lift its songs. Songs from the 1950s count with the 1960s, and classical pieces are dated by when they were written.",
+          taste: `Each player is a vector of shares: what fraction of their songs come from each decade and each top genre. The map is a principal component analysis (PCA) of those vectors; the first two components explain ${pc[0]}% and ${pc[1]}% of the variance (${pc[0] + pc[1]}% together), so the map shows about half of how players differ. The groups come from average-linkage hierarchical clustering on those same two components, cut at 4 groups, and are circled on the map. On the year chart, typical years are medians: of a player's songs, of the songs they gave points to, and of the songs they downvoted (shown with at least 5 downvotes). Players need at least 15 songs with a known year.`,
+          styles: "For each round a player voted in, this is the share of their upvote points that went to their single highest-scored song (max points ÷ total upvote points), averaged over rounds. Songs given points is the mean number of songs they upvoted per round. Leagues capped points per song at 3 to 6, which keeps every share well below 100%.",
+          alliances: "For each ordered pair, expected points = the voter's average points per song in the rounds they voted × the receiver's average points per song from everyone else ÷ the league-wide average. Affinity is actual ÷ expected, and a pair's line uses the average of both directions. Lines are drawn only when a 90% bootstrap interval (400 resamples of rounds) stays entirely above or below 1. With 83 pairs tested, about 8 would clear that bar by chance; 20 do. Players need at least 15 songs, and a pair needs at least 15 shared song-votes in each direction." };
         const foot = `<div class="ns-foot"><p><b>How this works.</b> ${METHOD[anTab]}</p><p><b>Sources.</b> Votes, songs, and standings come from each league's Music League data export. Release years come from MusicBrainz, Apple's iTunes catalog, Deezer, and Wikipedia, checked against each other. Genres come from Deezer. Player photos come from Slack. Everything on this tab covers the 8 Music League leagues only.</p></div>`;
         return nav + { decades, taste, styles, alliances }[anTab] + foot;
     }
