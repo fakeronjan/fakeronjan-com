@@ -134,8 +134,18 @@ title: "Nielson Traitors | FAKE RONJAN!!"
         --display: 'Grenze Gotisch', Georgia, serif; --body: 'Karla', system-ui, sans-serif;
         color-scheme: dark; color: var(--fg); font: 1rem/1.5 var(--body); position: relative; isolation: isolate; padding: 22px 0 36px;
         display: flex; flex-direction: column; gap: 18px; }
-  .nt::before { content: ''; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); background: var(--bg); }
-  .nt-mast { display: flex; align-items: center; gap: 16px; }
+  /* 1 wallpaper: faint top hats, daggers, keys, and doors (Ronjan 12/1: flair 1-7 all in) */
+  .nt::before { content: ''; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); background-color: var(--bg);
+    /* burgundy motifs over a candlelit room: a warm glow up top, darker toward the edges */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='160' viewBox='0 0 180 160'%3E%3Cg fill='%238a1c30' fill-opacity='.16'%3E%3Cpath d='M18 40h30v4H18zM24 18h18v22H24z'/%3E%3Cpath d='M112 22l4 4-22 22-4-4zM88 46l6 6-3 3-6-6z'/%3E%3Ccircle cx='140' cy='110' r='6'/%3E%3Cpath d='M138 116h4v18h-4zM142 126h6v3h-6zM142 131h4v3h-4z'/%3E%3Cpath d='M40 96h22v38H40z M58 114a1.6 1.6 0 1 0 .1 0z'/%3E%3C/g%3E%3C/svg%3E"),
+      radial-gradient(ellipse 70% 42% at 50% 0%, color-mix(in srgb, #8a1c30 26%, transparent), transparent 75%),
+      radial-gradient(ellipse 60% 50% at 15% 30%, color-mix(in srgb, #700fc1 14%, transparent), transparent 70%),
+      linear-gradient(180deg, #120c1a 0%, #0e0a14 40%, #09060d 100%); }
+  .nt-mast { display: flex; align-items: center; gap: 16px; position: relative; }
+  /* 2 candlelit glow behind the portrait, crimson shadow under the title */
+  .nt-mast::before { content: ''; position: absolute; left: -40px; top: -20px; width: 240px; height: 150px; z-index: -1; pointer-events: none;
+    background: radial-gradient(closest-side, color-mix(in srgb, #9b4dff 34%, transparent), transparent); }
+  .nt-mast h1 { text-shadow: 3px 3px 0 #d42a3c; }
   .nt-mast img { width: 72px; height: 72px; border-radius: 12px; border: 2px solid var(--purple); flex: none; }
   .nt-mast h1 { margin: 0; font: 800 clamp(2rem, 7vw, 3rem)/1 var(--display); color: #fff; text-wrap: balance; }
   .nt > *, .nt-body > * { min-width: 0; max-width: 100%; }
@@ -152,6 +162,26 @@ title: "Nielson Traitors | FAKE RONJAN!!"
   .nt-ev.dead .nt-av { border-color: var(--crimson); }
   .nt-ev.dead.tr .nt-av { border-color: var(--ring); box-shadow: 0 0 0 2px var(--crimson); }
   .nt button:focus-visible, .nt select:focus-visible, .nt a:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  /* 3 ornamental rule with a dagger under the tabs */
+  .nt-rule { display: flex; align-items: center; gap: 10px; margin: -6px 0 -4px; font-size: .95rem; }
+  .nt-rule::before, .nt-rule::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--line), transparent); }
+  /* 4 the leader's top hat; meme badges */
+  .nt-hat, .nt-lore { margin-left: 5px; font-size: .95em; vertical-align: middle; }
+  .nt td:first-child { white-space: nowrap; }
+  .nt-chip { display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); color: var(--fg); font-weight: 600; font-size: .85rem; }
+  .nt-ept { font: 600 1.05rem var(--display); color: var(--mute); }
+  .nt-eplink { color: #ff9aa4; font-weight: 600; text-decoration: none; align-self: flex-start; }
+  .nt-eplink:hover { text-decoration: underline; }
+  /* 5 rubber-stamp verdict on an open game */
+  .nt-gbody { position: relative; }
+  .nt-stamp { align-self: flex-end; margin: -2px 6px -4px 0; transform: rotate(-6deg); font: 800 1.25rem/1 var(--display); letter-spacing: .04em; padding: 3px 10px;
+    border: 2px solid currentColor; border-radius: 4px; color: var(--ring); opacity: .92; pointer-events: none; }
+  .nt-stamp.good { color: #fff; }
+  /* 6 the dead go gray inside the game they died in */
+  .nt-ev.dead .nt-av, .nt-av.gone { filter: grayscale(1) brightness(.85); }
+  /* 7 rows glow on hover, panels get a soft inner light */
+  .nt tbody tr:hover td { background: color-mix(in srgb, var(--purple) 14%, transparent); }
+  .nt-panel, .nt-game { box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 10px 30px -18px #000; }
   .nt-body { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
   .nt-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
   .nt-panel h2 { margin: 0; font: 600 1.55rem/1.1 var(--display); color: #fff; text-wrap: balance; }
@@ -179,10 +209,13 @@ title: "Nielson Traitors | FAKE RONJAN!!"
   .nt-gbody { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
   .nt-cast { display: flex; flex-wrap: wrap; gap: 6px 14px; }
   .nt-cast .nt-who { font-weight: 500; font-size: 0.9rem; }
-  .nt-rounds { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+  .nt-rounds { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 10px; }   /* balanced rows: 5 rounds = 3 + 2 */
+  @media (max-width: 720px) { .nt-rounds { grid-template-columns: minmax(0, 1fr); } }
   .nt-round { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
   .nt-round h4 { margin: 0; font: 600 1.15rem var(--display); color: var(--mute); }
   .nt-ev { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+  .nt-inplay .lbl { font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ring); margin-right: 4px; }
+  .nt-inplay { display: flex; align-items: center; gap: 4px; padding-bottom: 6px; border-bottom: 1px dashed var(--line); font-size: .9rem; }
   .nt-ev small { display: block; color: var(--mute); white-space: normal; }
   .nt-matrix td, .nt-matrix th { padding: 4px 3px; }
   .nt-matrix td.c { font-weight: 700; border-radius: 4px; }
