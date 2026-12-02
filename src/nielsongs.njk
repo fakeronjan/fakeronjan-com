@@ -248,7 +248,7 @@ title: "Nielsongs | FAKE RONJAN!!"
       return `<details><summary><span class="sum-t">Round ${r.n}: ${esc(r.name)}</span><span class="sum-d">${[r.date ? mdy(r.date) : '', r.desc].filter(Boolean).map(esc).join(' · ')}</span></summary><div class="inner">${r.subs.map(s => songHtml(s)).join('')}</div></details>`;
     }
     function standings(l) {
-      if (l.musaic) return `<p class="ns-lead">Played in Slack. Every vote moved a song up or down, and the player who finished closest to zero won. Missed submissions and missed votes cost points.</p><table class="ns-tbl"><thead><tr><th class="c">#</th><th>Player</th><th class="r">Final</th><th class="r hs">Votes</th><th class="r hs">Skips</th></tr></thead><tbody>` +
+      if (l.musaic) return `<p class="ns-lead">Played in Slack. Every vote moved a song up or down, and the player who finished closest to zero won. Skipped submissions and missed votes cost points.</p><table class="ns-tbl"><thead><tr><th class="c">#</th><th>Player</th><th class="r">Final</th><th class="r hs">Votes</th><th class="r hs">Skips</th></tr></thead><tbody>` +
         l.standings.map(([p, t, v, pen], i) => `<tr><td class="c">${medal(i, i + 1)}</td><td>${pl(p)}</td><td class="r">${sgn(t)}</td><td class="r hs">${sgn(v)}</td><td class="r hs">${pen && (pen.submit || pen.vote) ? sgn((pen.submit || 0) + (pen.vote || 0)) : '-'}</td></tr>`).join('') + `</tbody></table>`;
       return `<table class="ns-tbl"><thead><tr><th class="c">#</th><th>Player</th><th class="r">Points</th></tr></thead><tbody>` +
         l.standings.map(([p, v, raw], i) => `<tr><td class="c">${medal(i, i + 1)}</td><td>${pl(p)}</td><td class="r">${v}${raw !== v ? ` <span class="dim">(${raw} before penalties)</span>` : ''}</td></tr>`).join('') + `</tbody></table>`;
