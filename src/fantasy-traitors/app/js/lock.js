@@ -17,7 +17,7 @@
       const show = () => {
         const wrap = document.createElement('div');
         wrap.className = 'ft-lock';
-        wrap.innerHTML = '<form><h1>The Traitors Fantasy League</h1><input type="password" placeholder="Password" autocomplete="current-password" aria-label="Password"><button type="submit">Enter</button><p class="ft-lock-err" hidden>Wrong password</p></form>';
+        wrap.innerHTML = '<form><h1>The Traitors Fantasy League</h1><span class="ft-lock-clue" role="img" aria-label="Password hint">😓</span><input type="password" placeholder="Password" autocomplete="current-password" aria-label="Password"><button type="submit">Enter</button><p class="ft-lock-err" hidden>Wrong password</p></form>';
         document.body.prepend(wrap);
         const f = wrap.querySelector('form'), inp = wrap.querySelector('input'), err = wrap.querySelector('.ft-lock-err');
         inp.focus();

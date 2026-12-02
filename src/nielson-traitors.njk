@@ -126,11 +126,13 @@ title: "The Post-Mortem | FAKE RONJAN!!"
   .pm-gate input { font: inherit; padding: 9px 12px; border: 1px solid var(--muted); border-radius: 8px; background: var(--bg); color: var(--fg); min-width: 0; }
   .pm-gate button { font: inherit; font-weight: 700; padding: 9px 16px; border: 0; border-radius: 8px; background: #a01c28; color: #fff; cursor: pointer; }
   .pm-err { color: #c0392b; margin: 0; }
+  .pm-clue { font-size: 1.5rem; line-height: 1; flex: none; }
 </style>
 
 <div id="pm-locked">
   <h1>The Post-Mortem</h1>
   <form class="pm-gate" id="pm-gate">
+    <span class="pm-clue" role="img" aria-label="Password hint">🔄</span>
     <input type="password" id="pm-pw" placeholder="Password" autocomplete="current-password" aria-label="Password">
     <button type="submit">Enter</button>
   </form>

@@ -783,4 +783,5 @@ table.history-table .row-sub { display: none; }
 .ft-lock h1 { width: 100%; text-align: center; margin: 0 0 8px; font-size: 1.6rem; text-wrap: balance; }
 .ft-lock input { font: inherit; padding: 9px 12px; border-radius: 6px; border: 1px solid currentColor; background: transparent; color: inherit; min-width: 0; }
 .ft-lock button { font: inherit; padding: 9px 16px; border-radius: 6px; border: 0; cursor: pointer; }
+.ft-lock-clue { font-size: 1.5rem; line-height: 1; align-self: center; }
 .ft-lock-err { width: 100%; text-align: center; margin: 4px 0 0; color: #f87171; }
