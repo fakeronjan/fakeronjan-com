@@ -373,6 +373,9 @@ nav a.active { color: var(--accent); font-weight: 700; }
   font-weight: 700;
   color: var(--accent);
 }
+/* every site-map card (homepage and /other) centers its title and description (Ronjan 12/2) */
+.site-map-title { text-align: center; text-wrap: balance; }
+.site-map-desc { text-align: center; text-wrap: balance; }
 .site-map-desc {
   font-size: 0.85rem;
   color: var(--muted);
