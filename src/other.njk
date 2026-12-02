@@ -34,6 +34,7 @@ permalink: /other/
 .site-map.social .site-map-desc .ln { display: block; }
 @media (min-width: 1000px) { .site-map.social .site-map-card { padding-inline: 0.8rem; } }   /* room for the longest line, "Traitors-inspired Slack game" */   /* every description is exactly two lines (Ronjan 12/1) */
 @media (max-width: 639px) { .site-map.social > a, .site-map.social > a[target="_blank"] { grid-column: auto; } }
+.card-clue { position: absolute; top: 0.25rem; left: 0.35rem; font-size: 0.85rem; line-height: 1; }   /* password hint (Ronjan 12/1) */
 .card-lock { position: absolute; top: 0.25rem; right: 0.35rem; font-size: 0.85rem; line-height: 1; }
 .site-map.social .other-art { margin-top: 0.35rem; }
 .sg-art { --sg-field: #d9efdc; --sg-line: #ffffff; --sg-ball: #8a4b22; --sg-night: #1f2a3a; --sg-blade: #c9d3dc; --sg-cass: #ece4fb; --sg-edge: #1f1a2e; --sg-paper: #e3f3f1; }
@@ -101,6 +102,7 @@ permalink: /other/
 
 <div class="site-map social">
   <a class="site-map-card" href="https://nielson.football/index.html" target="_blank" rel="noopener">
+    <span class="card-clue" role="img" aria-label="Password hint">🪳</span>
     <span class="card-lock" role="img" aria-label="Password protected">🔒</span>
     <svg class="other-art" viewBox="0 0 240 96" aria-hidden="true">
       <rect x="0" y="0" width="240" height="80" fill="#00030d"/>
@@ -111,6 +113,7 @@ permalink: /other/
     <span class="site-map-desc"><span class="ln">Official statbook for the</span><span class="ln">Just&nbsp;Stream&nbsp;It fantasy league</span></span>
   </a>
   <a class="site-map-card" href="/nielson-traitors/">
+    <span class="card-clue" role="img" aria-label="Password hint">🔄</span>
     <span class="card-lock" role="img" aria-label="Password protected">🔒</span>
     <svg class="other-art sg-art" viewBox="0 0 240 96" aria-hidden="true">
       <rect x="0" y="0" width="240" height="80" fill="var(--sg-night)"/>
@@ -125,6 +128,7 @@ permalink: /other/
     <span class="site-map-desc"><span class="ln">Official statbook for the</span><span class="ln">Traitors&#8209;inspired Slack game</span></span>
   </a>
   <a class="site-map-card" href="/nielsongs/">
+    <span class="card-clue" role="img" aria-label="Password hint">⬇️</span>
     <span class="card-lock" role="img" aria-label="Password protected">🔒</span>
     <svg class="other-art" viewBox="0 0 240 96" aria-hidden="true">
       <defs><pattern id="ns-paper" width="85" height="70" patternUnits="userSpaceOnUse"><g transform="scale(.5)">
@@ -140,6 +144,7 @@ permalink: /other/
     <span class="site-map-desc"><span class="ln">Official statbook for the</span><span class="ln">Music League in #nielson</span></span>
   </a>
   <a class="site-map-card" href="/fantasy-traitors/">
+    <span class="card-clue" role="img" aria-label="Password hint">😓</span>
     <span class="card-lock" role="img" aria-label="Password protected">🔒</span>
     <svg class="other-art sg-art" viewBox="0 0 240 96" aria-hidden="true">
       <rect x="0" y="0" width="240" height="80" fill="var(--sg-night)"/>
