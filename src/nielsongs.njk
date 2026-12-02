@@ -132,6 +132,20 @@ title: "Nielsongs | FAKE RONJAN!!"
   .ns .ns-pchip { font: 0.95rem var(--t-body); padding: 4px 11px; border: 2px solid var(--edge); background: var(--card); color: var(--ink); text-decoration: none; box-shadow: 2px 2px 0 var(--edge); }
   .ns .ns-pchip:hover { background: var(--teal); color: var(--card); }
   .ns-select { font: 1rem var(--t-body); padding: 6px 10px; border: 2.5px solid var(--edge); background: var(--card); color: var(--ink); }
+  /* Podcast tab: the episode player (thumbnail until played, then the YouTube embed) and the host cards, like the Post-Mortem page */
+  .ns-pod-player { position: relative; aspect-ratio: 16 / 9; background: #000; border: 2.5px solid var(--edge); }
+  .ns-pod-player iframe, .ns-pod-player button { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; background: none; cursor: pointer; }
+  .ns-pod-player img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ns-pod-play { position: absolute; left: 50%; top: 50%; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%; background: var(--teal); box-shadow: 4px 4px 0 var(--edge); }
+  .ns-pod-play::after { content: ""; position: absolute; left: 29px; top: 22px; border-style: solid; border-width: 15px 0 15px 24px; border-color: transparent transparent transparent #fff; }
+  .ns-pod-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; margin-top: 10px; }
+  .ns-pod-title { font: 400 1.15rem var(--t-label); }
+  .ns-pod-hosts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 760px) { .ns-pod-hosts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .ns-pod-host { text-align: center; border: 2px solid var(--edge); background: var(--card); padding: 14px 10px; }
+  .ns-pod-host img { width: min(150px, 80%); aspect-ratio: 1; display: block; margin: 0 auto 10px; }
+  .ns-pod-host .nm { font-weight: 700; text-wrap: balance; }
+  .ns-pod-host .ds { color: var(--mute); font-size: 0.9rem; margin-top: 4px; display: flex; flex-direction: column; }
 </style>
 
 <div class="ns" id="ns">
@@ -204,7 +218,7 @@ title: "Nielsongs | FAKE RONJAN!!"
     const leagues = () => (withM ? [...ML, MU] : ML).slice().sort((a, b) => a.start.localeCompare(b.start));
     const songs = () => leagues().flatMap(l => l.rounds.flatMap(r => r.subs));
 
-    const TABS = [['all', 'All-Time'], ['players', 'Players'], ['leagues', 'Leagues'], ['songs', 'Songs'], ['voting', 'Voting'], ['analytics', 'Analytics']];
+    const TABS = [['all', 'All-Time'], ['players', 'Players'], ['leagues', 'Leagues'], ['songs', 'Songs'], ['voting', 'Voting'], ['analytics', 'Analytics'], ['podcast', '🎧 Podcast']];
     const tabsEl = document.getElementById('ns-tabs'), body = document.getElementById('ns-body'), tog = document.getElementById('ns-tog'), tip = document.getElementById('ns-tip');
     tabsEl.innerHTML = TABS.map(([k, l]) => `<button type="button" data-k="${k}">${l}</button>`).join('');
     tabsEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.k; if (tab === 'players') player = null; go(true); } });
@@ -562,11 +576,28 @@ title: "Nielsongs | FAKE RONJAN!!"
         (favs.length ? `<div class="ns-panel"><h2>Favorite Artists</h2><table class="ns-tbl"><tbody>${favs.map(([a, v]) => `<tr><td class="nm">${esc(a)}</td><td>${v.map(s => esc(s.title)).join(', ')}</td></tr>`).join('')}</tbody></table></div>` : '');
     }
 
+    // ---------- Podcast: episodes come from the encrypted payload (the videos are unlisted); hosts are the show's four characters
+    const HOSTS = [
+      ['b', 'Dame Celestine "The Eleven O\'Clock Number" Beaumont', 'Broadway · Standing Ovations'],
+      ['v', 'DJ Matteo "Sunrise Set" Valencia', 'Ibiza · Waits for the Drop'],
+      ['a', 'Maestro Anjali "The Metronome" Venkataraman', 'Classical · Keeps the Tempo'],
+      ['r', '"Velvet" Vince "The Request Line" Kowalczyk', 'Late-Night Radio · Runs the Countdown'],
+    ];
+    function renderPodcast() {
+      const eps = (D.podcast && D.podcast.episodes) || [], ep = eps[eps.length - 1];
+      const player = ep ? `<div class="ns-panel"><h2>Latest Episode</h2><div class="ns-pod-player" id="ns-pod-player"><button type="button" aria-label="Play ${esc(ep.show)}: ${esc(ep.title)}"><img src="${ep.thumb}" alt=""><span class="ns-pod-play"></span></button></div>` +
+        `<div class="ns-pod-meta"><span class="ns-pod-title">${esc(ep.show)}: ${esc(ep.title)}</span><span class="dim">${ep.date} · ${ep.runtime} · <a href="https://www.youtube.com/watch?v=${ep.youtube}" target="_blank" rel="noopener">Open on YouTube ↗</a></span></div></div>` : '';
+      return player + `<div class="ns-panel"><h2>The Hosts</h2><div class="ns-pod-hosts">` +
+        HOSTS.map(([k, n, d]) => `<div class="ns-pod-host"><img src="/img/nielsongs/host-${k}.png" alt=""><div class="nm">${esc(n)}</div><div class="ds">${d.split(' · ').map(x => `<span>${esc(x)}</span>`).join('')}</div></div>`).join('') + `</div></div>`;
+    }
+
     function render() {
       tabsEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === tab));
-      tog.closest('label').hidden = tab === 'analytics';  // Analytics covers the 8 Music League leagues only
+      tog.closest('label').hidden = tab === 'analytics' || tab === 'podcast';  // Analytics covers the 8 Music League leagues only; the podcast has no toggle
       tip.hidden = true;
-      body.innerHTML = { all: renderAll, players: renderPlayers, leagues: renderLeagues, songs: renderSongs, voting: renderVoting, analytics: renderAnalytics }[tab]();
+      body.innerHTML = { all: renderAll, players: renderPlayers, leagues: renderLeagues, songs: renderSongs, voting: renderVoting, analytics: renderAnalytics, podcast: renderPodcast }[tab]();
+      const pp = document.getElementById('ns-pod-player'), pe = D.podcast && D.podcast.episodes.at(-1);
+      if (pp && pe) pp.querySelector('button').addEventListener('click', () => { pp.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${pe.youtube}?autoplay=1&rel=0" title="${esc(pe.show)}: ${esc(pe.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`; });
       if (tab === 'voting' && voteTab === 'flow') drawFlow();
       const vs = document.getElementById('ns-vsub'); if (vs) vs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { voteTab = b.dataset.s; go(true); } });
       const t = document.getElementById('ns-all'); if (t) t.addEventListener('click', e => { const h = e.target.closest('th.sort'); if (h) { sortKey = h.dataset.s; go(false); } });
