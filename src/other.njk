@@ -32,11 +32,14 @@ permalink: /other/
 .site-map.social > a, .site-map.social > a[target="_blank"] { grid-column: span 3; position: relative; }
 @media (max-width: 999px) { .site-map.social > a, .site-map.social > a[target="_blank"] { grid-column: span 6; } }
 .site-map.social .site-map-desc .ln { display: block; }
-@media (min-width: 1000px) { .site-map.social .site-map-card { padding-inline: 0.8rem; } }   /* room for the longest line, "Traitors-inspired Slack game" */   /* every description is exactly two lines (Ronjan 12/1) */
+@media (min-width: 1000px) { .site-map.social .site-map-card { padding-inline: 0.8rem; --pad: 0.8rem; } }   /* room for the longest line, "Traitors-inspired Slack game" */   /* every description is exactly two lines (Ronjan 12/1) */
 @media (max-width: 639px) { .site-map.social > a, .site-map.social > a[target="_blank"] { grid-column: auto; } }
 .card-clue { position: absolute; top: 0.25rem; left: 0.35rem; font-size: 0.85rem; line-height: 1; }   /* password hint (Ronjan 12/1) */
 .card-lock { position: absolute; top: 0.25rem; right: 0.35rem; font-size: 0.85rem; line-height: 1; }
-.site-map.social .other-art { margin-top: 0.35rem; }
+/* art runs edge to edge across the top of the card; the hint and lock emojis sit on top of it (Ronjan 12/1) */
+.site-map.social .site-map-card { --pad: 1.2rem; padding-top: 0; overflow: hidden; }
+.site-map.social .other-art { width: calc(100% + 2 * var(--pad)); max-width: none; margin: 0 calc(-1 * var(--pad)) 0.3rem; border-radius: 7px 7px 0 0; }
+.card-clue, .card-lock { z-index: 1; top: 0.35rem; padding: 3px 4px; border-radius: 6px; background: rgba(255, 255, 255, 0.88); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); }
 .sg-art { --sg-field: #d9efdc; --sg-line: #ffffff; --sg-ball: #8a4b22; --sg-night: #1f2a3a; --sg-blade: #c9d3dc; --sg-cass: #ece4fb; --sg-edge: #1f1a2e; --sg-paper: #e3f3f1; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .sg-art { --sg-field: #1e3a26; --sg-line: #a7c4ad; --sg-ball: #c07a45; --sg-night: #0f1620; --sg-cass: #3a3150; --sg-edge: #d9d2ee; --sg-paper: #1d2b2a; }
