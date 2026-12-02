@@ -232,7 +232,20 @@ title: "Nielson Traitors | FAKE RONJAN!!"
   .nt-game { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
   .nt-gsum { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 16px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; }
   .nt-gsum h3 { margin: 0; font: 600 1.4rem/1.1 var(--display); color: #fff; }
-  .nt-gsum .faces { display: flex; gap: 4px; margin-left: auto; }
+  /* the outcome strip: 🏆 winners glow (purple = Traitors won, white = Faithful won); survivors who lost are dimmed; the dead are gray with the crimson ring */
+  .nt-fates { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .nt-fgrp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: 100%; min-width: 0; }
+  .nt-flbl { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); margin-right: 3px; white-space: nowrap; }
+  .nt-fgrp.win .nt-flbl { color: #fff; font-size: .8rem; }
+  .nt-fgrp.win { padding: 4px 10px 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--purple) 26%, transparent); border: 1px solid var(--purple); }
+  .nt-fgrp.win.good { background: color-mix(in srgb, #fff 12%, transparent); border-color: #fff; }
+  .nt-f .nt-av { display: block; }
+  .nt-gsum .nt-f.win .nt-av { width: 40px; height: 40px; border-color: var(--ring); box-shadow: 0 0 10px 2px color-mix(in srgb, var(--ring) 70%, transparent); }
+  .nt-gsum .nt-fgrp.good .nt-f.win .nt-av { border-color: #fff; box-shadow: 0 0 10px 2px rgba(255,255,255,.45); }
+  .nt-gsum .nt-f.lost .nt-av { width: 30px; height: 30px; opacity: .55; }
+  .nt-gsum .nt-f.dead .nt-av { width: 28px; height: 28px; filter: grayscale(1) brightness(.8); border-color: var(--crimson); }
+  .nt-gsum .nt-f.dead.tr .nt-av { border-color: var(--ring); box-shadow: 0 0 0 2px var(--crimson); }
+  @media (max-width: 560px) { .nt-gsum .nt-f.win .nt-av { width: 34px; height: 34px; } .nt-gsum .nt-f.dead .nt-av, .nt-gsum .nt-f.lost .nt-av { width: 24px; height: 24px; } .nt-fates { gap: 6px 10px; } }
   .nt-gbody { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
   .nt-cast { display: flex; flex-wrap: wrap; gap: 6px 14px; }
   .nt-cast .nt-who { font-weight: 500; font-size: 0.9rem; }
@@ -265,6 +278,11 @@ title: "Nielson Traitors | FAKE RONJAN!!"
   /* The Post-Mortem tab: the existing episode page, pinned to its dark palette inside the statbook */
   .nt .pm { --pm-accent: #e0606c; --pm-gold: #d6ac54; --pm-panel: #20131a; --pm-line: #3a2530; --pm-ink: #f0e6d6; --pm-mute: #b09ca2; max-width: none; color: var(--fg); }
   .nt .pm h1 { font-size: clamp(2rem, 5vw, 2.6rem); }
+  /* the Post-Mortem's Episodes / Infographics sub-tabs as statbook pills, crimson for the section (Ronjan 12/2) */
+  .nt .pm .sport-tabs { display: flex; gap: 6px; border: 0; padding: 0; }
+  .nt .pm .sport-tab { font: 600 .85rem var(--body); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--mute); margin: 0; }
+  .nt .pm .sport-tab:hover { color: #fff; border-color: var(--crimson); }
+  .nt .pm .sport-tab.active { background: var(--crimson); border-color: var(--crimson); color: #fff; }
   .nt .pm-r4-card[data-p="s"] { --hue: #609cdc; } .nt .pm-r4-card[data-p="d"] { --hue: #34a868; } .nt .pm-r4-card[data-p="t"] { --hue: #ec8030; } .nt .pm-r4-card[data-p="p"] { --hue: #ce4868; }
   /* lock screen in the statbook's look */
   #pm-locked { color-scheme: dark; position: relative; isolation: isolate; padding: 22px 0 60px; color: #f4f1f8; font-family: 'Karla', system-ui, sans-serif; }
