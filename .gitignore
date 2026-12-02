@@ -4,3 +4,6 @@ _site/
 
 # Draft/research material for future posts - not meant to be committed
 content-backlog/
+
+# plaintext bodies of password-locked pages (only src/data/*.enc.json ships; recover with tools/encrypt-page.js --decrypt)
+src/_private/
