@@ -1,16 +1,13 @@
 // Copy audit for locked pages: renders every view (unlocked), collects ALL user-facing text, including hover text
 // (title attributes), alt text, and every visible line, and flags the "no period on a fragment" rule.
 // Usage: node tools/copy-audit.js nielson-traitors <password> [base]
-//   FAIL = a single-sentence string that ends in a period (fragments take no period; a full one-sentence line
-//          should be checked by eye and allowlisted below if it is truly a sentence)
+//   FAIL = any single-sentence string (fragment OR full sentence) that ends in a period; only multi-sentence prose keeps periods
 //   REVIEW = multi-sentence strings: every part must be a full sentence (a subject and a verb), else rewrite
 // Run before every deploy of copy. Exit code 1 on any FAIL.
 const { chromium } = require(process.env.HOME + '/.npm/_npx/e41f203b7505f1fb/node_modules/playwright-core');
 const page = process.argv[2] || 'nielson-traitors', pw = process.argv[3], base = process.argv[4] || 'http://127.0.0.1:8791';
-const ALLOW = [   // reviewed by eye: full sentences (subject + verb), so they keep their period
-  /^A player breaking their own pattern is worth a closer look\.$/, /^At the size of our recent games, the sims put the Faithful close to even\.$/,
-  /^Banishments find more Traitors when people act on their morning facts\.$/, /^Every number here comes from 96,000 simulated games/,
-  /^Losing a Seer hurts less, because next round brings a new one\.$/, /(^|· )Game 12, round 2: Mike voted for Ronjan/, /(^|· )Her own vote was in 3 of her banishments/];
+const ALLOW = [];   // per the rule, a single sentence takes no period either (only multi-sentence prose keeps periods); keep this empty
+  // except for genuine abbreviations
 const VIEWS = { 'nielson-traitors': ['#all', '#voting', '#rules', ...Array.from({ length: 13 }, (_, i) => '#games/' + (i + 1)),
   ...['dana', 'harry', 'karl', 'keerit', 'kris', 'lisa', 'lisette', 'melinda', 'mike', 'pete', 'rebecca', 'ronjan', 'taylor'].map(p => '#players/' + p)] };
 (async () => {

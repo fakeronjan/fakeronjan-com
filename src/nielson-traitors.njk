@@ -169,27 +169,31 @@ title: "Nielson Traitors | FAKE RONJAN!!"
   /* 4 the leader's top hat; meme badges */
   .nt-namecell { display: inline-flex; align-items: center; gap: 5px; }
   .nt a.nt-lore, .nt a.nt-hat { text-decoration: none; }
-  .nt-jsi { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; overflow: hidden; border: 1.5px solid var(--mute); flex: none; }
+  .nt-jsi { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; overflow: hidden; border: 2px solid #f2c94c; flex: none; }   /* gold ring = Just Scream It */
   .nt-jsi img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .nt-prof .nt-deskline { margin-top: 8px; }
   /* the Desk's picks: a host's headshot next to their favorite player in each game */
-  .nt-desk { width: 22px; height: 22px; padding: 0; border: 1.5px solid var(--mute); border-radius: 50%; background: var(--panel-2); cursor: pointer; overflow: hidden; flex: none; }
+  .nt-desk { width: 28px; height: 28px; padding: 0; border: 2px solid var(--crimson); border-radius: 50%; background: var(--panel-2); cursor: pointer; overflow: hidden; flex: none; }
   .nt-desk img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .nt-desk:hover { border-color: #fff; }
   /* Games tab: bigger faces (Ronjan 12/1) */
   .nt-game .nt-av { width: 38px; height: 38px; }
   .nt-gsum .faces .nt-av { width: 34px; height: 34px; }
-  .nt-game .nt-desk { width: 26px; height: 26px; }
+  .nt-game .nt-desk { width: 30px; height: 30px; }   /* crimson ring = The Post-Mortem */
   .nt-inplay .nt-av { width: 32px; height: 32px; }
   @media (max-width: 560px) { .nt-game .nt-av { width: 32px; height: 32px; } .nt-gsum .faces .nt-av { width: 28px; height: 28px; } }
   .nt-deskline { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); font-size: .92rem; }
-  .nt-deskline img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex: none; }
+  .nt-deskline img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; }
+  .nt-picks { display: inline-flex; gap: 4px; align-items: center; }
+  .nt-pick { position: relative; display: inline-flex; }
+  .nt-pick img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 2px solid var(--crimson); }
+  .nt-pick b { position: absolute; right: -5px; bottom: -4px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: var(--crimson); color: #fff; font-size: .62rem; line-height: 15px; text-align: center; }
   .nt-recr { display: block; color: var(--mute); font-size: .76rem; white-space: normal; line-height: 1.2; }
   .nt-lore-line { margin: 4px 0 6px; color: var(--mute); font-size: .92rem; max-width: 60ch; text-wrap: pretty; }
   .nt-prof { align-items: flex-start; } .nt-prof h2 { margin-top: 6px; }
-  .nt-hat, .nt-lore { font-size: .95em; line-height: 1; }
+  .nt-hat, .nt-lore { font-size: 1.3em; line-height: 1; }
   .nt td:first-child { white-space: nowrap; }
-  .nt-chip { display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); color: var(--fg); font-weight: 600; font-size: .85rem; }
+  .nt-chip { font-size: 1rem !important; display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); color: var(--fg); font-weight: 600; font-size: .85rem; }
   .nt-ept { font: 600 1.05rem var(--display); color: var(--mute); }
   .nt-eplink { color: #ff9aa4; font-weight: 600; text-decoration: none; align-self: flex-start; }
   .nt-eplink:hover { text-decoration: underline; }
@@ -215,7 +219,7 @@ title: "Nielson Traitors | FAKE RONJAN!!"
   .nt a.pl { color: inherit; text-decoration: none; }
   .nt a.pl:hover .nm { text-decoration: underline; text-decoration-color: var(--ring); }
   .nt-who { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
-  .nt-av { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 2px solid var(--line); flex: none; background: var(--panel-2); }
+  .nt-av { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid var(--line); flex: none; background: var(--panel-2); }
   .nt-av.tr { border-color: var(--ring); }
   .nt-av.big { width: 72px; height: 72px; border-width: 3px; }
   .nt .dim { color: var(--mute); }
@@ -247,8 +251,14 @@ title: "Nielson Traitors | FAKE RONJAN!!"
   @media (max-width: 720px) { .nt-two { grid-template-columns: minmax(0, 1fr); } .nt .h1 { display: none; } }
   @media (max-width: 900px) { .nt th { white-space: normal; text-wrap: balance; letter-spacing: .04em; } .nt th, .nt td { padding-left: 3px; padding-right: 3px; } }
   @media (max-width: 560px) { .nt .h2 { display: none; } .nt-matrix .nm { display: none; } .nt-matrix .nt-av { width: 20px; height: 20px; border-width: 1px; }
-    .nt-matrix td, .nt-matrix th { padding: 2px 1px; font-size: .82rem; } .nt-gsum .faces { margin-left: 0; } .nt-who { gap: 6px; } }
-  @media (max-width: 400px) { .nt .h3 { display: none; } }
+    .nt .nt-matrix td, .nt .nt-matrix th { padding: 2px 1px; font-size: .82rem; } .nt-gsum .faces { margin-left: 0; } .nt-who { gap: 6px; } }
+  @media (max-width: 440px) { .nt .h3 { display: none; } }
+  @media (max-width: 1100px) { .nt .h0 { display: none; } }
+  .nt-picks { display: flex !important; flex-wrap: wrap; gap: 5px; margin: 4px 0 0 42px; }   /* the Post-Mortem picks: a second line under the name */
+  @media (max-width: 480px) { .nt-picks { margin-left: 0; gap: 3px; } .nt-pick img { width: 20px; height: 20px; border-width: 1.5px; } .nt-pick b { right: -4px; bottom: -3px; min-width: 13px; height: 13px; line-height: 13px; font-size: .56rem; } }
+  @media (max-width: 480px) { .nt .nt-av { width: 30px; height: 30px; } .nt-lore { font-size: 1.1em; } .nt-namecell { gap: 3px; } .nt th, .nt td { padding-left: 2px; padding-right: 2px; } }
+  .nt .nt-matrix .nt-av { width: 26px; height: 26px; }
+  @media (max-width: 560px) { .nt .nt-matrix .nt-av { width: 20px; height: 20px; } }
   @media (max-width: 480px) { .nt td .nt-jsi { display: none; } }
   /* The Post-Mortem tab: the existing episode page, pinned to its dark palette inside the statbook */
   .nt .pm { --pm-accent: #e0606c; --pm-gold: #d6ac54; --pm-panel: #20131a; --pm-line: #3a2530; --pm-ink: #f0e6d6; --pm-mute: #b09ca2; max-width: none; color: var(--fg); }
