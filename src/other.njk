@@ -28,6 +28,17 @@ permalink: /other/
 .site-map > a { grid-column: span 4; }
 @media (max-width: 879px) { .site-map > a { grid-column: span 6; } }
 @media (max-width: 639px) { .site-map > a { grid-column: auto; } }
+/* Social Games (Ronjan 12/1): four cards in a row (2 x 2 at mid widths, stacked on phones); a lock marks password-protected sites */
+.site-map.social > a, .site-map.social > a[target="_blank"] { grid-column: span 3; position: relative; }
+@media (max-width: 879px) { .site-map.social > a, .site-map.social > a[target="_blank"] { grid-column: span 6; } }
+@media (max-width: 639px) { .site-map.social > a, .site-map.social > a[target="_blank"] { grid-column: auto; } }
+.card-lock { position: absolute; top: 0.25rem; right: 0.35rem; font-size: 0.85rem; line-height: 1; }
+.site-map.social .other-art { margin-top: 0.35rem; }
+.sg-art { --sg-field: #d9efdc; --sg-line: #ffffff; --sg-ball: #8a4b22; --sg-night: #1f2a3a; --sg-blade: #c9d3dc; --sg-cass: #ece4fb; --sg-edge: #1f1a2e; --sg-paper: #e3f3f1; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sg-art { --sg-field: #1e3a26; --sg-line: #a7c4ad; --sg-ball: #c07a45; --sg-night: #0f1620; --sg-cass: #3a3150; --sg-edge: #d9d2ee; --sg-paper: #1d2b2a; }
+}
+:root[data-theme="dark"] .sg-art { --sg-field: #1e3a26; --sg-line: #a7c4ad; --sg-ball: #c07a45; --sg-night: #0f1620; --sg-cass: #3a3150; --sg-edge: #d9d2ee; --sg-paper: #1d2b2a; }
 </style>
 
 <h1>Other Stuff</h1>
@@ -79,6 +90,62 @@ permalink: /other/
     </svg>
     <span class="site-map-title">Sun Stats</span>
     <span class="site-map-desc">Stats on sunrise, sunset, and daylight time for any location on earth</span>
+  </a>
+</div>
+
+<h2>Social Games</h2>
+
+<div class="site-map social">
+  <a class="site-map-card" href="https://nielson.football/index.html" target="_blank" rel="noopener">
+    <span class="card-lock" role="img" aria-label="Password protected">🔒</span>
+    <svg class="other-art sg-art" viewBox="0 0 240 96" aria-hidden="true">
+      <rect x="0" y="0" width="240" height="80" fill="var(--sg-field)"/>
+      <g stroke="var(--sg-line)" stroke-width="2"><line x1="40" y1="0" x2="40" y2="80"/><line x1="80" y1="0" x2="80" y2="80"/><line x1="120" y1="0" x2="120" y2="80"/><line x1="160" y1="0" x2="160" y2="80"/><line x1="200" y1="0" x2="200" y2="80"/></g>
+      <ellipse cx="120" cy="40" rx="24" ry="14" fill="var(--sg-ball)" transform="rotate(-20 120 40)"/>
+      <g stroke="#fff" stroke-width="1.6" transform="rotate(-20 120 40)"><line x1="110" y1="40" x2="130" y2="40"/><line x1="114" y1="36" x2="114" y2="44"/><line x1="118" y1="36" x2="118" y2="44"/><line x1="122" y1="36" x2="122" y2="44"/><line x1="126" y1="36" x2="126" y2="44"/></g>
+      <line x1="0" y1="80" x2="240" y2="80" stroke="var(--fg)" stroke-width="2"/>
+    </svg>
+    <span class="site-map-title">nielson.football<span class="nav-arrow">&#8599;</span></span>
+    <span class="site-map-desc">Official statbook for Just&nbsp;Stream&nbsp;It fantasy football league</span>
+  </a>
+  <a class="site-map-card" href="/fantasy-traitors/">
+    <span class="card-lock" role="img" aria-label="Password protected">🔒</span>
+    <svg class="other-art sg-art" viewBox="0 0 240 96" aria-hidden="true">
+      <rect x="0" y="0" width="240" height="80" fill="var(--sg-night)"/>
+      <rect x="40" y="16" width="44" height="10" rx="3" fill="#12a89a"/><rect x="40" y="32" width="44" height="10" rx="3" fill="#12a89a" opacity=".7"/><rect x="40" y="48" width="44" height="10" rx="3" fill="#12a89a" opacity=".45"/>
+      <rect x="98" y="16" width="44" height="10" rx="3" fill="#9450d6"/><rect x="98" y="32" width="44" height="10" rx="3" fill="#9450d6" opacity=".7"/><rect x="98" y="48" width="44" height="10" rx="3" fill="#9450d6" opacity=".45"/>
+      <rect x="156" y="16" width="44" height="10" rx="3" fill="#c94080"/><rect x="156" y="32" width="44" height="10" rx="3" fill="#c94080" opacity=".7"/><rect x="156" y="48" width="44" height="10" rx="3" fill="#c94080" opacity=".45"/>
+      <g transform="translate(206 64) rotate(-35)"><rect x="-3" y="-26" width="6" height="30" rx="2" fill="var(--sg-blade)"/><rect x="-10" y="4" width="20" height="4" rx="2" fill="#e8c15a"/><rect x="-2.5" y="8" width="5" height="10" rx="2" fill="#8a4b22"/></g>
+      <line x1="0" y1="80" x2="240" y2="80" stroke="var(--fg)" stroke-width="2"/>
+    </svg>
+    <span class="site-map-title">Fantasy Traitors</span>
+    <span class="site-map-desc">A family fantasy league where we draft players and score results</span>
+  </a>
+  <a class="site-map-card" href="/nielson-traitors/">
+    <svg class="other-art sg-art" viewBox="0 0 240 96" aria-hidden="true">
+      <rect x="0" y="0" width="240" height="80" fill="var(--sg-night)"/>
+      <g fill="var(--accent)"><rect x="40" y="34" width="6" height="12" rx="3"/><rect x="52" y="26" width="6" height="28" rx="3"/><rect x="64" y="18" width="6" height="44" rx="3"/><rect x="76" y="28" width="6" height="24" rx="3"/>
+      <rect x="158" y="28" width="6" height="24" rx="3"/><rect x="170" y="18" width="6" height="44" rx="3"/><rect x="182" y="26" width="6" height="28" rx="3"/><rect x="194" y="34" width="6" height="12" rx="3"/></g>
+      <rect x="108" y="12" width="24" height="38" rx="12" fill="var(--sg-blade)"/>
+      <path d="M100 40 a20 20 0 0 0 40 0" fill="none" stroke="var(--sg-blade)" stroke-width="3"/>
+      <line x1="120" y1="60" x2="120" y2="72" stroke="var(--sg-blade)" stroke-width="3"/><line x1="108" y1="73" x2="132" y2="73" stroke="var(--sg-blade)" stroke-width="3"/>
+      <line x1="0" y1="80" x2="240" y2="80" stroke="var(--fg)" stroke-width="2"/>
+    </svg>
+    <span class="site-map-title">Nielson Traitors</span>
+    <span class="site-map-desc">Podcast recaps for a #nielson Slack game inspired by The Traitors</span>
+  </a>
+  <a class="site-map-card" href="/nielsongs/">
+    <span class="card-lock" role="img" aria-label="Password protected">🔒</span>
+    <svg class="other-art sg-art" viewBox="0 0 240 96" aria-hidden="true">
+      <rect x="0" y="0" width="240" height="80" fill="var(--sg-paper)"/>
+      <rect x="70" y="10" width="100" height="62" rx="8" fill="var(--sg-cass)" stroke="var(--sg-edge)" stroke-width="3"/>
+      <rect x="84" y="20" width="72" height="24" rx="5" fill="none" stroke="var(--sg-edge)" stroke-width="2.5"/>
+      <circle cx="102" cy="32" r="6" fill="#0a9a9b"/><circle cx="138" cy="32" r="6" fill="#0a9a9b"/>
+      <path d="M92 72 l8 -14 h40 l8 14" fill="none" stroke="var(--sg-edge)" stroke-width="2.5"/>
+      <line x1="0" y1="80" x2="240" y2="80" stroke="var(--fg)" stroke-width="2"/>
+    </svg>
+    <span class="site-map-title">Nielsongs</span>
+    <span class="site-map-desc">Official statbook for Music League results for #nielson</span>
   </a>
 </div>
 
