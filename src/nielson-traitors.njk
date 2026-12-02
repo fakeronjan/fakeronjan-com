@@ -190,6 +190,11 @@ title: "Nielson Traitors | FAKE RONJAN!!"
   .nt-pick { position: relative; display: inline-flex; }
   .nt-pick img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 2px solid var(--crimson); }
   .nt-pick b { position: absolute; right: -5px; bottom: -4px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: var(--crimson); color: #fff; font-size: .62rem; line-height: 15px; text-align: center; }
+  .nt .nt-rules th { white-space: normal; text-wrap: balance; vertical-align: bottom; }
+  .nt .nt-rules th:not(:first-child) { width: 11%; }
+  @media (max-width: 440px) { .nt .nt-rules th { font-size: .6rem; letter-spacing: .03em; } .nt .nt-rules td { font-size: .85rem; } .nt-rules .nt-rssum { max-width: 14ch; } }
+  .nt tfoot td { border-top: 2px solid var(--line); border-bottom: 0; font-weight: 700; }
+  .nt-rssum { display: block; color: var(--mute); font-size: .8rem; white-space: normal; max-width: 22ch; }
   .nt-recr { display: block; color: var(--mute); font-size: .76rem; white-space: normal; line-height: 1.2; }
   .nt-lore-line { margin: 4px 0 6px; color: var(--mute); font-size: .92rem; max-width: 60ch; text-wrap: pretty; }
   .nt-prof { align-items: flex-start; } .nt-prof h2 { margin-top: 6px; }
@@ -268,6 +273,7 @@ title: "Nielson Traitors | FAKE RONJAN!!"
   @media (max-width: 560px) { .nt .h2 { display: none; } .nt-matrix .nm { display: none; } .nt-matrix .nt-av { width: 20px; height: 20px; border-width: 1px; }
     .nt .nt-matrix td, .nt .nt-matrix th { padding: 2px 1px; font-size: .82rem; } .nt-gsum .faces { margin-left: 0; } .nt-who { gap: 6px; } }
   @media (max-width: 440px) { .nt .h3 { display: none; } }
+  @media (max-width: 380px) { .nt .h4 { display: none; } }
   @media (max-width: 1100px) { .nt .h0 { display: none; } }
   .nt-picks { display: flex !important; flex-wrap: wrap; gap: 5px; margin: 4px 0 0 42px; }   /* the Post-Mortem picks: a second line under the name */
   @media (max-width: 480px) { .nt-picks { margin-left: 0; gap: 3px; } .nt-pick img { width: 20px; height: 20px; border-width: 1.5px; } .nt-pick b { right: -4px; bottom: -3px; min-width: 13px; height: 13px; line-height: 13px; font-size: .56rem; } }
