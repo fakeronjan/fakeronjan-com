@@ -34,14 +34,13 @@ title: "Nielsongs | FAKE RONJAN!!"
   .ns-btn { font: 400 0.82rem var(--t-label); padding: 9px 14px; border: 2px solid var(--edge); background: var(--teal); color: var(--card); box-shadow: 3px 3px 0 var(--edge); cursor: pointer; }
   .ns-err { color: var(--down); min-height: 1.4em; margin: 8px 0 0; }
 
-  .ns-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 0 12px; background: var(--paper); box-shadow: 0 0 0 100vmax var(--paper); clip-path: inset(0 -100vmax); }
+  .ns-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 0 12px; background: var(--paper); box-shadow: 0 0 0 100vmax var(--paper); clip-path: inset(0 -100vmax); }
   .ns-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; padding: 2px 6px 6px 2px; min-width: 0; max-width: 100%; }
   .ns-tabs::-webkit-scrollbar { display: none; }
   .ns-tabs button { flex: none; white-space: nowrap; font: 400 0.78rem var(--t-label); padding: 7px 12px; border: 2px solid var(--edge); background: var(--card); color: var(--ink); box-shadow: 3px 3px 0 var(--edge); cursor: pointer; }
   .ns-tabs button.on { background: var(--teal); color: var(--card); }
-  .ns-tog { display: inline-flex; align-items: center; gap: 7px; font-size: 0.95rem; cursor: pointer; margin-left: auto; }
+  .ns-tog { display: inline-flex; align-items: center; gap: 7px; font-size: 0.95rem; font-style: italic; cursor: pointer; margin-left: 2px; }
   .ns-tog input { width: 17px; height: 17px; accent-color: var(--teal); }
-  @media (max-width: 760px) { .ns-tog { margin-left: 2px; } }
 
   .ns-panel { background: var(--card); border: 2.5px solid var(--edge); box-shadow: 6px 6px 0 var(--lav); padding: 14px 16px; margin: 0 6px 22px 0; min-width: 0; }
   .ns-panel > h2 { font: 400 1rem var(--t-label); color: var(--teal); margin: 0 0 8px; text-wrap: balance; }
