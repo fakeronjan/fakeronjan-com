@@ -127,7 +127,9 @@ title: "Nielsongs | FAKE RONJAN!!"
   .ns-flip button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
   .ns-sl { display: flex; justify-content: space-between; gap: 8px; font-size: 0.95rem; margin-top: 12px; }
   .ns-side input[type=range] { width: 100%; accent-color: var(--teal); }
-  .ns-sub { margin: 0 0 16px; }
+  .ns-sub { margin: 0 0 16px; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 4px; }   /* sub-tab rows stay one line and scroll (navbar rule) */
+  .ns-sub::-webkit-scrollbar { display: none; }
+  .ns-sub > button { flex: 0 0 auto; white-space: nowrap; }
   .ns-tip { position: fixed; z-index: 20; pointer-events: none; background: var(--card); color: var(--ink); border: 2px solid var(--edge); box-shadow: 3px 3px 0 var(--lav); padding: 6px 10px; font: 0.92rem var(--t-body); max-width: 240px; }
   .ns .ns-pchip { font: 0.95rem var(--t-body); padding: 4px 11px; border: 2px solid var(--edge); background: var(--card); color: var(--ink); text-decoration: none; box-shadow: 2px 2px 0 var(--edge); }
   .ns .ns-pchip:hover { background: var(--teal); color: var(--card); }
@@ -300,12 +302,12 @@ title: "Nielsongs | FAKE RONJAN!!"
     let clipN = 0;
     const gkey = () => `<div class="ns-vkey">${GNAME.map(([k, l]) => `<span><span class="ns-vdot" style="background:${GCOL[k]}"></span>${l}</span>`).join('')}</div>`;
     const tx = (x, y, t, a = 'middle', sz = 14, fill = '#1f1a2e') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a}" font-family="Itim, sans-serif" font-size="${sz}" fill="${fill}">${esc(t)}</text>`;
-    function vhead(x, y, p, r = 19) {
+    function vhead(x, y, p, r = 19, t = p) {
       const col = GCOL[AN.groups[p]] || '#5d5873', ring = `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r + 3}" fill="#fff" stroke="${col}" stroke-width="3"/>`;
       if (AN.heads[p]) { const id = 'nsh' + (++clipN);
-        return `<g><title>${esc(p)}</title>${ring}<clipPath id="${id}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}"/></clipPath><image href="data:image/jpeg;base64,${AN.heads[p]}" x="${(x - r).toFixed(1)}" y="${(y - r).toFixed(1)}" width="${2 * r}" height="${2 * r}" clip-path="url(#${id})"/></g>`; }
+        return `<g><title>${esc(t)}</title>${ring}<clipPath id="${id}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}"/></clipPath><image href="data:image/jpeg;base64,${AN.heads[p]}" x="${(x - r).toFixed(1)}" y="${(y - r).toFixed(1)}" width="${2 * r}" height="${2 * r}" clip-path="url(#${id})"/></g>`; }
       const ini = AN.ini[p] || p[0];
-      return `<g><title>${esc(p)}</title>${ring}<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${col}"/><text x="${x.toFixed(1)}" y="${(y + 5.5).toFixed(1)}" text-anchor="middle" font-family="Bungee, sans-serif" font-size="${ini.length > 1 ? 12 : 15}" fill="#fff">${esc(ini)}</text></g>`;
+      return `<g><title>${esc(t)}</title>${ring}<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${col}"/><text x="${x.toFixed(1)}" y="${(y + 5.5).toFixed(1)}" text-anchor="middle" font-family="Bungee, sans-serif" font-size="${ini.length > 1 ? 12 : 15}" fill="#fff">${esc(ini)}</text></g>`;
     }
     function tasteMapSvg() {
       const W = 760, H = 560, m = 80, F = '#d5e9e6', M = '#5d5873';
@@ -361,6 +363,67 @@ title: "Nielsongs | FAKE RONJAN!!"
           tx(x + w / 2, v > 0 ? Z(v) - 10 : Z(v) + 22, (v > 0 ? '+' : '') + v.toFixed(1), 'middle', 16) + tx(x + w / 2, H - 40, e.replace(' and earlier', ''), 'middle', 15) + (e.includes('earlier') ? tx(x + w / 2, H - 20, 'and earlier', 'middle', 13, '#5d5873') : ''); });
       return o + '</svg>';
     }
+    // ---------- major vs minor (12/2; keys/ in the statbook's working folder: audio key detection on every Music League song)
+    const KY = AN && AN.keys;
+    const kTip = q => `${q.name}\n${Math.round(q.sub * q.subs / 100)} of ${q.subs} songs submitted in a major key\n${Math.round(q.up)}% of upvotes to major-key songs\nTheir rounds: ${Math.round(q.offered)}% major-key songs\n${q.dn_minor} of ${q.dn} downvotes to minor-key songs`;
+    function relax(pts, minD) { for (let k = 0; k < 300; k++) for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+      const a = pts[i], b = pts[j]; let dx = b.x - a.x, dy = b.y - a.y; const d = Math.hypot(dx, dy) || .01;
+      if (d < minD) { const m = (minD - d) / 2; dx /= d; dy /= d; a.x -= dx * m; a.y -= dy * m; b.x += dx * m; b.y += dy * m; } } }
+    function keysScatterSvg() {
+      const W = 760, H = 520, ml = 70, mr = 24, mt = 20, mb = 62, X0 = 40, X1 = 95, Y0 = 52, Y1 = 72, M = '#5d5873';
+      const X = v => ml + (v - X0) / (X1 - X0) * (W - ml - mr), Y = v => H - mb - (v - Y0) / (Y1 - Y0) * (H - mt - mb);
+      let o = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Each player's major-key share in the songs they submit and in the songs they upvote">`;
+      for (let v = 40; v <= 95; v += 10) o += `<line x1="${X(v)}" y1="${mt}" x2="${X(v)}" y2="${H - mb}" stroke="#d5e9e6" stroke-width="1.5"/>` + tx(X(v), H - mb + 22, v + '%', 'middle', 14, M);
+      for (let v = 52; v <= 72; v += 4) o += `<line x1="${ml}" y1="${Y(v)}" x2="${W - mr}" y2="${Y(v)}" stroke="#d5e9e6" stroke-width="1.5"/>` + tx(ml - 10, Y(v) + 5, v + '%', 'end', 14, M);
+      o += tx((ml + W - mr) / 2, H - 10, 'Songs they submit in a major key', 'middle', 15, M) + `<text x="16" y="${(mt + H - mb) / 2}" text-anchor="middle" font-family="Itim, sans-serif" font-size="15" fill="${M}" transform="rotate(-90 16 ${(mt + H - mb) / 2})">Upvotes they give to major-key songs</text>`;
+      o += `<line x1="${X(KY.league_sub)}" y1="${mt}" x2="${X(KY.league_sub)}" y2="${H - mb}" stroke="#a58bea" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+      o += `<line x1="${ml}" y1="${Y(KY.offered_avg)}" x2="${W - mr}" y2="${Y(KY.offered_avg)}" stroke="#a58bea" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+      const pts = KY.players.map(q => ({ q, x0: X(q.sub), y0: Y(q.up), x: X(q.sub), y: Y(q.up) })); relax(pts, 46);
+      for (const p of pts) { if (Math.hypot(p.x - p.x0, p.y - p.y0) > 3) o += `<line x1="${p.x0.toFixed(1)}" y1="${p.y0.toFixed(1)}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="${M}" stroke-width="1.2"/>`;
+        o += `<circle cx="${p.x0.toFixed(1)}" cy="${p.y0.toFixed(1)}" r="3" fill="#1f1a2e"/>`; }
+      const taken = []; let labels = '';
+      for (const p of pts) { const w = p.q.name.length * 7.5;
+        let L = null; for (const [lx, ly, an] of [[p.x, p.y + 36, 'middle'], [p.x, p.y - 27, 'middle'], [p.x + 25, p.y + 5, 'start'], [p.x - 25, p.y + 5, 'end']]) {
+          const cx = lx + (an === 'start' ? w / 2 : an === 'end' ? -w / 2 : 0);
+          if (pts.every(r => Math.abs(r.x - cx) > w / 2 + 19 || Math.abs(r.y - (ly - 5)) > 26) && taken.every(([tx_, ty, tw]) => Math.abs(tx_ - cx) > (w + tw) / 2 + 2 || Math.abs(ty - ly) > 16)) { L = [lx, ly, an, cx]; break; } }
+        if (!L) L = [p.x, p.y + 36, 'middle', p.x]; taken.push([L[3], L[1], w]);
+        o += vhead(p.x, p.y, p.q.name, 17, kTip(p.q)); labels += tx(L[0], L[1], p.q.name, L[2], 13); }
+      return o + labels + '</svg>';
+    }
+    function keysLineSvg() {
+      const W = 760, H = 440, ml = 66, mr = 66, X0 = 40, X1 = 95, X = v => ml + (v - X0) / (X1 - X0) * (W - ml - mr);
+      let o = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Each player on a minor-to-major line, once for songs submitted and once for upvotes">`;
+      for (const [lab, key, cy] of [['Songs they submit', 'sub', 104], ['Upvotes they give', 'up', 312]]) {
+        o += `<line x1="${ml}" y1="${cy}" x2="${W - mr}" y2="${cy}" stroke="#1f1a2e" stroke-width="2"/>` + tx(ml, cy - 88, lab, 'start', 15) + tx(ml - 10, cy + 5, 'minor', 'end', 14, '#5d5873') + tx(W - mr + 10, cy + 5, 'major', 'start', 14, '#5d5873');
+        const pts = KY.players.map(q => ({ q, x: X(q[key]), y: cy })).sort((a, b) => a.x - b.x), placed = [];
+        for (const p of pts) { for (const off of [0, -28, 28, -56, 56, -84, 84]) if (placed.every(r => Math.hypot(r.x - p.x, r.y - (cy + off)) >= 27)) { p.y = cy + off; break; } placed.push(p); }
+        for (const p of pts) { if (p.y !== cy) o += `<line x1="${p.x.toFixed(1)}" y1="${cy}" x2="${p.x.toFixed(1)}" y2="${p.y}" stroke="#5d5873" stroke-width="1.2"/>`; o += vhead(p.x, p.y, p.q.name, 11, kTip(p.q)); }
+      }
+      for (let v = 40; v <= 95; v += 10) o += tx(X(v), H - 8, v + '%', 'middle', 14, '#5d5873');
+      return o + '</svg>';
+    }
+    function keysDownSvg() {
+      const P = KY.players.filter(q => q.dn >= 20).map(q => ({ ...q, obs: 100 * q.dn_minor / q.dn, exp: 100 * q.dn_minor_exp / q.dn })).sort((a, b) => (b.obs - b.exp) - (a.obs - a.exp));
+      const W = 760, ml = 96, mr = 24, mt = 42, rh = 30, H = mt + P.length * rh + 40, X = v => ml + (v - 10) / 60 * (W - ml - mr);
+      let o = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Each player's share of downvotes to minor-key songs, compared with the minor-key share of their rounds">`;
+      for (let v = 10; v <= 70; v += 10) o += `<line x1="${X(v)}" y1="${mt - 8}" x2="${X(v)}" y2="${H - 34}" stroke="#d5e9e6" stroke-width="1.5"/>` + tx(X(v), H - 12, v + '%', 'middle', 14, '#5d5873');
+      o += `<line x1="${ml}" y1="8" x2="${ml}" y2="24" stroke="#1f1a2e" stroke-width="2.5"/>` + tx(ml + 9, 21, 'Minor-key songs in their rounds', 'start', 14, '#5d5873') +
+        `<circle cx="${ml + 262}" cy="16" r="6.5" fill="#c0396b"/>` + tx(ml + 274, 21, 'Minor-key songs they downvoted', 'start', 14, '#5d5873');
+      P.forEach((q, i) => { const cy = mt + rh * (i + .5), col = q.obs > q.exp ? '#c0396b' : '#5d5873';
+        o += `<g><title>${esc(`${q.name}\n${q.dn_minor} of ${q.dn} downvotes went to minor-key songs\nAbout ${Math.round(q.dn_minor_exp)} would be typical for their rounds`)}</title>` +
+          tx(ml - 12, cy + 5, q.name, 'end', 14) + `<line x1="${X(q.exp).toFixed(1)}" y1="${cy}" x2="${X(q.obs).toFixed(1)}" y2="${cy}" stroke="${col}" stroke-width="2.5"/>` +
+          `<line x1="${X(q.exp).toFixed(1)}" y1="${cy - 8}" x2="${X(q.exp).toFixed(1)}" y2="${cy + 8}" stroke="#1f1a2e" stroke-width="2.5"/>` +
+          `<circle cx="${X(q.obs).toFixed(1)}" cy="${cy}" r="6.5" fill="${col}" stroke="#fff" stroke-width="2"/><rect x="0" y="${cy - rh / 2}" width="${W}" height="${rh}" fill="transparent"/></g>`; });
+      return o + '</svg>';
+    }
+    function keysBeatSvg() {
+      const W = 760, ml = 96, X = v => ml + v / 60 * (W - ml - 200);
+      let o = `<svg viewBox="0 0 ${W} 130" role="img" aria-label="How often major-key and minor-key songs beat the other songs in their round">`;
+      [['Major key', KY.beat.major, KY.beat.n_major, '#0a9a9b', 28], ['Minor key', KY.beat.minor, KY.beat.n_minor, '#a58bea', 74]].forEach(([l, v, n, c, cy]) => {
+        o += tx(ml - 12, cy + 5, l, 'end', 15) + `<rect x="${ml}" y="${cy - 13}" width="${(X(v) - ml).toFixed(1)}" height="26" rx="4" fill="${c}"><title>${l}: ${n} songs</title></rect>` + tx(X(v) + 8, cy + 5, `${Math.round(v)}% of the time (${n} songs)`, 'start', 15); });
+      for (let v = 0; v <= 60; v += 20) o += tx(X(v), 122, v + '%', 'middle', 13, '#5d5873');
+      return o + '</svg>';
+    }
     function renderSongs() {
       const all = songs();
       const vt = x => x.raw ?? x.pts;  // halls rank by the votes a song got, ignoring the no-vote penalty (Ronjan, 12/1)
@@ -401,17 +464,24 @@ title: "Nielsongs | FAKE RONJAN!!"
           AN.styles.slice().sort((a, b) => b[1] - a[1]).map(([p, top, n]) => `<tr><td class="nm">${pl(p)}</td><td class="c">${Math.round(top * 100)}%</td><td class="hs"><div class="ns-ebar" style="width:${Math.round(100 * top / mx)}%"></div></td><td class="c">${n.toFixed(1)}</td></tr>`).join('') + `</tbody></table></div>` : '';
         const alliances = AN ? `<div class="ns-panel ns-vis"><h2>Who Votes for Whom</h2><p>A teal line means two players give each other more points than their songs usually get from everyone else. A red dashed line means fewer. Only pairs that show up again and again are drawn. Players with similar taste sit together around the circle.</p>` +
           `${gkey()}<div class="ns-vkey"><span><span class="ns-vline"></span>Vote for each other more</span><span><span class="ns-vline d"></span>Vote for each other less</span></div><div style="max-width:640px;margin:0 auto">${webSvg()}</div></div>` : '';
-        const AT = [['decades', 'Decades & Genres'], ['taste', 'Taste'], ['styles', 'Voting Styles'], ['alliances', 'Alliances']];
+        const keys = KY ? `<div class="ns-panel ns-vis"><h2>What They Submit vs. What They Upvote</h2><p>Further right means more of their songs are in a major key. Higher up means more of their upvotes go to major-key songs.</p>${gkey()}<div class="ns-vkey"><span><span class="ns-vline" style="border-top:2px dashed #a58bea"></span>League average (${Math.round(KY.league_sub)}% of songs in a major key) and a typical round (${Math.round(KY.offered_avg)}%)</span></div>${keysScatterSvg()}</div>` +
+          `<div class="ns-panel ns-vis"><h2>Minor to Major</h2><p>The same two numbers, each on its own line</p>${keysLineSvg()}</div>` +
+          `<div class="ns-panel ns-vis"><h2>Downvotes to Minor-Key Songs</h2><p>How many of each player's downvotes went to minor-key songs, compared with how many minor-key songs were in their rounds</p>${keysDownSvg()}</div>` +
+          `<div class="ns-panel ns-vis"><h2>Do Minor-Key Songs Score Better?</h2><p>How often a song beat the other songs in its round</p>${keysBeatSvg()}</div>` +
+          `<div class="ns-panel"><h2>By Player</h2><table class="ns-tbl"><thead><tr><th>Player</th><th class="c" style="white-space:normal">Major-key songs submitted</th><th class="c" style="white-space:normal">Upvotes to major-key songs</th><th class="c hs" style="white-space:normal">Major-key songs in their rounds</th><th class="c" style="white-space:normal">Downvotes to minor-key songs</th><th class="c hs" style="white-space:normal">Typical for their rounds</th></tr></thead><tbody>` +
+          KY.players.slice().sort((a, b) => b.sub - a.sub).map(q => `<tr><td class="nm">${plA(q.name)}</td><td class="c">${Math.round(q.sub * q.subs / 100)} <span class="dim">of ${q.subs}</span></td><td class="c">${Math.round(q.up)}%</td><td class="c hs">${Math.round(q.offered)}%</td><td class="c">${q.dn_minor} <span class="dim">of ${q.dn}</span></td><td class="c hs">${Math.round(q.dn_minor_exp)}</td></tr>`).join('') + `</tbody></table></div>` : '';
+        const AT = [['decades', 'Decades & Genres'], ['taste', 'Taste'], ['keys', 'Major & Minor'], ['styles', 'Voting Styles'], ['alliances', 'Alliances']];
         if (!AT.some(x => x[0] === anTab)) anTab = 'decades';
         const nav = `<div class="ns-flip ns-sub" id="ns-asub">${AT.map(([k, l]) => `<button type="button" data-s="${k}" aria-pressed="${anTab === k}">${l}</button>`).join('')}</div>`;
         const pc = AN ? AN.variance.map(v => Math.round(v * 100)) : [0, 0];
         const METHOD = {
           decades: "Points are the votes a song received, before any penalty for missing a vote. Points by Decade is round-adjusted: each song's points minus the mean of its own round, then averaged by decade, so a high-scoring round doesn't lift its songs. Songs from the 1950s count with the 1960s, and classical pieces are dated by when they were written.",
           taste: `Each player is a vector of shares: what fraction of their songs come from each decade and each top genre. The map is a principal component analysis (PCA) of those vectors; the first two components explain ${pc[0]}% and ${pc[1]}% of the variance (${pc[0] + pc[1]}% together), so the map shows about half of how players differ. The groups come from average-linkage hierarchical clustering on those same two components, cut at 4 groups, and are circled on the map. On the year chart, typical years are medians: of a player's songs, of the songs they gave points to, and of the songs they downvoted (shown with at least 5 downvotes). Players need at least 15 songs with a known year.`,
+          keys: `Songs: every Music League song with a 30-second preview on Deezer or Apple Music (${KY ? KY.coverage.with_audio : ''} of ${KY ? KY.coverage.songs : ''}). Only players with 20 or more songs are shown. Finding the key: two different audio programs listen to each preview and guess its key, and a song counts as major when the two lean major on average. Accuracy: on ${KY ? KY.hand[1] : ''} songs with well-known keys, ${KY ? KY.hand[0] : ''} came out right. Nearly every miss was a minor-key song heard as major, like Enter Sandman and Iron Man, so everyone shows up a little more major than they really are. Votes: upvotes count by points, and downvotes count by song, since some leagues allowed bigger downvotes. Random downvotes in the same rounds land on as many minor-key songs as Harry's less than 1% of the time.`,
           styles: "For each round a player voted in, this is the share of their upvote points that went to their single highest-scored song (max points ÷ total upvote points), averaged over rounds. Songs given points is the mean number of songs they upvoted per round. Leagues capped points per song at 3 to 6, which keeps every share well below 100%.",
           alliances: "For each ordered pair, expected points = the voter's average points per song in the rounds they voted × the receiver's average points per song from everyone else ÷ the league-wide average. Affinity is actual ÷ expected, and a pair's line uses the average of both directions. Lines are drawn only when a 90% bootstrap interval (400 resamples of rounds) stays entirely above or below 1. With 83 pairs tested, about 8 would clear that bar by chance; 20 do. Players need at least 15 songs, and a pair needs at least 15 shared song-votes in each direction." };
         const foot = `<div class="ns-foot"><p><b>How this works.</b> ${METHOD[anTab]}</p><p><b>Sources.</b> Votes, songs, and standings come from each league's Music League data export. Release years come from MusicBrainz, Apple's iTunes catalog, Deezer, and Wikipedia, checked against each other. Genres come from Deezer. Player photos come from Slack. Everything on this tab covers the 8 Music League leagues only.</p></div>`;
-        return nav + { decades, taste, styles, alliances }[anTab] + foot;
+        return nav + { decades, taste, keys, styles, alliances }[anTab] + foot;
     }
 
     // ---------- voting math (shared by Voting and Vote Book)
