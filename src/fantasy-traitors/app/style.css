@@ -1,0 +1,786 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:wght@400;600;700&display=swap');
+
+:root {
+  --bg: #102220;
+  --bg-raised: #163330;
+  --bg-card: #1c3d39;
+  --border: #2a4442;
+  --gold: #c9a24b;
+  --gold-bright: #e6c67a;
+  --red: #a6293a;
+  --green: #4f8f6b;
+  --text: #ece6d8;
+  --text-dim: #8faaa8;
+  --bg-out: #2a2e2d;
+  --font-display: 'Cinzel', Georgia, serif;
+  --font-body: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  --bg-pattern: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0ODAiIGhlaWdodD0iNDgwIj4KICA8ZyBmb250LWZhbWlseT0iQXBwbGUgQ29sb3IgRW1vamksIFNlZ29lIFVJIEVtb2ppLCBOb3RvIENvbG9yIEVtb2ppLCBzYW5zLXNlcmlmIiBvcGFjaXR5PSIwLjEzIj4KICAgIDx0ZXh0IHg9IjYwIiB5PSI4MCIgZm9udC1zaXplPSI0NCIgdHJhbnNmb3JtPSJyb3RhdGUoLTE1IDYwIDgwKSI+JiN4MUY1RTE7JiN4RkUwRjs8L3RleHQ+CiAgICA8dGV4dCB4PSIyMzUiIHk9IjU1IiBmb250LXNpemU9IjQ2IiB0cmFuc2Zvcm09InJvdGF0ZSgxMCAyMzUgNTUpIj4mI3gxRjNGMDs8L3RleHQ+CiAgICA8dGV4dCB4PSI0MDUiIHk9Ijk1IiBmb250LXNpemU9IjQyIiB0cmFuc2Zvcm09InJvdGF0ZSgtOCA0MDUgOTUpIj4mI3gxRjNBRDs8L3RleHQ+CiAgICA8dGV4dCB4PSI4NSIgeT0iMjI1IiBmb250LXNpemU9IjQwIiB0cmFuc2Zvcm09InJvdGF0ZSgxMiA4NSAyMjUpIj4mI3gxRjQ0MTsmI3hGRTBGOzwvdGV4dD4KICAgIDx0ZXh0IHg9IjI1NSIgeT0iMjE1IiBmb250LXNpemU9IjQ0IiB0cmFuc2Zvcm09InJvdGF0ZSgtMTIgMjU1IDIxNSkiPiYjeDFGNDUxOzwvdGV4dD4KICAgIDx0ZXh0IHg9IjQxNSIgeT0iMjUwIiBmb250LXNpemU9IjQwIiB0cmFuc2Zvcm09InJvdGF0ZSg4IDQxNSAyNTApIj4mI3gxRjU2RjsmI3hGRTBGOzwvdGV4dD4KICAgIDx0ZXh0IHg9IjE0NSIgeT0iMzY1IiBmb250LXNpemU9IjQ2IiB0cmFuc2Zvcm09InJvdGF0ZSgtMTggMTQ1IDM2NSkiPiYjeDFGMzE5OzwvdGV4dD4KICAgIDx0ZXh0IHg9IjMyNSIgeT0iMzg1IiBmb250LXNpemU9IjQyIiB0cmFuc2Zvcm09InJvdGF0ZSgxNSAzMjUgMzg1KSI+JiN4MUY1RTE7JiN4RkUwRjs8L3RleHQ+CiAgICA8dGV4dCB4PSI0MzUiIHk9IjQzMCIgZm9udC1zaXplPSI0MCIgdHJhbnNmb3JtPSJyb3RhdGUoLTEwIDQzNSA0MzApIj4mI3gxRjNBRDs8L3RleHQ+CiAgPC9nPgo8L3N2Zz4K");
+}
+
+/* Season 5 (celebrity season, internal id 6): moonlit steel blue, matched to Peacock's cast-photo
+   backdrops. New Blood (id 5) keeps the green above. js/theme-boot.js sets
+   data-season before first paint so neither season flashes the other's colors. */
+:root[data-season="6"] {
+  --bg: #0f1b2b;
+  --bg-raised: #15253a;
+  --bg-card: #1b2f47;
+  --border: #2b4058;
+  --text-dim: #8fa8c4;
+  --bg-out: #252c37;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image:
+    var(--bg-pattern),
+    radial-gradient(circle at 15% 0%, rgba(201, 162, 75, 0.08), transparent 40%),
+    radial-gradient(circle at 85% 20%, rgba(166, 41, 58, 0.08), transparent 45%);
+  background-repeat: repeat, no-repeat, no-repeat;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 1.2rem;
+  line-height: 1.6;
+}
+
+a { color: var(--gold-bright); }
+
+.wrap {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 20px 64px;
+}
+
+header.site-header {
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(201,162,75,0.08), transparent);
+  margin-bottom: 32px;
+}
+
+header.site-header .wrap {
+  padding-top: 28px;
+  padding-bottom: 0;
+}
+
+h1.site-title {
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  letter-spacing: 0.03em;
+  color: var(--gold-bright);
+  margin: 0 0 4px;
+}
+
+.site-subtitle {
+  color: var(--text-dim);
+  margin: 0 0 20px;
+  font-size: 1.1rem;
+}
+
+nav.main-nav {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  overflow-x: auto;
+  border-top: 1px solid var(--border);
+}
+
+nav.main-nav a {
+  flex: 0 0 auto;
+  padding: 12px 18px;
+  color: var(--text-dim);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+
+nav.main-nav a:hover { color: var(--gold-bright); }
+
+nav.main-nav a.active {
+  color: var(--gold-bright);
+  border-bottom-color: var(--gold);
+}
+
+h2 {
+  font-family: var(--font-display);
+  color: var(--gold-bright);
+  font-size: 1.55rem;
+  letter-spacing: 0.02em;
+  margin: 40px 0 16px;
+}
+
+h2:first-of-type { margin-top: 0; }
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+}
+
+.owner-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.owner-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--owner-color, var(--border));
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.owner-card.leader {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold) inset;
+}
+
+.owner-card h3 {
+  font-family: var(--font-display);
+  color: var(--owner-color, var(--gold-bright));
+  margin: 0 0 2px;
+  font-size: 1.3rem;
+}
+
+.owner-score {
+  font-family: var(--font-display);
+  font-size: 2.3rem;
+  color: var(--text);
+  margin: 4px 0 14px;
+}
+
+.owner-score .unit { font-size: 1.1rem; color: var(--text-dim); margin-left: 4px; }
+
+.roster-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.roster-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.05rem;
+}
+
+.roster-list li:last-child { border-bottom: none; }
+
+.roster-list .pinfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top center;
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+}
+
+.roster-list .avatar { width: 60px; height: 60px; }
+/* Live draft board rows: small photo beside the name, pick number pushed right */
+.roster-list .pwho { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.roster-list .pwho .avatar { width: 30px; height: 30px; }
+
+.roster-list .pname { color: var(--text); }
+.roster-list .pname.eliminated { color: var(--text-dim); text-decoration: line-through; }
+.standings-roster li { padding: 10px 8px; }
+.standings-roster .pname { font-weight: 600; }
+.standings-roster .pname.eliminated { font-weight: 400; }
+.standings-roster li.out { background: var(--bg-out); border-radius: 6px; }
+.standings-roster li.out .avatar { filter: grayscale(1); }
+.roster-list .pname.traitor { color: var(--red); }
+.roster-list .pmeta { display: block; font-size: 0.82rem; color: var(--text-dim); }
+.roster-list .pnote { display: block; font-size: 0.82rem; color: var(--text-dim); font-style: italic; }
+.roster-list .ppoints { flex: 0 0 auto; color: var(--gold-bright); font-variant-numeric: tabular-nums; }
+.roster-list .ppoints.negative { color: var(--red); }
+.roster-list .ppoints.dropped { color: var(--text-dim); }
+
+.empty-state {
+  color: var(--text-dim);
+  font-style: italic;
+  padding: 24px;
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+
+table.rules-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0 32px;
+}
+
+table.rules-table th, table.rules-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+table.rules-table th {
+  color: var(--text-dim);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+table.rules-table td.points {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--gold-bright);
+  white-space: nowrap;
+}
+
+table.rules-table td.points.negative { color: var(--red); }
+
+.prose p { margin: 0 0 14px; color: var(--text); }
+.prose ul { margin: 0 0 14px; padding-left: 22px; }
+.prose li { margin-bottom: 6px; }
+
+/* Draft page */
+.draft-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.on-the-clock {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+}
+
+.on-the-clock .owner-name { color: var(--gold-bright); }
+
+.btn {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 9px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.btn:hover { border-color: var(--gold); color: var(--gold-bright); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.btn.primary { border-color: var(--gold); color: var(--gold-bright); }
+
+.draft-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.pool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.pool-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+}
+
+.pool-card:hover { border-color: var(--gold); }
+
+.pool-card .photo-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: var(--bg-raised);
+}
+
+.pool-card .photo-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.pool-card .pinfo {
+  min-width: 0;
+  padding: 12px 14px;
+}
+
+.pool-card .pname {
+  display: block;
+  font-weight: 600;
+  color: var(--text);
+  font-size: 1.2rem;
+}
+
+.pool-card .pmeta {
+  display: block;
+  font-size: 1rem;
+  color: var(--text-dim);
+  margin-top: 3px;
+}
+
+/* Cast profile page */
+.cast-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 16px;
+}
+
+.cast-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.cast-card .photo-wrap {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: var(--bg-raised);
+}
+
+.cast-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.cast-card .cast-info { padding: 12px 14px; }
+
+.cast-card .cast-name {
+  font-family: var(--font-display);
+  color: var(--gold-bright);
+  font-size: 1.15rem;
+  margin: 0 0 2px;
+}
+
+.cast-card .cast-meta {
+  color: var(--text-dim);
+  font-size: 0.98rem;
+  margin: 0;
+}
+
+.photo-credit {
+  color: var(--text-dim);
+  font-size: 0.92rem;
+  margin: -8px 0 20px;
+}
+
+.actions-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+
+/* Log page */
+.log-list { display: flex; flex-direction: column; gap: 10px; }
+
+.log-episode {
+  font-family: var(--font-display);
+  color: var(--gold-bright);
+  font-size: 1.35rem;
+  margin: 28px 0 10px;
+}
+
+.log-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 1.05rem;
+}
+
+.log-row .lp { font-weight: 600; }
+.log-row .le { color: var(--text-dim); }
+.log-row .lpts { font-variant-numeric: tabular-nums; color: var(--gold-bright); white-space: nowrap; }
+.log-row .lpts.negative { color: var(--red); }
+
+footer.site-footer {
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 0.92rem;
+  margin-top: 48px;
+}
+
+/* Past Seasons */
+.season-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.season-card {
+  display: block;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.season-card:hover { border-color: var(--gold); }
+
+.season-card h3 {
+  font-family: var(--font-display);
+  color: var(--gold-bright);
+  margin: 0 0 8px;
+  font-size: 1.2rem;
+}
+
+.season-card .winners { color: var(--text); font-weight: 600; margin: 0 0 6px; }
+.season-card .note { color: var(--text-dim); margin: 0; font-size: 0.95rem; }
+
+.season-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.season-tabs a {
+  flex: 0 0 auto;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: var(--text-dim);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.season-tabs a.active {
+  color: var(--gold-bright);
+  border-color: var(--gold);
+}
+
+table.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0 32px;
+}
+
+table.history-table th, table.history-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+table.history-table th {
+  color: var(--text-dim);
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+table.history-table td.rank { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+table.history-table td.score { font-variant-numeric: tabular-nums; color: var(--gold-bright); text-align: right; font-weight: 600; }
+table.history-table tr.winner-row { background: rgba(201, 162, 75, 0.08); }
+table.history-table td.pname { white-space: nowrap; }
+
+.table-scroll { overflow-x: auto; }
+
+.role-badge {
+  display: inline-block;
+  padding: 3px 10px 4px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  vertical-align: middle;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+}
+
+.role-badge.traitor { color: var(--red); border-color: var(--red); }
+.role-badge.recruited { color: var(--gold-bright); border-color: var(--gold); }
+
+/* Draft summary (post-draft) */
+.summary-pick {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.summary-pick:last-child { border-bottom: none; }
+
+.summary-pick .thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+  object-position: top center;
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+}
+
+.summary-pick .info { min-width: 0; flex: 1; }
+.summary-pick .pname { display: block; font-weight: 600; color: var(--text); }
+.summary-pick .pmeta { display: block; font-size: 0.85rem; color: var(--text-dim); margin-top: 2px; }
+.summary-pick .pickno { flex: 0 0 auto; font-family: var(--font-display); color: var(--gold-bright); font-size: 0.95rem; }
+
+/* Scoreboard chart */
+.scoreboard-chart {
+  position: relative;
+  margin-bottom: 8px;
+}
+
+.scoreboard-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  font-family: var(--font-body);
+  overflow: visible;
+}
+
+.scoreboard-svg .grid-line { stroke: var(--border); stroke-width: 1; }
+.scoreboard-svg .axis-label { fill: var(--text-dim); font-size: 11px; }
+.scoreboard-svg .end-label { fill: var(--text); font-size: 12px; font-weight: 600; dominant-baseline: middle; }
+.scoreboard-svg .leader-line { stroke: var(--text-dim); stroke-width: 1; }
+.scoreboard-svg .crosshair { stroke: var(--text-dim); stroke-width: 1; stroke-dasharray: 3 3; }
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-dim);
+  font-size: 0.95rem;
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.chart-tooltip {
+  position: absolute;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  pointer-events: none;
+  min-width: 130px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+}
+
+.chart-tooltip .tt-title {
+  font-family: var(--font-display);
+  color: var(--gold-bright);
+  font-size: 0.88rem;
+  margin-bottom: 6px;
+}
+
+.chart-tooltip .tt-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.92rem;
+  padding: 2px 0;
+}
+
+.chart-tooltip .tt-key {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  flex: 0 0 auto;
+}
+
+.chart-tooltip .tt-name { color: var(--text-dim); flex: 1; }
+.chart-tooltip .tt-val { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+table.history-table td.score.negative { color: var(--red); }
+
+#weekly-table th:not(:first-child),
+#weekly-table td.score {
+  text-align: center;
+}
+
+.wk-pts { display: block; }
+.wk-delta { color: var(--text-dim); font-weight: 400; }
+.wk-delta.negative { color: var(--red); }
+.wk-roster {
+  display: block;
+  font-weight: 400;
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+/* Reigning champion badge, shown next to last season's winner all season long */
+.champ-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 7px;
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  color: var(--gold-bright);
+  font-family: var(--font-display);
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* League season picker sits in the header, above the page nav */
+.season-tabs.header-season-tabs { margin: 0 0 16px; }
+
+/* Narrow phones: the "20-pt pool, split evenly" cell was pushing the rules table 3px wide */
+@media (max-width: 400px) {
+  table.rules-table th, table.rules-table td { padding: 10px 8px; }
+}
+
+/* Past Seasons on phones: role + fate move under the name instead of scrolling sideways */
+table.history-table .row-sub { display: none; }
+@media (max-width: 700px) {
+  #season-table .col-wide, #season-table .col-season { display: none; }
+  #season-table td.pname { white-space: normal; }
+  #season-table .row-sub {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+    margin-top: 4px; font-size: 0.9rem; color: var(--text-dim);
+  }
+  table.history-table th, table.history-table td { padding: 10px 8px; }
+}
+
+/* Draft scouting tiers (just for fun, from the Season 1-4 category averages) */
+.tier-pill {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  min-width: 30px;
+  padding: 2px 9px 3px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--text-dim);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  text-align: center;
+}
+.tier-pill.tier-A { color: var(--gold-bright); border-color: var(--gold); }
+.tier-pill.tier-B { color: var(--text); border-color: var(--text-dim); }
+.tier-pill.tier-C { color: var(--text-dim); }
+.pool-card .pscout {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  color: var(--text-dim);
+}
+.pool-card .pmeta { text-wrap: balance; }
+.pool-card .nowrap { white-space: nowrap; }
+
+/* Available Players heading row with the sort control on the right */
+.pool-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 40px 0 16px;
+}
+.pool-head h2 { margin: 0; }
+.sort-control { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.sort-label { color: var(--text-dim); font-size: 0.95rem; margin-right: 4px; white-space: nowrap; }
+.sort-btn {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sort-btn:hover { color: var(--gold-bright); }
+.sort-btn.active { color: var(--gold-bright); border-color: var(--gold); }
+.sort-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (max-width: 360px) { .sort-btn { padding: 6px 10px; } }
+
+/* Season recap video (finished seasons) */
+.recap-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.recap-player { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; padding: 0; border: 0; background: #000; cursor: pointer; }
+.recap-player img, .recap-player iframe { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; display: block; }
+.recap-play { position: absolute; left: 50%; top: 50%; width: 76px; height: 54px; transform: translate(-50%, -50%); border-radius: 14px; background: rgba(0, 0, 0, 0.72); border: 2px solid var(--gold); }
+.recap-play::after { content: ""; position: absolute; left: 31px; top: 15px; border-style: solid; border-width: 12px 0 12px 20px; border-color: transparent transparent transparent var(--gold-bright); }
+.recap-player:hover .recap-play, .recap-player:focus-visible .recap-play { background: rgba(0, 0, 0, 0.9); }
+.recap-player:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.recap-meta { padding: 12px 16px 14px; display: grid; gap: 6px; }
+.recap-title { font-weight: 600; color: var(--text); text-wrap: balance; }
+.recap-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.recap-sub { color: var(--text-dim); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.recap-yt { flex: 0 0 auto; padding: 4px 12px; border: 1px solid var(--border); border-radius: 999px; color: var(--gold-bright); font-size: 0.9rem; text-decoration: none; white-space: nowrap; }
+.recap-yt:hover { border-color: var(--gold); }
+#recap-section { margin-bottom: 40px; }
+
+/* Password screen for the published site (js/lock.js) */
+.ft-lock { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: start center; padding-top: 18vh; background: var(--bg, #102220); }
+.ft-lock form { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 92vw; }
+.ft-lock h1 { width: 100%; text-align: center; margin: 0 0 8px; font-size: 1.6rem; text-wrap: balance; }
+.ft-lock input { font: inherit; padding: 9px 12px; border-radius: 6px; border: 1px solid currentColor; background: transparent; color: inherit; min-width: 0; }
+.ft-lock button { font: inherit; padding: 9px 16px; border-radius: 6px; border: 0; cursor: pointer; }
+.ft-lock-err { width: 100%; text-align: center; margin: 4px 0 0; color: #f87171; }

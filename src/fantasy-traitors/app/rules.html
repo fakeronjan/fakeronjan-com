@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Traitors - Fantasy League</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%97%A1%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<script src="js/theme-boot.js"></script>
+<script src="js/lock.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <h1 class="site-title">The Traitors</h1>
+    <p class="site-subtitle">Family Fantasy League</p>
+    <div class="season-tabs header-season-tabs" id="league-season-tabs"></div>
+    <nav class="main-nav">
+      <a href="index.html">Leaderboard</a>
+      <a href="draft.html">Draft</a>
+      <a href="cast.html">Cast</a>
+      <a href="rules.html" class="active">Rules</a>
+      <a href="log.html">Episode Log</a>
+      <a href="season.html">Past Seasons</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap prose">
+  <h2>The Draft</h2>
+  <div id="draft-rules"></div>
+  <p>Once a player is drafted, every point they earn for the rest of the season goes to their owner. There's no trading and no free agency; whoever you draft is who you're stuck with.</p>
+
+  <h2>Scoring</h2>
+  <p>Points are logged episode by episode as events happen to your players. A player can rack up multiple events in one episode (surviving <em>and</em> picking up a murder credit, for example). Once a player is murdered or banished, their game is over and they stop earning points - no penalty for it, they just stop accumulating.</p>
+  <table class="rules-table" id="rules-table">
+    <thead><tr><th>Event</th><th>Points</th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <h2>What the events mean</h2>
+  <ul>
+    <li><strong>Survived the episode</strong> - your player is still in the game when the credits roll. The steady weekly points.</li>
+    <li><strong>Team's daily mission succeeded</strong> - the group banks at least 75% of the money on offer. Every one of your still-active players gets this.</li>
+    <li><strong>Won an individual mission advantage</strong> - your player personally wins a shield or other protection from murder.</li>
+    <li><strong>Was a Traitor when the Traitors murdered someone</strong> - every currently-active Traitor gets credit, not just whoever physically did it. It's a group decision either way.</li>
+    <li><strong>Was a Faithful when a Traitor got banished</strong> - every currently-active Faithful gets credit when the house catches one. A player murdered earlier in the same episode doesn't get this credit. Worth more than a murder credit since Traitors are rare.</li>
+    <li><strong>Recruited as a new Traitor</strong> - your player starts the season a Faithful but gets turned mid-season. Big value swing since it switches them onto the murder-credit track instead of the banish-credit track.</li>
+    <li><strong>Reached the Final Roundtable</strong> - your player makes it to the last vote of the season, whatever happens next.</li>
+    <li><strong>Ended up on the winning side at the end</strong> - your player is one of the Faithfuls who splits the pot, or one of the Traitors who won it. This one's a 20-point pool split evenly among everyone on the winning side, not a flat bonus - a solo winner takes the full 20, a 4-way split is worth 5 each. A rare solo win should outscore a crowded group split, same as the real prize money.</li>
+  </ul>
+
+  <h2>Ties and edge cases</h2>
+  <p>If the season throws a twist the list above doesn't cover, we'll log the closest matching event and note it in the episode log so it's clear why the points landed the way they did.</p>
+</div>
+
+<footer class="site-footer"></footer>
+
+<script type="module">
+import { EVENT_TYPES, WINNER_POOL } from './js/scoring.js';
+import { loadLeague, applySeasonChrome } from './js/season.js';
+
+const { league, season } = await loadLeague();
+applySeasonChrome(league, season);
+document.getElementById('draft-rules').innerHTML = season.draft_rules.map(t => `<p>${t}</p>`).join('');
+
+const tbody = document.querySelector('#rules-table tbody');
+tbody.innerHTML = Object.values(EVENT_TYPES).filter(def => def.points !== 0).map(def => {
+  if (def.points === null) {
+    return `<tr><td>${def.label}</td><td class="points">${WINNER_POOL}-pt pool, split evenly</td></tr>`;
+  }
+  const cls = def.points < 0 ? 'negative' : '';
+  const sign = def.points > 0 ? '+' : '';
+  return `<tr><td>${def.label}</td><td class="points ${cls}">${sign}${def.points}</td></tr>`;
+}).join('');
+</script>
+<script src="js/iframe-resize.js"></script>
+</body>
+</html>

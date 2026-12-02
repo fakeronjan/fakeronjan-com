@@ -4,7 +4,9 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy("src/blog/img");
   eleventyConfig.addPassthroughCopy("src/CNAME");
   eleventyConfig.addPassthroughCopy("src/js");
-  eleventyConfig.addPassthroughCopy("src/data");   // static JSON for tools like /birthday
+  eleventyConfig.addPassthroughCopy("src/data");
+  eleventyConfig.addPassthroughCopy("src/fantasy-traitors");   // the Fantasy Traitors app, copied as-is (data encrypted; see traitors-new-blood-fantasy/publish.py)
+  eleventyConfig.ignores.add("src/fantasy-traitors/**");   // static JSON for tools like /birthday
 
   eleventyConfig.addCollection("blog", (collectionApi) =>
     collectionApi.getFilteredByGlob("src/blog/*.md").sort(

@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Traitors - Fantasy League</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%97%A1%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<script src="js/theme-boot.js"></script>
+<script src="js/lock.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <h1 class="site-title">The Traitors</h1>
+    <p class="site-subtitle">Family Fantasy League</p>
+    <div class="season-tabs header-season-tabs" id="league-season-tabs"></div>
+    <nav class="main-nav">
+      <a href="index.html" class="active">Leaderboard</a>
+      <a href="draft.html">Draft</a>
+      <a href="cast.html">Cast</a>
+      <a href="rules.html">Rules</a>
+      <a href="log.html">Episode Log</a>
+      <a href="season.html">Past Seasons</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <section id="recap-section" hidden>
+    <h2>Season Recap</h2>
+    <div class="recap-card">
+      <button type="button" class="recap-player" id="recap-player" aria-label="Play the season recap">
+        <img id="recap-thumb" alt="">
+        <span class="recap-play" aria-hidden="true"></span>
+      </button>
+      <div class="recap-meta">
+        <span class="recap-title" id="recap-title"></span>
+        <div class="recap-row"><span class="recap-sub" id="recap-sub"></span><a class="recap-yt" id="recap-yt" target="_blank" rel="noopener">Open on YouTube &#8599;</a></div>
+      </div>
+    </div>
+  </section>
+
+  <h2>Standings</h2>
+  <div id="leaderboard" class="owner-grid"></div>
+
+  <h2>Score Progress</h2>
+  <div id="chart-area"></div>
+
+  <div id="weekly-section">
+    <h2>Weekly Points</h2>
+    <div class="table-scroll">
+    <table class="history-table" id="weekly-table">
+      <thead><tr id="weekly-head"></tr></thead>
+      <tbody></tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<footer class="site-footer"></footer>
+
+<script type="module">
+import {
+  OWNERS, loadData, computeOwnerTotals, playerStatus, roleLabel, ELIMINATION_VERB,
+  computeOwnerTotalsByEpisode, computeOwnerRosterCountsByEpisode,
+} from './js/scoring.js';
+import { loadLeague, applySeasonChrome, champBadge, champBadgeText, metaLines } from './js/season.js';
+
+const round1 = n => Math.round(n * 10) / 10;
+
+const { league, season } = await loadLeague();
+applySeasonChrome(league, season);
+const { players, events } = await loadData(season.id);
+
+renderRecap();
+renderStandings();
+renderScoreboard();
+
+// A finished season can carry a recap video (data/league.json "recap_video").
+// The thumbnail loads first; the YouTube player only loads when someone presses play.
+function renderRecap() {
+  const v = season.recap_video;
+  if (!v) return;
+  document.getElementById('recap-section').hidden = false;
+  document.getElementById('recap-thumb').src = `https://i.ytimg.com/vi/${v.youtube}/maxresdefault.jpg`;
+  document.getElementById('recap-title').textContent = v.title;
+  document.getElementById('recap-sub').textContent = v.runtime;
+  document.getElementById('recap-yt').href = `https://www.youtube.com/watch?v=${v.youtube}`;
+  const player = document.getElementById('recap-player');
+  player.addEventListener('click', () => {
+    const frame = document.createElement('iframe');
+    frame.src = `https://www.youtube-nocookie.com/embed/${v.youtube}?autoplay=1&rel=0`;
+    frame.title = v.title;
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    frame.allowFullscreen = true;
+    player.replaceWith(Object.assign(document.createElement('div'), { className: 'recap-player' }));
+    document.querySelector('.recap-card .recap-player').appendChild(frame);
+  }, { once: true });
+}
+
+function renderStandings() {
+  const { playerTotals, ownerTotals, droppedPlayers } = computeOwnerTotals(players, events);
+  const drafted = players.some(p => p.owner);
+  const board = document.getElementById('leaderboard');
+
+  if (!drafted) {
+    board.innerHTML = '<div class="empty-state">The draft hasn\'t happened yet. Head to the Draft page to get started.</div>';
+    return;
+  }
+
+  const ranked = [...OWNERS].sort((a, b) => ownerTotals[b.id] - ownerTotals[a.id]);
+  const topScore = ranked.length ? ownerTotals[ranked[0].id] : 0;
+
+  board.innerHTML = ranked.map(owner => {
+    const roster = players
+      .filter(p => p.owner === owner.id)
+      .sort((a, b) => (playerTotals[b.id] ?? 0) - (playerTotals[a.id] ?? 0));
+
+    const rows = roster.map(p => {
+      const pts = round1(playerTotals[p.id] ?? 0);
+      const status = playerStatus(p.id, events);
+      const isTraitor = roleLabel(p.id, events) !== 'Faithful';
+      const cls = [status.eliminated ? 'eliminated' : '', isTraitor ? 'traitor' : ''].filter(Boolean).join(' ');
+      const dropped = droppedPlayers.has(p.id);
+      const ptsCls = [pts < 0 ? 'negative' : '', dropped ? 'dropped' : ''].filter(Boolean).join(' ');
+      const dropNote = dropped ? ' <span class="pnote">(Not counted)</span>' : '';
+      const elimNote = status.eliminated
+        ? (() => {
+            const verb = ELIMINATION_VERB[status.type] ?? status.type;
+            const capVerb = verb.charAt(0).toUpperCase() + verb.slice(1);
+            return ` <span class="pnote">(${capVerb}: Ep${status.episode})</span>`;
+          })()
+        : '';
+      return `<li${status.eliminated ? ' class="out"' : ''}>
+        <img class="avatar" src="${p.photo}" alt="">
+        <span class="pinfo">
+          <span class="pname ${cls}">${p.name}</span>${elimNote}${dropNote}
+          ${metaLines(p).map(m => `<span class="pmeta">${m}</span>`).join('')}
+        </span>
+        <span class="ppoints ${ptsCls}">${pts}</span>
+      </li>`;
+    }).join('');
+
+    const isLeader = ownerTotals[owner.id] === topScore && topScore !== 0;
+
+    return `
+      <div class="owner-card ${isLeader ? 'leader' : ''}" style="--owner-color: ${owner.color}">
+        <h3>${owner.name}${champBadge(owner.id, season)}</h3>
+        <div class="owner-score">${round1(ownerTotals[owner.id])}<span class="unit">pts</span></div>
+        <ul class="roster-list standings-roster">${rows || '<li><span class="pname">No players</span></li>'}</ul>
+      </div>`;
+  }).join('');
+}
+
+function renderScoreboard() {
+  const rows = computeOwnerTotalsByEpisode(players, events);
+  const rosterRows = computeOwnerRosterCountsByEpisode(players, events);
+  const chartArea = document.getElementById('chart-area');
+
+  if (rows.length < 2) {
+    chartArea.innerHTML = '<div class="empty-state">No episodes logged yet. Check back after the premiere airs.</div>';
+    document.getElementById('weekly-section').style.display = 'none';
+    return;
+  }
+
+  renderChart(rows);
+  renderWeeklyTable(rows, rosterRows);
+
+  function renderChart(rows) {
+    const W = 720, H = 340;
+    const padL = 42, padR = 110, padT = 20, padB = 34;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+
+    const maxEp = rows[rows.length - 1].episode;
+    const maxVal = Math.max(1, ...rows.flatMap(r => OWNERS.map(o => r.totals[o.id] ?? 0)));
+    const yMax = Math.ceil(maxVal / 5) * 5 || 5;
+
+    const x = ep => padL + (maxEp === 0 ? 0 : (ep / maxEp) * plotW);
+    const y = val => padT + plotH - (val / yMax) * plotH;
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.classList.add('scoreboard-svg');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Cumulative fantasy points by owner, by episode');
+
+    // Y gridlines (clean steps)
+    const ySteps = 5;
+    for (let i = 0; i <= ySteps; i++) {
+      const val = (yMax / ySteps) * i;
+      const gy = y(val);
+      const line = document.createElementNS(svgNS, 'line');
+      line.setAttribute('x1', padL); line.setAttribute('x2', W - padR);
+      line.setAttribute('y1', gy); line.setAttribute('y2', gy);
+      line.setAttribute('class', 'grid-line');
+      svg.appendChild(line);
+
+      const label = document.createElementNS(svgNS, 'text');
+      label.setAttribute('x', padL - 8); label.setAttribute('y', gy + 4);
+      label.setAttribute('class', 'axis-label'); label.setAttribute('text-anchor', 'end');
+      label.textContent = String(round1(val));
+      svg.appendChild(label);
+    }
+
+    // X ticks (episode numbers)
+    rows.forEach(r => {
+      const label = document.createElementNS(svgNS, 'text');
+      label.setAttribute('x', x(r.episode)); label.setAttribute('y', H - padB + 20);
+      label.setAttribute('class', 'axis-label'); label.setAttribute('text-anchor', 'middle');
+      label.textContent = r.episode === 0 ? 'Start' : `Ep ${r.episode}`;
+      svg.appendChild(label);
+    });
+
+    // Lines + end markers + end labels (with simple collision-nudge)
+    const endYs = OWNERS.map(o => y(rows[rows.length - 1].totals[o.id] ?? 0));
+    const minGap = 14;
+    const nudged = endYs.slice();
+    const order = OWNERS.map((_, i) => i).sort((a, b) => endYs[a] - endYs[b]);
+    for (let i = 1; i < order.length; i++) {
+      const prev = order[i - 1], cur = order[i];
+      if (nudged[cur] - nudged[prev] < minGap) nudged[cur] = nudged[prev] + minGap;
+    }
+
+    OWNERS.forEach((owner, i) => {
+      const pts = rows.map(r => `${x(r.episode)},${y(r.totals[owner.id] ?? 0)}`).join(' ');
+      const poly = document.createElementNS(svgNS, 'polyline');
+      poly.setAttribute('points', pts);
+      poly.setAttribute('fill', 'none');
+      poly.setAttribute('stroke', owner.color);
+      poly.setAttribute('stroke-width', '2');
+      poly.setAttribute('stroke-linejoin', 'round');
+      poly.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(poly);
+
+      rows.forEach(r => {
+        const cx = x(r.episode), cy = y(r.totals[owner.id] ?? 0);
+        const ring = document.createElementNS(svgNS, 'circle');
+        ring.setAttribute('cx', cx); ring.setAttribute('cy', cy); ring.setAttribute('r', 6);
+        ring.setAttribute('fill', 'var(--bg)');
+        svg.appendChild(ring);
+        const dot = document.createElementNS(svgNS, 'circle');
+        dot.setAttribute('cx', cx); dot.setAttribute('cy', cy); dot.setAttribute('r', 4);
+        dot.setAttribute('fill', owner.color);
+        svg.appendChild(dot);
+      });
+
+      // End label: leader line if nudged away from its true end-y
+      const trueEndY = endYs[i], labelY = nudged[i];
+      const endX = x(rows[rows.length - 1].episode);
+      if (Math.abs(labelY - trueEndY) > 0.5) {
+        const leader = document.createElementNS(svgNS, 'line');
+        leader.setAttribute('x1', endX + 6); leader.setAttribute('x2', endX + 16);
+        leader.setAttribute('y1', trueEndY); leader.setAttribute('y2', labelY);
+        leader.setAttribute('class', 'leader-line');
+        svg.appendChild(leader);
+      }
+      const label = document.createElementNS(svgNS, 'text');
+      label.setAttribute('x', endX + 18); label.setAttribute('y', labelY + 4);
+      label.setAttribute('class', 'end-label');
+      label.textContent = `${owner.name}${champBadgeText(owner.id, season)} ${round1(rows[rows.length - 1].totals[owner.id] ?? 0)}`;
+      svg.appendChild(label);
+    });
+
+    // Crosshair + tooltip layer
+    const crosshair = document.createElementNS(svgNS, 'line');
+    crosshair.setAttribute('y1', padT); crosshair.setAttribute('y2', H - padB);
+    crosshair.setAttribute('class', 'crosshair'); crosshair.setAttribute('visibility', 'hidden');
+    svg.appendChild(crosshair);
+
+    const hitLayer = document.createElementNS(svgNS, 'rect');
+    hitLayer.setAttribute('x', padL); hitLayer.setAttribute('y', padT);
+    hitLayer.setAttribute('width', plotW); hitLayer.setAttribute('height', plotH);
+    hitLayer.setAttribute('fill', 'transparent');
+    svg.appendChild(hitLayer);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'scoreboard-chart card';
+    wrap.appendChild(svg);
+
+    const legend = document.createElement('div');
+    legend.className = 'chart-legend';
+    OWNERS.forEach(o => {
+      const item = document.createElement('span');
+      item.className = 'legend-item';
+      const swatch = document.createElement('span');
+      swatch.className = 'legend-swatch';
+      swatch.style.background = o.color;
+      item.appendChild(swatch);
+      const label = document.createElement('span');
+      label.innerHTML = o.name + champBadge(o.id, season);
+      item.appendChild(label);
+      legend.appendChild(item);
+    });
+    wrap.appendChild(legend);
+
+    const tooltip = document.createElement('div');
+    tooltip.className = 'chart-tooltip';
+    tooltip.hidden = true;
+    wrap.appendChild(tooltip);
+
+    function showTooltip(clientEp) {
+      const r = rows.find(r => r.episode === clientEp);
+      if (!r) return;
+      tooltip.innerHTML = '';
+      const title = document.createElement('div');
+      title.className = 'tt-title';
+      title.textContent = r.episode === 0 ? 'Start' : `Episode ${r.episode}`;
+      tooltip.appendChild(title);
+      OWNERS.forEach(o => {
+        const row = document.createElement('div');
+        row.className = 'tt-row';
+        const key = document.createElement('span');
+        key.className = 'tt-key';
+        key.style.background = o.color;
+        row.appendChild(key);
+        const name = document.createElement('span');
+        name.className = 'tt-name';
+        name.textContent = o.name + champBadgeText(o.id, season);
+        row.appendChild(name);
+        const val = document.createElement('span');
+        val.className = 'tt-val';
+        val.textContent = round1(r.totals[o.id] ?? 0);
+        row.appendChild(val);
+        tooltip.appendChild(row);
+      });
+      tooltip.hidden = false;
+      const svgRect = svg.getBoundingClientRect();
+      const scale = svgRect.width / W;
+      const px = x(r.episode) * scale;
+      tooltip.style.left = Math.min(px + 12, svgRect.width - tooltip.offsetWidth - 4) + 'px';
+      tooltip.style.top = '4px';
+      crosshair.setAttribute('x1', x(r.episode));
+      crosshair.setAttribute('x2', x(r.episode));
+      crosshair.setAttribute('visibility', 'visible');
+    }
+
+    function hideTooltip() {
+      tooltip.hidden = true;
+      crosshair.setAttribute('visibility', 'hidden');
+    }
+
+    function nearestEpisode(evtX) {
+      const svgRect = svg.getBoundingClientRect();
+      const scale = W / svgRect.width;
+      const localX = (evtX - svgRect.left) * scale;
+      let best = rows[0].episode, bestDist = Infinity;
+      rows.forEach(r => {
+        const d = Math.abs(x(r.episode) - localX);
+        if (d < bestDist) { bestDist = d; best = r.episode; }
+      });
+      return best;
+    }
+
+    hitLayer.addEventListener('pointermove', evt => showTooltip(nearestEpisode(evt.clientX)));
+    hitLayer.addEventListener('pointerleave', hideTooltip);
+    hitLayer.addEventListener('pointerdown', evt => showTooltip(nearestEpisode(evt.clientX)));
+
+    chartArea.appendChild(wrap);
+  }
+
+  function renderWeeklyTable(rows, rosterRows) {
+    const head = document.getElementById('weekly-head');
+    head.innerHTML = ['<th>Episode</th>', ...OWNERS.map(o => `<th>${o.name}${champBadge(o.id, season)}</th>`)].join('');
+
+    const tbody = document.querySelector('#weekly-table tbody');
+    const body = [];
+    for (let i = 1; i < rows.length; i++) {
+      const prev = rows[i - 1], cur = rows[i];
+      const roster = rosterRows[i].counts;
+      const cells = OWNERS.map(o => {
+        const cume = round1(cur.totals[o.id] ?? 0);
+        const gain = round1(cume - round1(prev.totals[o.id] ?? 0));
+        const deltaCls = gain < 0 ? ' negative' : '';
+        const sign = gain > 0 ? '+' : '';
+        const n = roster[o.id] ?? 0;
+        const playerWord = n === 1 ? 'player' : 'players';
+        return `<td class="score"><span class="wk-pts">${cume} <span class="wk-delta${deltaCls}">(${sign}${gain})</span></span><span class="wk-roster">${n} ${playerWord}</span></td>`;
+      }).join('');
+      body.push(`<tr><td class="pname">Episode ${cur.episode}</td>${cells}</tr>`);
+    }
+    body.reverse();
+    tbody.innerHTML = body.join('');
+  }
+}
+</script>
+<script src="js/iframe-resize.js"></script>
+</body>
+</html>

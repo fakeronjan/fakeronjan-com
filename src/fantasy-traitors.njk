@@ -6,7 +6,7 @@ title: "The Traitors Fantasy League | FAKE RONJAN!!"
 <div class="sports-embed"><div class="sports-embed-inner" style="max-width: none;">
 <iframe
   id="traitors-fantasy-frame"
-  src="https://fakeronjan.github.io/traitors-new-blood-fantasy/"
+  src="/fantasy-traitors/app/"
   width="100%"
   height="2400"
   style="border:none; display:block;"
@@ -15,7 +15,7 @@ title: "The Traitors Fantasy League | FAKE RONJAN!!"
 </div></div>
 <script>
 window.addEventListener('message', function (e) {
-  if (e.origin !== 'https://fakeronjan.github.io') return;
+  if (e.origin !== location.origin) return;
   if (!e.data || e.data.type !== 'fakeronjan-resize') return;
   document.getElementById('traitors-fantasy-frame').style.setProperty('height', (e.data.height + 8) + 'px', 'important');
 });

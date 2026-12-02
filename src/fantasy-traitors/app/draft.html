@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Traitors - Fantasy League</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%97%A1%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<script src="js/theme-boot.js"></script>
+<script src="js/lock.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <h1 class="site-title">The Traitors</h1>
+    <p class="site-subtitle">Family Fantasy League</p>
+    <div class="season-tabs header-season-tabs" id="league-season-tabs"></div>
+    <nav class="main-nav">
+      <a href="index.html">Leaderboard</a>
+      <a href="draft.html" class="active">Draft</a>
+      <a href="cast.html">Cast</a>
+      <a href="rules.html">Rules</a>
+      <a href="log.html">Episode Log</a>
+      <a href="season.html">Past Seasons</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap" id="draft-complete-view" hidden>
+  <h2>Draft Results</h2>
+  <p class="site-subtitle" style="margin-bottom: 20px;">All <span class="cast-count"></span> castmates, drafted live. Order repeated <span class="order-text"></span> for all <span class="cast-count"></span> picks.</p>
+  <div class="draft-board" id="summary-board"></div>
+</div>
+
+<div class="wrap" id="draft-live-view" hidden>
+  <h2>Live Draft</h2>
+  <p class="site-subtitle" style="margin-bottom: 20px;">Order repeats <span class="order-text"></span> until all <span class="cast-count"></span> are picked. Click a name for whoever's on the clock. This only saves in this browser until you download the results.</p>
+
+  <div class="draft-status">
+    <div class="on-the-clock" id="on-the-clock"></div>
+    <div class="actions-row" style="margin: 0;">
+      <button class="btn" id="undo-btn">Undo Last Pick</button>
+      <button class="btn" id="reset-btn">Reset Draft</button>
+      <button class="btn primary" id="download-btn">Download Results</button>
+    </div>
+  </div>
+
+  <div class="draft-board" id="draft-board"></div>
+
+  <div class="pool-head">
+    <h2>Available Players</h2>
+    <div class="sort-control" id="sort-control" role="group" aria-label="Sort players" hidden>
+      <span class="sort-label">Sort by</span>
+      <button type="button" class="sort-btn" data-sort="tier">Tier</button>
+      <button type="button" class="sort-btn" data-sort="name">Name</button>
+      <button type="button" class="sort-btn" data-sort="category">Category</button>
+    </div>
+  </div>
+  <div class="pool-grid" id="pool"></div>
+</div>
+
+<footer class="site-footer"></footer>
+
+<script type="module">
+import { OWNERS, ownerName } from './js/scoring.js';
+import { loadLeague, applySeasonChrome, champBadge, metaLines } from './js/season.js';
+
+const { league, season } = await loadLeague();
+applySeasonChrome(league, season);
+const DRAFT_ORDER = season.draft_order;
+const DRAFT_OWNERS = DRAFT_ORDER.map(id => OWNERS.find(o => o.id === id));
+const players = await fetch(`data/seasons/${season.id}/players.json`).then(r => r.json());
+// Plain facts under the tier line: a past strategy-game win, castmates from the same show
+const scoutFacts = sc => !sc ? [] : [
+  ...(sc.past_winner ? ['Past winner'] : []),
+  ...(sc.castmates?.length ? [`${sc.castmates.length > 1 ? 'Castmates' : 'Castmate'}: ${sc.castmates.join(', ')}`] : []),
+];
+// For-fun A/B/C scouting tiers (analysis/scouting.mjs); only seasons that have them.
+const scouting = season.scouting
+  ? await fetch(`data/seasons/${season.id}/scouting.json`).then(r => r.json())
+  : {};
+document.querySelectorAll('.cast-count').forEach(el => { el.textContent = players.length; });
+document.querySelectorAll('.order-text').forEach(el => {
+  el.innerHTML = DRAFT_ORDER.map(ownerName).join(' &rarr; ');
+});
+const draftComplete = players.length > 0 && players.every(p => p.owner);
+
+if (draftComplete) {
+  document.getElementById('draft-complete-view').hidden = false;
+
+  document.getElementById('summary-board').innerHTML = DRAFT_OWNERS.map(owner => {
+    const picks = players
+      .filter(p => p.owner === owner.id)
+      .sort((a, b) => a.pick - b.pick);
+    const rows = picks.map(p => `
+      <div class="summary-pick">
+        <img class="thumb" src="${p.photo}" alt="">
+        <span class="info">
+          <span class="pname">${p.name}</span>
+          <span class="pmeta">${metaLines(p)[0]}</span>
+        </span>
+        <span class="pickno">#${p.pick}</span>
+      </div>
+    `).join('');
+    return `<div class="owner-card">
+      <h3>${owner.name}${champBadge(owner.id, season)}</h3>
+      ${rows}
+    </div>`;
+  }).join('');
+} else {
+  document.getElementById('draft-live-view').hidden = false;
+
+  // New Blood (id 5) kept its original key so an in-progress draft there was never lost.
+  const STORAGE_KEY = season.id === 5
+    ? 'traitors-new-blood-draft-history-v1'
+    : `traitors-fantasy-draft-history-s${season.id}`;
+
+  function loadHistory() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveHistory(history) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(history)); } catch {}
+  }
+
+  let history = loadHistory();
+
+  function assignmentsFromHistory(h) {
+    const map = new Map();
+    h.forEach((playerId, i) => {
+      map.set(playerId, { owner: DRAFT_ORDER[i % DRAFT_ORDER.length], pick: i + 1 });
+    });
+    return map;
+  }
+
+  // Pool sort: Tier (A to C, then stronger category, then name), Name, or Category (A to Z).
+  // Only seasons with scouting tiers get the control; the choice is remembered per browser.
+  const SORT_KEY = 'traitors-fantasy-pool-sort';
+  const hasScouting = Object.keys(scouting).length > 0;
+  let sortBy = 'name';
+  if (hasScouting) {
+    try { sortBy = localStorage.getItem(SORT_KEY) || 'tier'; } catch { sortBy = 'tier'; }
+    document.getElementById('sort-control').hidden = false;
+  }
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  function poolSort(a, b) {
+    const sa = scouting[a.id], sb = scouting[b.id];
+    if (sortBy === 'tier' && sa && sb) {
+      return sa.tier.localeCompare(sb.tier) || sb.avg - sa.avg || sa.category.localeCompare(sb.category) || byName(a, b);
+    }
+    if (sortBy === 'category' && sa && sb) {
+      return sa.category.localeCompare(sb.category) || byName(a, b);
+    }
+    return byName(a, b);
+  }
+  document.querySelectorAll('.sort-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sortBy = btn.dataset.sort;
+      try { localStorage.setItem(SORT_KEY, sortBy); } catch {}
+      render();
+    });
+  });
+
+  function render() {
+    document.querySelectorAll('.sort-btn').forEach(btn => {
+      const on = btn.dataset.sort === sortBy;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', on);
+    });
+    const assignments = assignmentsFromHistory(history);
+    const clockEl = document.getElementById('on-the-clock');
+    const boardEl = document.getElementById('draft-board');
+    const poolEl = document.getElementById('pool');
+    const undoBtn = document.getElementById('undo-btn');
+
+    undoBtn.disabled = history.length === 0;
+
+    if (history.length >= players.length) {
+      clockEl.innerHTML = `<span class="owner-name">Draft complete.</span> Download the results below.`;
+    } else {
+      const turnOwner = ownerName(DRAFT_ORDER[history.length % DRAFT_ORDER.length]);
+      clockEl.innerHTML = `On the clock: <span class="owner-name">${turnOwner}</span> &middot; Pick ${history.length + 1} of ${players.length}`;
+    }
+
+    boardEl.innerHTML = DRAFT_OWNERS.map(owner => {
+      const picks = history
+        .map((playerId, i) => ({ playerId, owner: DRAFT_ORDER[i % DRAFT_ORDER.length], pick: i + 1 }))
+        .filter(a => a.owner === owner.id);
+      const rows = picks.map(a => {
+        const p = players.find(pl => pl.id === a.playerId);
+        return `<li><span class="pwho"><img class="avatar" src="${p.photo}" alt=""><span class="pname">${p.name}</span></span><span class="ppoints">#${a.pick}</span></li>`;
+      }).join('');
+      return `<div class="owner-card">
+        <h3>${owner.name}${champBadge(owner.id, season)}</h3>
+        <ul class="roster-list">${rows || '<li><span class="pname">No picks yet</span></li>'}</ul>
+      </div>`;
+    }).join('');
+
+    const undrafted = players
+      .filter(p => !assignments.has(p.id))
+      .sort(poolSort);
+
+    if (!undrafted.length) {
+      poolEl.innerHTML = `<div class="empty-state">All ${players.length} players are drafted.</div>`;
+    } else {
+      poolEl.innerHTML = undrafted.map(p => `
+        <button class="pool-card" data-id="${p.id}">
+          <span class="photo-wrap"><img src="${p.photo}" alt="">${scouting[p.id] ? `<span class="tier-pill tier-${scouting[p.id].tier}">${scouting[p.id].tier}</span>` : ''}</span>
+          <span class="pinfo">
+            <span class="pname">${p.name}</span>
+            ${metaLines(p).map(m => `<span class="pmeta">${m}</span>`).join('')}
+            ${scouting[p.id] ? `<span class="pscout"><span class="nowrap">${scouting[p.id].category}: avg ${scouting[p.id].avg},</span> <span class="nowrap">best ${scouting[p.id].best.name} ${scouting[p.id].best.score}</span></span>` : ''}
+            ${scoutFacts(scouting[p.id]).map(f => `<span class="pscout">${f}</span>`).join('')}
+          </span>
+        </button>
+      `).join('');
+      poolEl.querySelectorAll('.pool-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (history.length >= players.length) return;
+          history.push(btn.dataset.id);
+          saveHistory(history);
+          render();
+        });
+      });
+    }
+  }
+
+  document.getElementById('undo-btn').addEventListener('click', () => {
+    history.pop();
+    saveHistory(history);
+    render();
+  });
+
+  document.getElementById('reset-btn').addEventListener('click', () => {
+    if (!confirm('Reset the whole draft? This clears every pick in this browser.')) return;
+    history = [];
+    saveHistory(history);
+    render();
+  });
+
+  document.getElementById('download-btn').addEventListener('click', () => {
+    const assignments = assignmentsFromHistory(history);
+    const output = players.map(p => {
+      const a = assignments.get(p.id);
+      return { ...p, owner: a ? a.owner : null, pick: a ? a.pick : null };
+    });
+    const blob = new Blob([JSON.stringify(output, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'players.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  render();
+}
+</script>
+<script src="js/iframe-resize.js"></script>
+</body>
+</html>
