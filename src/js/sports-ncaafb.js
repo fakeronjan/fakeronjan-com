@@ -2176,7 +2176,7 @@
           var dot = window.TeamColors ? TeamColors.dot("CFB", opp, season) : "";
           return '<tr><td class="rank">' + (i + 1) + "</td>" +
             '<td class="name"><button type="button" class="ts-rival" data-opp="' + state.nameToSlug[opp] + '" data-season="' + season + '" title="' + oppName + '">' +
-            '<span class="top5-name-inner"><span class="top5-name-text">' + dot + rvSch(oppName) + "</span></span></button></td>" +
+            '<span class="top5-name-inner"><span class="top5-name-text">' + dot + rvSch(opp) + "</span></span></button></td>" +
             '<td class="num">' + p.legacy + '</td><td class="num">' + p.zeitgeist + "</td>" +
             '<td class="rating">' + p.score + "</td></tr>";
         }).join("") + "</tbody></table>";
