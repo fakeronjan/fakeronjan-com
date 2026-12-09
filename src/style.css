@@ -2278,9 +2278,11 @@ a.gh-badge:hover { background: color-mix(in srgb, var(--gold) 12%, transparent);
 .ftk-meta .ftk-title { font-weight: 700; text-wrap: balance; }
 .ftk-meta .ftk-when { color: var(--muted); white-space: nowrap; }
 .ftk-meta a.ftk-yt { display: inline-block; border: 1px solid currentColor; border-radius: 999px; padding: 1px 10px; text-decoration: none; margin-left: 6px; }
-.ftk-hosts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; max-width: 960px; margin-bottom: 24px; }
-@media (max-width: 760px) { .ftk-hosts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.ftk-host { text-align: center; border: 1px solid color-mix(in srgb, var(--fg) 18%, transparent); border-radius: 10px; padding: 14px 10px; }
-.ftk-host img { width: min(150px, 80%); height: auto; aspect-ratio: 1; display: block; margin: 0 auto 10px; }
+.ftk-hosts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+@media (max-width: 900px) { .ftk-hosts { grid-template-columns: 1fr; } }   /* two columns only where every full name fits on one line */
+@media (max-width: 600px) { .ftk-host .nm { font-size: 3.5vw; white-space: nowrap; } }   /* phones: keep the longest names on one line */
+.ftk-host { border: 1px solid color-mix(in srgb, var(--fg) 18%, transparent); border-radius: 12px; overflow: hidden; }
+.ftk-host img { width: 100%; height: auto; aspect-ratio: 915 / 352; display: block; }
+.ftk-host-txt { padding: 12px 14px 14px; }
 .ftk-host .nm { font-weight: 700; text-wrap: balance; }
-.ftk-host .ds { color: var(--muted); font-size: 0.9rem; margin-top: 4px; text-wrap: balance; }
+.ftk-host p { color: var(--muted); margin: 6px 0 0; text-wrap: pretty; }
