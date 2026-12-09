@@ -2265,8 +2265,8 @@ a.gh-badge:hover { background: color-mix(in srgb, var(--gold) 12%, transparent);
 .gh-sys-photos figcaption span { color: var(--muted); }
 
 /* ── NFL Podcast tab (Fake Takes: NFL) ─────────────────────────────────── */
-.ftk-note { border-left: 4px solid var(--accent); padding: 4px 0 4px 16px; margin: 8px 0 24px; max-width: 70ch; }
-.ftk-note p { margin: 0 0 10px; }
+.ftk-note { border-left: 4px solid var(--accent); padding: 4px 0 4px 16px; margin: 8px 0 24px; }   /* full content width, like the rest of the page (Ronjan 12/9) */
+.ftk-note p { margin: 0 0 10px; text-wrap: pretty; }
 .ftk-note .ftk-sign { font-weight: 700; margin: 0; }
 .ftk-h { font-size: 1.15rem; margin: 0 0 10px; }
 .ftk-player { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; overflow: hidden; max-width: 960px; }
