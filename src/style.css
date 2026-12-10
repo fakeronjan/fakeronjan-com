@@ -2286,3 +2286,61 @@ a.gh-badge:hover { background: color-mix(in srgb, var(--gold) 12%, transparent);
 .ftk-host-txt { padding: 12px 14px 14px; }
 .ftk-host .nm { font-weight: 700; text-wrap: balance; }
 .ftk-host p { color: var(--muted); margin: 6px 0 0; text-wrap: pretty; }
+
+/* ── Fleet tables: no sideways scroll at any width (12/9/2026) ─────────────
+   Cells are nowrap by default, so long team names, matchups and last-game
+   lines forced every table wider than tablets and phones. Below 1100px all
+   cells may wrap at spaces (balanced, so no orphan words; js/sports-fold.js
+   keeps hyphenated seasons, records and names whole). Kept at the end so it
+   wins the cascade. */
+@media (max-width: 1100px) {
+  .sport-table th, .sport-table td { white-space: normal; text-wrap: balance; }
+}
+@media (max-width: 640px) {
+  .sport-table .dim-pct { display: block; }
+  .sport-page .sport-table-wrap:has(table) { padding-left: 0.5rem; padding-right: 0.5rem; }
+}
+
+/* ── Fleet tables: folded columns (js/sports-fold.js, 12/9/2026) ────────────
+   Below a table's fold width, secondary columns show as small lines under
+   another column (.fold-under), stack into one column (.fold-line), or step
+   out (.fold-hide). Above it the table is unchanged. */
+.fold-sub, .fold-lab, .fold-narrow { display: none; }
+.fold-sub { text-align: left; white-space: normal; text-wrap: pretty; }
+.fold-sub * { white-space: normal !important; }
+.fold-under { font-size: 0.78em; font-weight: 400; color: var(--muted); margin-top: 0.15rem; line-height: 1.35; }
+.fold-line { margin-top: 0.35rem; }
+.fold-lab { font-size: 0.72em; color: var(--muted); min-width: 2.4em; margin-right: 0.25rem; font-weight: 600; }
+@media (max-width: 1300px) {
+  .fold-at-1300 .fold-src, .fold-at-1300 .fold-hide { display: none !important; }
+  .fold-at-1300 .fold-sub { display: block; }
+  .fold-at-1300 .fold-lab { display: inline-block; }
+  .fold-at-1300 .fold-wide { display: none; }
+  .fold-at-1300 .fold-narrow { display: inline; }
+}
+@media (max-width: 1100px) {
+  .fold-at-1100 .fold-src, .fold-at-1100 .fold-hide { display: none !important; }
+  .fold-at-1100 .fold-sub { display: block; }
+  .fold-at-1100 .fold-lab { display: inline-block; }
+  .fold-at-1100 .fold-wide { display: none; }
+  .fold-at-1100 .fold-narrow { display: inline; }
+  .fold-at-1100 .grid-table.sport-table { width: 100%; table-layout: auto; }
+  .fold-names-1100 .sport-table td, .fold-names-1100 .sport-table td a, .fold-names-1100 .sport-table td span { white-space: normal !important; text-wrap: balance; }
+}
+@media (max-width: 640px) {
+  .fold-at-640 .fold-src, .fold-at-640 .fold-hide { display: none !important; }
+  .fold-at-640 .fold-sub { display: block; }
+  .fold-at-640 .fold-lab { display: inline-block; }
+  .fold-at-640 .fold-wide { display: none; }
+  .fold-at-640 .fold-narrow { display: inline; }
+  .fold-names-640 .sport-table td, .fold-names-640 .sport-table td a, .fold-names-640 .sport-table td span { white-space: normal !important; text-wrap: balance; }
+  .sport-table .fold-sub.col-hide-mobile { display: none; }
+}
+.fold-names-640 .sport-table .player-cell, .fold-names-1100 .sport-table .player-cell { min-width: 0; }
+@media (max-width: 420px) {
+  .sport-table th, .sport-table td { padding-left: 0.35rem; padding-right: 0.35rem; }
+}
+@media (max-width: 640px) {
+  .sport-table th.drought-stack { width: auto; min-width: 4rem; }
+}
+.sport-table th span.nobr.nobr, .sport-table td span.nobr.nobr { white-space: nowrap !important; }
