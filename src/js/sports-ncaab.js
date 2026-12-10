@@ -86,12 +86,21 @@
       : '<span class="finish-badge conf-pill">' + conf + "</span>";
   }
 
-  // NCAA tournament column: how far the team got (as of the snapshot), in the fleet's finish-badge
-  // styles. 👑 / 🥈 like SALAAM's CFP honors; 🏆 stays reserved for conference titles (see confBadge).
+  // Tournament column: how far the team got (as of the snapshot) in the NCAA tournament, or in
+  // the NIT (WNIT on the women's page: data-nit on #sportPage), in the fleet's finish-badge
+  // styles. 👑 / 🥈 like SALAAM's CFP honors; the NIT title gets 🏆 like NBA's Cup.
+  var NIT = page.dataset.nit || "NIT";
   var ROUND_LABEL = { F4: "Final 4\uFE0F\u20E3", E8: "Elite 8\uFE0F\u20E3", S16: "Sweet 16", R32: "R32", R64: "R64", FF: "First Four" };
   function tournamentBadge(code) {
+    if (!code) return "";
     if (code === "CH") return '<span class="finish-badge finish-champion">NCAA 👑</span>';
     if (code === "RU") return '<span class="finish-badge finish-runner">NCAA 🥈</span>';
+    if (code === "NIT-CH") return '<span class="finish-badge finish-champion">' + NIT + " 🏆</span>";
+    if (code === "NIT-RU") return '<span class="finish-badge finish-runner">' + NIT + " 🥈</span>";
+    if (code.indexOf("NIT-") === 0) {
+      var r = code.slice(4);
+      return '<span class="finish-badge finish-appearance">' + NIT + "-" + (r === "SF" ? "Semi" : r) + "</span>";
+    }
     if (ROUND_LABEL[code]) return '<span class="finish-badge finish-appearance">' + ROUND_LABEL[code] + "</span>";
     return "";
   }

@@ -69,14 +69,19 @@
     return "";
   }
 
-  // KENYON / HOLDSCLAW: how far the team got in the NCAA tournament, the pages' Tournament column
+  // KENYON / HOLDSCLAW: how far the team got in the NCAA tournament or the NIT (WNIT), the pages'
+  // Tournament column; nit = the NIT's name on that site
   var NCAAB_ROUND = { F4: "Final 4\uFE0F\u20E3", E8: "Elite 8\uFE0F\u20E3", S16: "Sweet 16", R32: "R32", R64: "R64", FF: "First Four" };
-  function badgeNCAAB(t) {
+  function badgeNCAAB(nit) { return function (t) {
     if (t.ncaa_round === "CH") return '<span class="card-badge card-badge-champion" title="National Champion">NCAA 👑</span>';
     if (t.ncaa_round === "RU") return '<span class="card-badge card-badge-runner" title="NCAA Runner-Up">NCAA 🥈</span>';
+    var c = t.ncaa_round || "";
+    if (c === "NIT-CH") return '<span class="card-badge card-badge-champion" title="' + nit + ' Champion">' + nit + " 🏆</span>";
+    if (c === "NIT-RU") return '<span class="card-badge card-badge-runner" title="' + nit + ' Runner-Up">' + nit + " 🥈</span>";
+    if (c.indexOf("NIT-") === 0) return '<span class="card-badge card-badge-appearance" title="' + nit + '">' + nit + "-" + (c.slice(4) === "SF" ? "Semi" : c.slice(4)) + "</span>";
     if (NCAAB_ROUND[t.ncaa_round]) return '<span class="card-badge card-badge-appearance" title="NCAA Tournament">' + NCAAB_ROUND[t.ncaa_round] + "</span>";
     return "";
-  }
+  }; }
 
   var ZIDANE_LEAGUE_FLAG = {
     EPL: "🏴󠁧󠁢󠁥󠁮󠁧󠁿",
@@ -409,8 +414,8 @@
       cards: [
         { slug: "nba", title: "NBA: DUNCAN ♂️🏀", sectionLabel: "Current Top 5", load: function () { return loadWLS("duncan", badgeDUNCAN); } },
         { slug: "wnba", title: "WNBA: LOBO ♀️🏀", sectionLabel: "Current Top 5", load: function () { return loadWLS("lobo", badgeLOBO); } },
-        { slug: "ncaam", title: "NCAAM: KENYON 🎓♂️🏀", stage: "Alpha", sectionLabel: "Current Top 5", load: function () { return loadWLS("kenyon", badgeNCAAB); } },
-        { slug: "ncaaw", title: "NCAAW: HOLDSCLAW 🎓♀️🏀", stage: "Alpha", sectionLabel: "Current Top 5", load: function () { return loadWLS("holdsclaw", badgeNCAAB); } },
+        { slug: "ncaam", title: "NCAAM: KENYON 🎓♂️🏀", stage: "Alpha", sectionLabel: "Current Top 5", load: function () { return loadWLS("kenyon", badgeNCAAB("NIT")); } },
+        { slug: "ncaaw", title: "NCAAW: HOLDSCLAW 🎓♀️🏀", stage: "Alpha", sectionLabel: "Current Top 5", load: function () { return loadWLS("holdsclaw", badgeNCAAB("WNIT")); } },
         { slug: "intlbasketball", hidden: true, title: "Men Intl: CARMELO 🌍🏀", stage: "Alpha", sectionLabel: "Current Top 5", load: function () { return loadWLS("carmelo", badgeCARMELO, { nameLabel: "Country", showLast: true, hideRecord: true }); } },
       ],
     },
