@@ -154,7 +154,7 @@
   // (same test the sites use to open on their Playoffs tab), the card ranks
   // the Top 5 by title odds and shows playoff records.
   // Repos whose cards show team-color circles (js/team-colors-*.js).
-  var COLOR_LEAGUE = { lobo: "WNBA", duncan: "NBA", dillon: "NFL", salaam: "CFB", sakic: "NHL", griffey: "MLB", cobi: "MLS", zidane: "EURO" };
+  var COLOR_LEAGUE = { lobo: "WNBA", duncan: "NBA", kenyon: "CBB", holdsclaw: "CBB", dillon: "NFL", salaam: "CFB", sakic: "NHL", griffey: "MLB", cobi: "MLS", zidane: "EURO" };
 
   var PLAYOFF_ODDS_REPOS = { duncan: 1, lobo: 1, dillon: 1, salaam: 1, griffey: 1, sakic: 1, cobi: 1 };
 
@@ -262,7 +262,10 @@
       var seasonComplete = false;
       if (repo === "cobi") seasonComplete = (d.teams || []).some(function (t) { return t.mls_cup_finish === "Champion"; });
       else if (repo === "zidane") seasonComplete = (d.teams || []).some(function (t) { return t.cl_finish === "Champion"; });
-      return withTeams(d.teams, d.updated, latestSeason, seasonComplete, live);
+      // KENYON / HOLDSCLAW: done once a national champion is crowned; the last game day, not the run day
+      var ncaab = repo === "kenyon" || repo === "holdsclaw";
+      if (ncaab) seasonComplete = (d.teams || []).some(function (t) { return t.ncaa_status === 2; });
+      return withTeams(d.teams, ncaab ? d.date : d.updated, latestSeason, seasonComplete, live);
     });
   }
 
