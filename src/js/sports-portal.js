@@ -408,8 +408,8 @@
       cards: [
         { slug: "nba", title: "NBA: DUNCAN ♂️🏀", sectionLabel: "Current Top 5", load: function () { return loadWLS("duncan", badgeDUNCAN); } },
         { slug: "wnba", title: "WNBA: LOBO ♀️🏀", sectionLabel: "Current Top 5", load: function () { return loadWLS("lobo", badgeLOBO); } },
-        { slug: "ncaam", title: "NCAAM: KENYON 🎓♂️🏀", sectionLabel: "Current Top 5", load: function () { return loadWLS("kenyon", badgeNCAAB); } },
-        { slug: "ncaaw", title: "NCAAW: HOLDSCLAW 🎓♀️🏀", sectionLabel: "Current Top 5", load: function () { return loadWLS("holdsclaw", badgeNCAAB); } },
+        { slug: "ncaam", title: "NCAAM: KENYON 🎓♂️🏀", stage: "Alpha", sectionLabel: "Current Top 5", load: function () { return loadWLS("kenyon", badgeNCAAB); } },
+        { slug: "ncaaw", title: "NCAAW: HOLDSCLAW 🎓♀️🏀", stage: "Alpha", sectionLabel: "Current Top 5", load: function () { return loadWLS("holdsclaw", badgeNCAAB); } },
         { slug: "intlbasketball", hidden: true, title: "Men Intl: CARMELO 🌍🏀", stage: "Alpha", sectionLabel: "Current Top 5", load: function () { return loadWLS("carmelo", badgeCARMELO, { nameLabel: "Country", showLast: true, hideRecord: true }); } },
       ],
     },
