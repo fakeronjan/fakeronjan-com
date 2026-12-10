@@ -1,7 +1,7 @@
 <nav class="fleet-nav">
   <div class="fleet-nav-inner">
     <a class="fleet-nav-home{% if page.url == "/sports/" %} active{% endif %}" href="/sports/">📊 ALL SPORTS</a>
-    {% for group in sportsFleet %}
+    {% for group in sportsFleet %}{% if group.leagues | rejectattr("hidden") | length %}
     <div class="fleet-nav-group">
       <div class="fleet-nav-category{% if group.leagues | groupHasSlug(currentSport) %} active{% endif %}">{{ group.emoji }} {{ group.category }}</div>
       <div class="fleet-nav-leagues">
@@ -10,6 +10,6 @@
         {% endif %}{% endfor %}
       </div>
     </div>
-    {% endfor %}
+    {% endif %}{% endfor %}
   </div>
 </nav>

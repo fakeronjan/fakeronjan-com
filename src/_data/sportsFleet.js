@@ -3,7 +3,8 @@
 // shared reference pattern every migrated sport page reuses going forward.
 // hidden: true keeps a league out of the navbar (its page stays live at its URL).
 // CARMELO / ICHIRO / FORSBERG are hidden outside their big international
-// tournaments (2026-10-04); delete the flag to bring one back.
+// tournaments (2026-10-04); The Challenge (LAVIN) is hidden from 2026-12-10.
+// Delete the flag to bring one back. A category with every league hidden drops out.
 module.exports = [
   {
     category: "Basketball",
@@ -57,6 +58,6 @@ module.exports = [
   {
     category: "Reality TV",
     emoji: "📺",
-    leagues: [{ slug: "thechallenge", label: "The Challenge" }],
+    leagues: [{ slug: "thechallenge", label: "The Challenge", hidden: true }],
   },
 ];
