@@ -101,6 +101,7 @@
       var r = code.slice(4);
       return '<span class="finish-badge finish-appearance">' + NIT + "-" + (r === "SF" ? "Semi" : r) + "</span>";
     }
+    if (code === "F4") return '<span class="finish-badge finish-bronze">' + ROUND_LABEL.F4 + "</span>";   // bronze, after gold and silver
     if (ROUND_LABEL[code]) return '<span class="finish-badge finish-appearance">' + ROUND_LABEL[code] + "</span>";
     return "";
   }
@@ -634,6 +635,198 @@
   tsSeasonSelect.addEventListener("change", function () { renderTeamTable(); writeUrl(); });
   tsDateTypeSelect.addEventListener("change", function () { renderTeamTable(); writeUrl(); });
 
+
+  // ═══════════════════════════════ National Champions ═══════════════════════════════
+  // Ported from sports-ncaafb.js: champion and runner-up with their ratings, the title game's
+  // score, and (college basketball only) the other two Final Four teams by name.
+
+  var historyTableWrap = document.getElementById("historyTableWrap");
+  var historyConfSelect = document.getElementById("historyConf");
+  state.historyConf = ALL;
+
+  function loadChampions() {
+    return getJson("/champions.json")
+      .then(function (data) {
+        state.championsData = data;
+        var confs = {};
+        (data.NCAA || []).forEach(function (e) {
+          [e.champion, e.runner_up].concat(e.final_four || []).filter(Boolean).forEach(function (t) { if (t.conference) confs[t.conference] = 1; });
+        });
+        state.historyConf = fillConfSelect(historyConfSelect, Object.keys(confs), state.historyConf);
+        renderChampions();
+      })
+      .catch(function () {
+        historyTableWrap.innerHTML = '<p class="sport-error">Could not load champions</p>';
+      });
+  }
+
+  function teamLink(slug, label, season) {
+    return '<span class="team-link linked" data-team-slug="' + slug + '" data-season="' + season + '">' + label + "</span>";
+  }
+
+  function teamNameHtml(t, season) {
+    var conf = confBadge(t.conference, !!t.conference_champ);
+    var cnt = t.title_count
+      ? ' <span class="dim-pct">(' + t.title_count + " 👑)</span>"
+      : t.runner_up_count
+      ? ' <span class="dim-pct">(' + t.runner_up_count + " 🥈)</span>"
+      : "";
+    return '<div class="sport-champ-name">' + teamLink(t.team, t.display_name || t.team, season) + cnt + "</div><div class=\"sport-champ-conf\">" + conf + "</div>";
+  }
+
+  // 5-cell single-team row (team / Rating[+OVR rank] / OFF[+rank] / DEF[+rank] / W-L)
+  function teamCells(t, bg, season) {
+    if (!t) return '<td class="' + bg + ' sport-dim-dash" style="text-align:center" colspan="5">-</td>';
+    return (
+      '<td class="' + bg + ' team-cell">' + teamNameHtml(t, season) + "</td>" +
+      '<td class="' + bg + ' rating-cell col-od">' + fmtOD(t.rating, t.rank) + "</td>" +
+      '<td class="' + bg + ' rating-cell col-od col-hide-mobile">' + fmtOD(t.rating_o, t.rank_o) + "</td>" +
+      '<td class="' + bg + ' rating-cell col-od col-hide-mobile">' + fmtOD(t.rating_d, t.rank_d) + "</td>" +
+      '<td class="' + bg + ' col-hide-mobile col-record">' + fmtRecordSmart(t.regular_record, t.playoff_record, t.record) + "</td>"
+    );
+  }
+
+  // The other two Final Four teams: names only, one per line
+  function finalFourCell(e) {
+    var teams = e.final_four || [];
+    if (!teams.length) return '<td class="sport-dim-dash" style="text-align:center">-</td>';
+    return '<td class="team-cell">' + teams.map(function (t) {
+      return '<div class="sport-champ-name">' + teamLink(t.team, t.display_name, e.season) + "</div>";
+    }).join("") + "</td>";
+  }
+
+  function renderChampions() {
+    if (!state.championsData) return;
+    var entries = state.championsData.NCAA || [];
+    if (state.historyConf !== ALL) {
+      entries = entries.filter(function (e) {
+        var confs = [e.champion, e.runner_up].concat(e.final_four || []).filter(Boolean).map(function (t) { return t.conference; });
+        return confs.indexOf(state.historyConf) !== -1;
+      });
+    }
+    if (!entries.length) {
+      historyTableWrap.innerHTML = '<p class="sport-loading">No champions for this filter</p>';
+      return;
+    }
+    updateDisruptedNote("championsDisrupted", entries.map(function (e) { return e.season; }));
+
+    var rows = entries.map(function (e) {
+      var seasonCell = '<td class="season-cell linked" data-season-link="' + e.season + '">' + fmtSeason(e.season) + seasonTag(e.season) + "</td>";
+      if (e.no_series) {
+        // 2019-20: the tournament was cancelled (SAKIC's 2004-05 row, MLB's 1994)
+        return '<tr class="sport-strike-row">' + seasonCell +
+          '<td colspan="12" class="sport-strike-note">NCAA tournament cancelled because of COVID-19</td></tr>';
+      }
+      return "<tr>" + seasonCell + teamCells(e.champion, "col-champ", e.season) +
+        '<td class="divider-col">' + (e.final_score || '<span class="sport-dim-dash">-</span>') + "</td>" +
+        teamCells(e.runner_up, "col-ru", e.season) + finalFourCell(e) + "</tr>";
+    }).join("");
+
+    historyTableWrap.innerHTML =
+      '<table class="sport-table"><thead><tr>' +
+      '<th class="col-rank">Season</th>' +
+      '<th class="col-champ">Champion</th><th class="col-champ col-od">Rating</th>' +
+      '<th class="col-champ col-hide-mobile col-od">OFF</th><th class="col-champ col-hide-mobile col-od">DEF</th>' +
+      '<th class="col-champ col-hide-mobile col-record">W-L</th>' +
+      '<th class="divider-col">Score</th>' +
+      '<th class="col-ru">Runner-Up</th><th class="col-ru col-od">Rating</th>' +
+      '<th class="col-ru col-hide-mobile col-od">OFF</th><th class="col-ru col-hide-mobile col-od">DEF</th>' +
+      '<th class="col-ru col-hide-mobile col-record">W-L</th>' +
+      "<th>Final Four</th>" +
+      "</tr></thead><tbody>" + rows + "</tbody></table>";
+    attachLinks(historyTableWrap);
+  }
+
+  historyConfSelect.addEventListener("change", function () { state.historyConf = historyConfSelect.value; renderChampions(); writeUrl(); });
+
+  // ═══════════════════════════════ GOAT Table ═══════════════════════════════
+
+  var goatNoteEl = document.getElementById("goatNote");
+  var goatTableWrap = document.getElementById("goatTableWrap");
+  var goatConfSelect = document.getElementById("goatConf");
+  state.goatMode = "ps";
+  state.goatMetric = "react";
+  state.goatConf = ALL;
+
+  function loadGoat() {
+    var names = ["goat_rs", "goat_ps", "goat_rs_o", "goat_rs_d", "goat_ps_o", "goat_ps_d"];
+    return Promise.all(names.map(function (n) { return getJson("/" + n + ".json"); })).then(function (res) {
+      state.goatData = { rs: res[0], ps: res[1], rs_o: res[2], rs_d: res[3], ps_o: res[4], ps_d: res[5] };
+      var confs = {};
+      res.forEach(function (list) { list.forEach(function (t) { if (t.conference) confs[t.conference] = 1; }); });
+      state.goatConf = fillConfSelect(goatConfSelect, Object.keys(confs), state.goatConf);
+      renderGoat();
+    }).catch(function () {
+      goatTableWrap.innerHTML = '<p class="sport-error">Could not load GOAT table</p>';
+    });
+  }
+
+  function goatPick() {
+    if (state.goatMetric === "o") {
+      return { data: state.goatData[state.goatMode === "rs" ? "rs_o" : "ps_o"], field: "rating_o", header: "Offense" };
+    }
+    if (state.goatMetric === "d") {
+      return { data: state.goatData[state.goatMode === "rs" ? "rs_d" : "ps_d"], field: "rating_d", header: "Defense" };
+    }
+    return { data: state.goatData[state.goatMode], field: "rating", header: "Rating" };
+  }
+
+  function renderGoat() {
+    if (!state.goatData) return;
+    var pick = goatPick();
+    var GOAT_METRICS = [
+      { field: "rating", label: "Rating" },
+      { field: "rating_o", label: "OFF" },
+      { field: "rating_d", label: "DEF" },
+    ];
+    var data = pick.data;
+    goatNoteEl.textContent = "Top " + data.length + " single-season ratings · " +
+      (state.goatMode === "rs" ? "end of regular season, all teams" : "end of playoffs, champions only");
+    var teams = state.goatConf === ALL ? data : data.filter(function (t) { return t.conference === state.goatConf; });
+    updateDisruptedNote("goatDisrupted", teams.map(function (t) { return t.season; }));
+    var barSc = barScale(teams.map(function (t) { return t[pick.field]; }));
+
+    var rows = teams.map(function (t) {
+      var metricCells = GOAT_METRICS.map(function (m) {
+        return m.field === pick.field
+          ? '<td class="col-od">' + ratingBar(t[m.field], barSc) + "</td>"
+          : '<td class="rating-cell col-od col-hide-mobile">' + fmtOD(t[m.field], null) + "</td>";
+      }).join("");
+      return (
+        "<tr>" +
+        '<td class="col-rank">' + t.rank + "</td>" +
+        '<td class="col-rank linked" data-season-link="' + t.season + '">' + fmtSeason(t.season) + seasonTag(t.season) + "</td>" +
+        '<td class="team-cell linked" data-team-slug="' + t.team + '" data-season="' + t.season + '">' + t.display_name + "</td>" +
+        '<td class="col-hide-mobile">' + confBadge(t.conference, !!t.conference_champ) + "</td>" +
+        '<td class="col-hide-mobile col-record">' + fmtRecordSmart(t.regular_record, t.playoff_record, t.record) + "</td>" +
+        metricCells +
+        '<td class="col-hide-mobile col-honors">' + tournamentBadge(t.finish) + "</td>" +
+        "</tr>"
+      );
+    }).join("");
+
+    var headerCells = GOAT_METRICS.map(function (m) {
+      return '<th class="col-od' + (m.field === pick.field ? "" : " col-hide-mobile") + '">' + m.label + "</th>";
+    }).join("");
+
+    goatTableWrap.innerHTML =
+      '<table class="sport-table"><thead><tr>' +
+      '<th class="col-rank">All-time rank</th><th class="col-rank">Season</th><th>Team</th>' +
+      '<th class="col-hide-mobile">Conf</th><th class="col-hide-mobile col-record">W-L</th>' +
+      headerCells +
+      '<th class="col-hide-mobile col-honors">Tournament</th>' +
+      "</tr></thead><tbody>" + rows + "</tbody></table>";
+    attachLinks(goatTableWrap);
+  }
+
+  goatConfSelect.addEventListener("change", function () { state.goatConf = goatConfSelect.value; renderGoat(); writeUrl(); });
+  buildPills("goatMetricPills", state.goatMetric, function (v) { state.goatMetric = v; renderGoat(); writeUrl(); }, [
+    { value: "react", label: "Rating (overall)" }, { value: "o", label: "Offense only" }, { value: "d", label: "Defense only" },
+  ]);
+  buildPills("goatModePills", state.goatMode, function (v) { state.goatMode = v; renderGoat(); writeUrl(); }, [
+    { value: "rs", label: "End of regular season" }, { value: "ps", label: "End of playoffs" },
+  ]);
+
   // ═══════════════════════════════ URL state ═══════════════════════════════
 
   var U = window.SportUrl;
@@ -646,6 +839,32 @@
   }
 
   var URL_TABS = {
+    "league-history": {
+      query: function (add) {
+        if (state.historyConf !== ALL) add("conf", confSlug(state.historyConf));
+      },
+      apply: function (p) {
+        state.historyConf = confFromSlug(historyConfSelect, p.get("conf"));
+        historyConfSelect.value = state.historyConf;
+        if (state.championsData) renderChampions();
+      },
+    },
+    "goat": {
+      query: function (add) {
+        if (state.goatMode === "rs") add("mode", "rs");
+        if (state.goatMetric !== "react") add("metric", state.goatMetric);
+        if (state.goatConf !== ALL) add("conf", confSlug(state.goatConf));
+      },
+      apply: function (p) {
+        state.goatMode = p.get("mode") === "rs" ? "rs" : "ps";
+        state.goatMetric = U.pick(p.get("metric"), ["o", "d"], "react");
+        state.goatConf = confFromSlug(goatConfSelect, p.get("conf"));
+        goatConfSelect.value = state.goatConf;
+        U.setPills("goatModePills", state.goatMode);
+        U.setPills("goatMetricPills", state.goatMetric);
+        if (state.goatData) renderGoat();
+      },
+    },
     "standings": {
       query: function (add) {
         if (!state.season) return;
@@ -731,6 +950,8 @@
     var ready = {
       "standings": loadSeason(data.seasons[0]),
       "team-summary": Promise.resolve(),
+      "league-history": loadChampions(),
+      "goat": loadGoat(),
     };
     url.start(ready, [ready["standings"]]);
   }).catch(function () {

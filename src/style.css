@@ -6,6 +6,8 @@
   --accent-2: #be185d;
   --muted: #666;
   --gold: #c8a84b;
+  --silver: #c3c8ce;
+  --bronze: #cd7f32;
   --silver: #868e97;
   --bronze: #b0703c;
   --platinum: #6f8aa3;
@@ -991,9 +993,9 @@ footer {
 }
 .finish-badge.conf-pill { background: color-mix(in srgb, var(--fg) 6%, transparent); color: var(--muted); }
 .finish-badge.finish-champion { background: var(--gold); color: #1a1a1a; }
-.finish-badge.finish-runner { background: color-mix(in srgb, var(--fg) 12%, transparent); color: var(--fg); }
+.finish-badge.finish-runner { background: var(--silver); color: #1a1a1a; }   /* silver, beside gold and bronze */
 .finish-badge.finish-appearance { background: color-mix(in srgb, var(--fg) 5%, transparent); color: var(--muted); font-weight: 500; }
-.finish-badge.finish-bronze { background: #cd7f32; color: #fff; }
+.finish-badge.finish-bronze { background: var(--bronze); color: #fff; }
 /* ZIDANE: domestic league + Champions League + domestic cup all won same season */
 /* ZIDANE's Treble (domestic + CL + domestic cup) and COBI's Double
    (MLS Cup + Supporters' Shield same season) - same gold-gradient treatment. */
@@ -1668,7 +1670,8 @@ table.top5 td.rating, table.top5 th.col-rating { color: var(--accent); font-weig
   vertical-align: 1px;
 }
 .card-badge-champion { background: color-mix(in srgb, var(--gold) 20%, transparent); color: #8a6d1e; padding: 0 0.25rem; border-radius: 3px; border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); font-weight: 700; }
-.card-badge-runner   { background: color-mix(in srgb, var(--fg) 6%, transparent); color: var(--muted); padding: 0 0.25rem; border-radius: 3px; border: 1px solid color-mix(in srgb, var(--fg) 15%, transparent); font-weight: 700; }
+.card-badge-runner   { background: color-mix(in srgb, var(--silver) 30%, transparent); color: color-mix(in srgb, var(--fg) 75%, var(--silver)); padding: 0 0.25rem; border-radius: 3px; border: 1px solid color-mix(in srgb, var(--silver) 80%, transparent); font-weight: 700; }
+.card-badge-bronze   { background: color-mix(in srgb, var(--bronze) 18%, transparent); color: #9a5a1f; padding: 0 0.25rem; border-radius: 3px; border: 1px solid color-mix(in srgb, var(--bronze) 45%, transparent); font-weight: 700; }
 .card-badge-double   { background: var(--accent); color: var(--accent-2); padding: 0 0.25rem; border-radius: 3px; font-weight: 800; }
 .card-badge-shield   { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); padding: 0 0.25rem; border-radius: 3px; border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); font-weight: 700; }
 .card-badge-bronze   { background: color-mix(in srgb, #cd7f32 15%, transparent); color: #8a5a1a; padding: 0 0.25rem; border-radius: 3px; border: 1px solid color-mix(in srgb, #cd7f32 35%, transparent); font-weight: 700; }
@@ -2311,6 +2314,9 @@ a.gh-badge:hover { background: color-mix(in srgb, var(--gold) 12%, transparent);
 .fold-under { font-size: 0.78em; font-weight: 400; color: var(--muted); margin-top: 0.15rem; line-height: 1.35; }
 .fold-line { margin-top: 0.35rem; }
 .fold-lab { font-size: 0.72em; color: var(--muted); min-width: 2.4em; margin-right: 0.25rem; font-weight: 600; }
+@media (max-width: 1500px) {
+  .fold-names-1500 .sport-table td, .fold-names-1500 .sport-table td a, .fold-names-1500 .sport-table td span { white-space: normal !important; text-wrap: balance; }
+}
 @media (max-width: 1300px) {
   .fold-at-1300 .fold-src, .fold-at-1300 .fold-hide { display: none !important; }
   .fold-at-1300 .fold-sub { display: block; }

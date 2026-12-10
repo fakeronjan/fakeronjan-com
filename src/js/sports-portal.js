@@ -79,6 +79,7 @@
     if (c === "NIT-CH") return '<span class="card-badge card-badge-champion" title="' + nit + ' Champion">' + nit + " 🏆</span>";
     if (c === "NIT-RU") return '<span class="card-badge card-badge-runner" title="' + nit + ' Runner-Up">' + nit + " 🥈</span>";
     if (c.indexOf("NIT-") === 0) return '<span class="card-badge card-badge-appearance" title="' + nit + '">' + nit + "-" + (c.slice(4) === "SF" ? "Semi" : c.slice(4)) + "</span>";
+    if (c === "F4") return '<span class="card-badge card-badge-bronze" title="NCAA Final Four">' + NCAAB_ROUND.F4 + "</span>";
     if (NCAAB_ROUND[t.ncaa_round]) return '<span class="card-badge card-badge-appearance" title="NCAA Tournament">' + NCAAB_ROUND[t.ncaa_round] + "</span>";
     return "";
   }; }

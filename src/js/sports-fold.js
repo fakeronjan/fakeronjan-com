@@ -23,6 +23,9 @@
       merge: { cols: ['Gold', 'Silver', 'Bronze'], labels: ['🥇', '🥈', '🥉'], head: 'Podium' }, hideAfter: 'Silver', names: 640 },
     { sel: '#historyTableWrap', at: 1300, when: has('3rd Place'),
       merge: { cols: ['Champion', 'Runner-Up', '3rd Place'], labels: ['1st', '2nd', '3rd'], head: 'Podium' }, hideAfter: 'Runner-Up', names: 640 },
+    // NCAAM/NCAAW: the runner-up and the other two Final Four teams under the champion
+    { sel: '#historyTableWrap', at: 1300, when: has('Final Four'),
+      under: [['Runner-Up', 'Champion'], ['Final Four', 'Champion', false, 'Final Four']], hideAfter: 'Runner-Up', names: 1500 },
     // League history, champion and runner-up: the runner-up under the champion, its stats out
     { sel: '#historyTableWrap', at: 1300, under: [['Runner-Up', 'Champion']], hideAfter: 'Runner-Up', names: 640 },
     // Matchups: Juice under the matchup, the odds under the pick
