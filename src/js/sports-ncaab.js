@@ -42,6 +42,23 @@
     return (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + "/" + d.getUTCFullYear();
   }
 
+  function fmtRecordSmart(reg, playoff, fallback) {
+    var top = fmtRecord(reg || fallback);
+    var pm = playoff ? playoff.match(/^(\d+)-(\d+)$/) : null;
+    var hasPlayoffs = pm && (parseInt(pm[1], 10) + parseInt(pm[2], 10) > 0);
+    if (!hasPlayoffs) return top;
+    return top + '<div class="sub-line">' + playoff + "</div>";
+  }
+
+  // Seasons are stored as the calendar year of the NCAA tournament (e.g. 2025 =
+  // the 2024-25 season, which finished in April 2025). Display as "2024-25", like NBA/NHL.
+  function fmtSeason(s) {
+    var n = parseInt(s, 10);
+    if (isNaN(n)) return s;
+    var yy = String(n).slice(-2);
+    return (n - 1) + "-" + yy;
+  }
+
   function fmtRecord(rec) {
     if (!rec || rec === "-") return "0-0";
     var m = rec.match(/^(\d+)-(\d+)$/);
@@ -52,8 +69,28 @@
     return rec + ' <span class="dim-pct">(' + pct + ")</span>";
   }
 
-  function confBadge(conf) {
-    return conf ? '<span class="finish-badge conf-pill">' + conf + "</span>" : "";
+  // Conference name -> compact badge label, like SALAAM's CONF_SHORT (same abbreviations)
+  var CONF_SHORT = { "Big Ten": "B1G", "Ind": "IND", "American": "AAC", "CUSA": "C-USA", "Sun Belt": "SBC" };
+  function shortConf(c) { return CONF_SHORT[c] || c; }
+
+  // Conference badge - gold+trophy when the team won that season's conference
+  // title (the official regular-season title, shared on ties), plain pill otherwise.
+  function confBadge(rawConf, isChamp) {
+    if (!rawConf) return "";
+    var conf = shortConf(rawConf);
+    return isChamp
+      ? '<span class="finish-badge finish-champion">' + conf + " 🏆</span>"
+      : '<span class="finish-badge conf-pill">' + conf + "</span>";
+  }
+
+  // NCAA tournament honors, like SALAAM's CFP honors: 👑 = national title,
+  // 🥈 = runner-up, App. = played in the tournament. 🏆 stays reserved for
+  // conference titles (see confBadge).
+  function honorsBadge(status, appearance) {
+    if (status === 2) return '<span class="finish-badge finish-champion">NCAA 👑</span>';
+    if (status === 1) return '<span class="finish-badge finish-runner">NCAA 🥈</span>';
+    if (appearance === 1) return '<span class="finish-badge finish-appearance">NCAA App.</span>';
+    return "";
   }
 
   function fmtOD(rating, rank) {
@@ -108,7 +145,7 @@
   function seasonTag(season) {
     var info = state.disruptedSeasons[String(season)];
     if (!info) return "";
-    return '<div class="season-tag-line"><span class="short-season-tag tag-' + (info.category || "covid") + '" title="' +
+    return '<div class="season-tag-line"><span class="short-season-tag tag-' + (info.category || "labor") + '" title="' +
       info.note + '">' + info.tag.toUpperCase() + "</span></div>";
   }
 
@@ -120,7 +157,7 @@
       var key = String(s), info = state.disruptedSeasons[key];
       if (seen[key] || !info) return;
       seen[key] = true;
-      items.push('<li><span class="short-season-tag tag-' + (info.category || "covid") + '">' + info.tag.toUpperCase() + "</span>" + info.note + "</li>");
+      items.push('<li><span class="short-season-tag tag-' + (info.category || "labor") + '">' + info.tag.toUpperCase() + "</span>" + info.note + "</li>");
     });
     el.hidden = !items.length;
     el.innerHTML = items.length ? "<strong>Disrupted seasons in this view:</strong><ul>" + items.join("") + "</ul>" : "";
@@ -278,13 +315,14 @@
           '<td class="col-rank">' + fmtRankMove(t.rank, prev ? prev.rank : null) + "</td>" +
           '<td class="col-rank col-hide-mobile">' + fmtRankMove(t.conf_rank, prevConfRank) + "</td>" +
           '<td class="team-cell linked" data-team-slug="' + t.team + '" data-season="' + season + '">' + t.display_name + "</td>" +
-          '<td class="col-hide-mobile">' + confBadge(t.conference) + "</td>" +
-          '<td class="col-record">' + fmtRecord(t.record) + "</td>" +
+          '<td class="col-hide-mobile">' + confBadge(t.conference, !!t.conference_champ) + "</td>" +
+          '<td class="col-record">' + fmtRecordSmart(t.regular_record, t.playoff_record, t.record) + "</td>" +
           "<td>" + ratingBar(t.rating, barSc) + "</td>" +
           '<td class="rating-cell col-od col-hide-mobile">' + fmtOD(t.rating_o, t.rank_o) + "</td>" +
           '<td class="rating-cell col-od col-hide-mobile">' + fmtOD(t.rating_d, t.rank_d) + "</td>" +
           '<td class="col-last-match">' + renderLastMatch(t.last_match, season, isStale) +
           (t.last_match_date ? '<div class="sub-line-italic">' + t.last_match_date + "</div>" : "") + "</td>" +
+          '<td class="col-hide-mobile col-honors">' + honorsBadge(t.ncaa_status, t.ncaa_appearance) + "</td>" +
           "</tr>"
         );
       }).join("");
@@ -294,7 +332,7 @@
         '<th class="col-rank">OVR #</th><th class="col-rank col-hide-mobile">Conf #</th><th>Team</th>' +
         '<th class="col-hide-mobile">Conf</th><th class="col-record">W-L (Pct)</th><th>Rating</th>' +
         '<th class="col-hide-mobile col-od">OFF</th><th class="col-hide-mobile col-od">DEF</th>' +
-        '<th class="col-last-match">Last Game</th>' +
+        '<th class="col-last-match">Last Game</th><th class="col-hide-mobile col-honors">Honors</th>' +
         "</tr></thead><tbody>" + rows + "</tbody></table>";
       attachLinks(standingsTableWrap);
     }).catch(function () {
@@ -383,7 +421,7 @@
     return p.then(function (d) {
       var seasons = Object.keys(d.seasons).sort().reverse();
       var prev = wantSeason || tsSeasonSelect.value;
-      tsSeasonSelect.innerHTML = seasons.map(function (s) { return '<option value="' + s + '">' + s + "</option>"; }).join("");
+      tsSeasonSelect.innerHTML = seasons.map(function (s) { return '<option value="' + s + '">' + fmtSeason(s) + "</option>"; }).join("");
       tsSeasonSelect.value = prev && seasons.indexOf(prev) !== -1 ? prev : (seasons[0] || "");
       return renderTeamTable();
     }).catch(function () {
@@ -448,30 +486,31 @@
       var barSc = barScale(rows.map(function (g) { return g.rating; }));
       var html = rows.slice().reverse().map(function (g) {
         var era = g.display_name !== d.display_name ? g.display_name : "";
-        var seasonCell = era ? g.season + '<div class="sub-line-italic">' + era + "</div>" : g.season;
-        var dateCell = g.eor ? "Selection Sunday" + '<div class="sub-line-italic">' + g.date + "</div>"
-          : g.final ? "Final" + '<div class="sub-line-italic">' + g.date + "</div>" : g.date;
+        var seasonCell = era ? fmtSeason(g.season) + '<div class="sub-line-italic">' + era + "</div>" : fmtSeason(g.season);
+        var dateLabel = g.eor ? "End of regular season" : g.final ? "End of playoffs" : "";
+        var dateCell = dateLabel ? g.date + '<div class="sub-line-italic">' + dateLabel + "</div>" : g.date;
         return (
           "<tr>" +
           '<td class="col-rank linked" data-season-link="' + g.season + '">' + seasonCell + (isSingle ? "" : seasonTag(g.season)) + "</td>" +
-          '<td class="sport-week-cell">' + dateCell + "</td>" +
+          '<td class="col-hide-mobile">' + dateCell + "</td>" +
           '<td class="col-last-match">' + renderLastMatch(g.last_match, g.season, !!g._isStale) + "</td>" +
-          '<td class="col-record">' + fmtRecord(g.record) + "</td>" +
+          '<td class="col-record">' + fmtRecordSmart(g.regular_record, g.playoff_record, g.record) + "</td>" +
           '<td class="col-rank">' + fmtRankMove(g.rank, g._prevRank) + "</td>" +
           '<td class="col-rank col-hide-mobile">' + fmtRankMove(g.conf_rank, g._prevConfRank) + "</td>" +
           "<td>" + ratingBar(g.rating, barSc) + "</td>" +
           '<td class="rating-cell col-od col-hide-mobile">' + fmtOD(g.rating_o, g.rank_o) + "</td>" +
           '<td class="rating-cell col-od col-hide-mobile">' + fmtOD(g.rating_d, g.rank_d) + "</td>" +
-          '<td class="col-hide-mobile">' + confBadge(g.conference) + "</td>" +
+          '<td class="col-hide-mobile">' + confBadge(g.conference, !!g.conference_champ) + "</td>" +
+          '<td class="col-hide-mobile col-honors">' + honorsBadge(g.ncaa_status, g.ncaa_appearance) + "</td>" +
           "</tr>"
         );
       }).join("");
       tsTableWrap.innerHTML =
         '<table class="sport-table"><thead><tr>' +
-        '<th class="col-rank">Season</th><th>Date</th><th class="col-last-match">Last Game</th>' +
+        '<th class="col-rank">Season</th><th class="col-hide-mobile">Date</th><th class="col-last-match">Last Game</th>' +
         '<th class="col-record">W-L (Pct)</th><th class="col-rank">OVR #</th><th class="col-rank col-hide-mobile">Conf #</th>' +
         '<th>Rating</th><th class="col-hide-mobile col-od">OFF</th><th class="col-hide-mobile col-od">DEF</th>' +
-        '<th class="col-hide-mobile">Conf</th>' +
+        '<th class="col-hide-mobile">Conf</th><th class="col-hide-mobile col-honors">Honors</th>' +
         "</tr></thead><tbody>" + html + "</tbody></table>";
       attachLinks(tsTableWrap);
     }).catch(function () {
@@ -499,19 +538,54 @@
         '" stroke="' + col + '" stroke-width="1" stroke-dasharray="3,3" stroke-opacity="0.55"/>' +
         '<text x="12" y="' + (py(v) - 3).toFixed(1) + '" font-size="9" fill="' + col + '">' + (v > 0 ? "+" : "") + v + "</text>";
     }
-    var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    var ticks = [], seen = {}, lastX = -99;
+    var clipMarks = [];
+    var _rs = -1, _rd = 0;
+    function flushClip(end) {
+      if (_rs < 0) return;
+      var midI = Math.round((_rs + end) / 2);
+      var tri = _rd > 0 ? "▲" : "▼";
+      var ty = _rd > 0 ? CTOP + 8 : CBOT - 2;
+      clipMarks.push('<text x="' + px(midI).toFixed(1) + '" y="' + ty + '" font-size="9" fill="var(--muted)" text-anchor="middle">' + tri + "</text>");
+      _rs = -1; _rd = 0;
+    }
     rows.forEach(function (r, i) {
-      var key = isSingle ? r.date.substring(0, 7) : r.season;
-      var label = isSingle ? MONTHS[parseInt(r.date.substring(5, 7), 10) - 1] : r.season;
-      if (seen[key]) return;
-      seen[key] = true;
-      var x = parseFloat(px(i).toFixed(1));
-      if (x - lastX < 24) return;
-      lastX = x;
-      ticks.push('<line x1="' + x + '" y1="' + (CBOT + 2) + '" x2="' + x + '" y2="' + (CBOT + 6) + '" stroke="var(--muted)" stroke-width="1"/>' +
-        '<text x="' + x + '" y="' + (CBOT + 16) + '" font-size="9" fill="var(--muted)" text-anchor="middle">' + label + "</text>");
+      var d = r.rating > CHART_MAX ? 1 : (r.rating < CHART_MIN ? -1 : 0);
+      if (d !== _rd) { flushClip(i - 1); if (d !== 0) { _rs = i; _rd = d; } }
     });
+    flushClip(rows.length - 1);
+
+    var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var ticks = [], xlabels = [];
+    var seen = {};
+    var lastX = -99;
+    rows.forEach(function (r, i) {
+      var key = isSingle ? r.date.substring(0, 7) : r.date.substring(0, 4);
+      var label = isSingle ? MONTHS[parseInt(r.date.substring(5, 7), 10) - 1] : r.date.substring(0, 4);
+      if (!seen[key]) {
+        seen[key] = true;
+        var x = parseFloat(px(i).toFixed(1));
+        if (x - lastX >= 24) {
+          lastX = x;
+          ticks.push('<line x1="' + x + '" y1="' + (CBOT + 2) + '" x2="' + x + '" y2="' + (CBOT + 6) + '" stroke="var(--muted)" stroke-width="1"/>');
+          xlabels.push('<text x="' + x + '" y="' + (CBOT + 16) + '" font-size="9" fill="var(--muted)" text-anchor="middle">' + label + "</text>");
+        }
+      }
+    });
+
+    var trophies = [];
+    rows.forEach(function (r, i) {
+      if (!r.ncaa_status || !r.final) return;
+      var emoji = r.ncaa_status === 2 ? "👑" : "🥈";
+      var titleText = (r.ncaa_status === 2 ? "National Champion (" : "National Runner-Up (") + r.season + ")";
+      var x = px(i);
+      var y = Math.max(14, py(r.rating) - 12);
+      trophies.push(
+        '<g style="cursor:help"><title>' + titleText + '</title>' +
+        '<rect x="' + (x - 9).toFixed(1) + '" y="' + (y - 12).toFixed(1) + '" width="18" height="18" fill="transparent"/>' +
+        '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" font-size="14" text-anchor="middle" pointer-events="none">' + emoji + "</text></g>"
+      );
+    });
+
     tsChart.innerHTML =
       '<defs><linearGradient id="lineGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="' + H + '">' +
       '<stop offset="' + (zeroY / H - 0.0001).toFixed(4) + '" stop-color="var(--accent)"/>' +
@@ -519,8 +593,9 @@
       ctxLine(D_DEFAULT) + ctxLine(-D_DEFAULT) +
       '<line x1="10" y1="' + zeroY.toFixed(1) + '" x2="' + (W - 10).toFixed(1) + '" y2="' + zeroY.toFixed(1) + '" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4,3"/>' +
       '<line x1="10" y1="' + (CBOT + 2) + '" x2="' + (W - 10).toFixed(1) + '" y2="' + (CBOT + 2) + '" stroke="var(--muted)" stroke-width="1"/>' +
-      ticks.join("") +
-      '<polyline points="' + points + '" fill="none" stroke="url(#lineGrad)" stroke-width="2.5" stroke-linejoin="round"/>';
+      ticks.join("") + xlabels.join("") +
+      '<polyline points="' + points + '" fill="none" stroke="url(#lineGrad)" stroke-width="2.5" stroke-linejoin="round"/>' +
+      clipMarks.join("") + trophies.join("");
   }
 
   tsConfSelect.addEventListener("change", function () { state.tsConf = tsConfSelect.value; populateTeamSelect(); writeUrl(); });
@@ -614,10 +689,13 @@
     state.seasonsIndex = data;
     state.disruptedSeasons = data.disrupted_seasons || {};
     document.getElementById("cbbDateRange").textContent = "Ratings include games from " + fmtDate(data.first_date) + " to " + fmtDate(data.last_date);
-    document.getElementById("cbbRefreshed").textContent = "Last refreshed: " + new Date(data.generated_at).toLocaleString(undefined, {
-      year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
-    });
-    seasonSelect.innerHTML = data.seasons.map(function (y) { return '<option value="' + y + '">' + y + "</option>"; }).join("");
+    if (data.generated_at) {
+      var refreshed = new Date(data.generated_at);
+      document.getElementById("cbbRefreshed").textContent = "Last refreshed: " + refreshed.toLocaleString(undefined, {
+        year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
+      });
+    }
+    seasonSelect.innerHTML = data.seasons.map(function (y) { return '<option value="' + y + '">' + fmtSeason(y) + "</option>"; }).join("");
     seasonSelect.value = String(data.seasons[0]);
     var ready = {
       "standings": loadSeason(data.seasons[0]),

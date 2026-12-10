@@ -69,6 +69,14 @@
     return "";
   }
 
+  // KENYON / HOLDSCLAW: NCAA tournament honors, like SALAAM's CFP badges
+  function badgeNCAAB(t) {
+    if (t.ncaa_status === 2) return '<span class="card-badge card-badge-champion" title="National Champion">NCAA 👑</span>';
+    if (t.ncaa_status === 1) return '<span class="card-badge card-badge-runner" title="NCAA Runner-Up">NCAA 🥈</span>';
+    if (t.ncaa_appearance === 1) return '<span class="card-badge card-badge-appearance" title="NCAA Tournament Appearance">NCAA</span>';
+    return "";
+  }
+
   var ZIDANE_LEAGUE_FLAG = {
     EPL: "🏴󠁧󠁢󠁥󠁮󠁧󠁿",
     "La Liga": "🇪🇸",
@@ -120,6 +128,8 @@
 
   var SEASON_FMT = {
     duncan: function (s) { return (s - 1) + "-" + String(s).slice(-2) + " season"; },
+    kenyon: function (s) { return (s - 1) + "-" + String(s).slice(-2) + " season"; },
+    holdsclaw: function (s) { return (s - 1) + "-" + String(s).slice(-2) + " season"; },
     lobo: function (s) { return s + " season"; },
     dillon: function (s) { return s + " season"; },
     salaam: function (s) { return s + " season"; },
@@ -382,7 +392,7 @@
   // ── Sections ──────────────────────────────────────────────────────────────
 
   var CADENCE_BY_SLUG = {
-    nba: "daily", wnba: "daily", nfl: "daily", ncaafb: "daily",
+    nba: "daily", wnba: "daily", ncaam: "daily", ncaaw: "daily", nfl: "daily", ncaafb: "daily",
     eurosoccer: "daily", mls: "daily", intlsoccer: "daily",
     mlb: "daily", nhl: "daily",
     intlbasketball: "daily", intlbaseball: "daily", intlhockey: "daily",
@@ -395,6 +405,8 @@
       cards: [
         { slug: "nba", title: "NBA: DUNCAN ♂️🏀", sectionLabel: "Current Top 5", load: function () { return loadWLS("duncan", badgeDUNCAN); } },
         { slug: "wnba", title: "WNBA: LOBO ♀️🏀", sectionLabel: "Current Top 5", load: function () { return loadWLS("lobo", badgeLOBO); } },
+        { slug: "ncaam", title: "NCAAM: KENYON 🎓♂️🏀", sectionLabel: "Current Top 5", load: function () { return loadWLS("kenyon", badgeNCAAB); } },
+        { slug: "ncaaw", title: "NCAAW: HOLDSCLAW 🎓♀️🏀", sectionLabel: "Current Top 5", load: function () { return loadWLS("holdsclaw", badgeNCAAB); } },
         { slug: "intlbasketball", hidden: true, title: "Men Intl: CARMELO 🌍🏀", stage: "Alpha", sectionLabel: "Current Top 5", load: function () { return loadWLS("carmelo", badgeCARMELO, { nameLabel: "Country", showLast: true, hideRecord: true }); } },
       ],
     },
