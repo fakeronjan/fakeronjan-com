@@ -69,11 +69,12 @@
     return "";
   }
 
-  // KENYON / HOLDSCLAW: NCAA tournament honors, like SALAAM's CFP badges
+  // KENYON / HOLDSCLAW: how far the team got in the NCAA tournament, the pages' Tournament column
+  var NCAAB_ROUND = { F4: "Final 4\uFE0F\u20E3", E8: "Elite 8\uFE0F\u20E3", S16: "Sweet 16", R32: "R32", R64: "R64", FF: "First Four" };
   function badgeNCAAB(t) {
-    if (t.ncaa_status === 2) return '<span class="card-badge card-badge-champion" title="National Champion">NCAA 👑</span>';
-    if (t.ncaa_status === 1) return '<span class="card-badge card-badge-runner" title="NCAA Runner-Up">NCAA 🥈</span>';
-    if (t.ncaa_appearance === 1) return '<span class="card-badge card-badge-appearance" title="NCAA Tournament Appearance">NCAA</span>';
+    if (t.ncaa_round === "CH") return '<span class="card-badge card-badge-champion" title="National Champion">NCAA 👑</span>';
+    if (t.ncaa_round === "RU") return '<span class="card-badge card-badge-runner" title="NCAA Runner-Up">NCAA 🥈</span>';
+    if (NCAAB_ROUND[t.ncaa_round]) return '<span class="card-badge card-badge-appearance" title="NCAA Tournament">' + NCAAB_ROUND[t.ncaa_round] + "</span>";
     return "";
   }
 

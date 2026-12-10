@@ -86,13 +86,13 @@
       : '<span class="finish-badge conf-pill">' + conf + "</span>";
   }
 
-  // NCAA tournament honors, like SALAAM's CFP honors: 👑 = national title,
-  // 🥈 = runner-up, App. = played in the tournament. 🏆 stays reserved for
-  // conference titles (see confBadge).
-  function honorsBadge(status, appearance) {
-    if (status === 2) return '<span class="finish-badge finish-champion">NCAA 👑</span>';
-    if (status === 1) return '<span class="finish-badge finish-runner">NCAA 🥈</span>';
-    if (appearance === 1) return '<span class="finish-badge finish-appearance">NCAA App.</span>';
+  // NCAA tournament column: how far the team got (as of the snapshot), in the fleet's finish-badge
+  // styles. 👑 / 🥈 like SALAAM's CFP honors; 🏆 stays reserved for conference titles (see confBadge).
+  var ROUND_LABEL = { F4: "Final 4\uFE0F\u20E3", E8: "Elite 8\uFE0F\u20E3", S16: "Sweet 16", R32: "R32", R64: "R64", FF: "First Four" };
+  function tournamentBadge(code) {
+    if (code === "CH") return '<span class="finish-badge finish-champion">NCAA 👑</span>';
+    if (code === "RU") return '<span class="finish-badge finish-runner">NCAA 🥈</span>';
+    if (ROUND_LABEL[code]) return '<span class="finish-badge finish-appearance">' + ROUND_LABEL[code] + "</span>";
     return "";
   }
 
@@ -307,6 +307,8 @@
     var prevP = idx > 0 ? loadSnapshot(season, snaps[idx - 1].date) : Promise.resolve(null);
     return Promise.all([loadSnapshot(season, snaps[idx].date), prevP]).then(function (res) {
       var all = res[0], prevSnap = res[1], prevDate = idx > 0 ? snaps[idx - 1].date : null;
+      // Tournament column once the season's NCAA tournament has started (hidden in the regular season)
+      var hasTourney = all.some(function (t) { return t.ncaa_round; });
       var prevByTeam = {};
       if (prevSnap) prevSnap.forEach(function (t) { prevByTeam[t.team] = { rank: t.rank, confRank: t.conf_rank, conf: t.conference }; });
       else if (state.prevSeasonFinal) prevByTeam = state.prevSeasonFinal;
@@ -334,7 +336,7 @@
           '<td class="rating-cell col-od col-hide-mobile">' + fmtOD(t.rating_d, t.rank_d) + "</td>" +
           '<td class="col-last-match">' + renderLastMatch(t.last_match, season, isStale) +
           (t.last_match_date ? '<div class="sub-line-italic">' + t.last_match_date + "</div>" : "") + "</td>" +
-          '<td class="col-hide-mobile col-honors">' + honorsBadge(t.ncaa_status, t.ncaa_appearance) + "</td>" +
+          (hasTourney ? '<td class="col-hide-mobile col-honors">' + tournamentBadge(t.ncaa_round) + "</td>" : "") +
           "</tr>"
         );
       }).join("");
@@ -344,7 +346,7 @@
         '<th class="col-rank">OVR #</th><th class="col-rank col-hide-mobile">Conf #</th><th>Team</th>' +
         '<th class="col-hide-mobile">Conf</th><th class="col-record">W-L (Pct)</th><th>Rating</th>' +
         '<th class="col-hide-mobile col-od">OFF</th><th class="col-hide-mobile col-od">DEF</th>' +
-        '<th class="col-last-match">Last Game</th><th class="col-hide-mobile col-honors">Honors</th>' +
+        '<th class="col-last-match">Last Game</th>' + (hasTourney ? '<th class="col-hide-mobile col-honors">Tournament</th>' : "") +
         "</tr></thead><tbody>" + rows + "</tbody></table>";
       attachLinks(standingsTableWrap);
     }).catch(function () {
@@ -494,6 +496,7 @@
       updateDisruptedNote("tsDisruptedTop", isSingle ? seasonsList : []);
       updateDisruptedNote("tsDisruptedBottom", isSingle ? [] : seasonsList);
       var barSc = barScale(rows.map(function (g) { return g.rating; }));
+      var hasTourney = rows.some(function (g) { return g.ncaa_round; });
       var html = rows.slice().reverse().map(function (g) {
         var era = g.display_name !== d.display_name ? g.display_name : "";
         // All-seasons view: the team's circle for that year beside the season.
@@ -514,7 +517,7 @@
           '<td class="rating-cell col-od col-hide-mobile">' + fmtOD(g.rating_o, g.rank_o) + "</td>" +
           '<td class="rating-cell col-od col-hide-mobile">' + fmtOD(g.rating_d, g.rank_d) + "</td>" +
           '<td class="col-hide-mobile">' + confBadge(g.conference, !!g.conference_champ) + "</td>" +
-          '<td class="col-hide-mobile col-honors">' + honorsBadge(g.ncaa_status, g.ncaa_appearance) + "</td>" +
+          (hasTourney ? '<td class="col-hide-mobile col-honors">' + tournamentBadge(g.ncaa_round) + "</td>" : "") +
           "</tr>"
         );
       }).join("");
@@ -523,7 +526,7 @@
         '<th class="col-rank">Season</th><th class="col-hide-mobile">Date</th><th class="col-last-match">Last Game</th>' +
         '<th class="col-record">W-L (Pct)</th><th class="col-rank">OVR #</th><th class="col-rank col-hide-mobile">Conf #</th>' +
         '<th>Rating</th><th class="col-hide-mobile col-od">OFF</th><th class="col-hide-mobile col-od">DEF</th>' +
-        '<th class="col-hide-mobile">Conf</th><th class="col-hide-mobile col-honors">Honors</th>' +
+        '<th class="col-hide-mobile">Conf</th>' + (hasTourney ? '<th class="col-hide-mobile col-honors">Tournament</th>' : "") +
         "</tr></thead><tbody>" + html + "</tbody></table>";
       attachLinks(tsTableWrap);
     }).catch(function () {
