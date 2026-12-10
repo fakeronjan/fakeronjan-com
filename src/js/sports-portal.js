@@ -459,8 +459,8 @@
     {
       label: "The Challenge",
       cards: [
-        { slug: "thechallenge", query: "?tab=goat", title: "Men's Challenge: LAVIN 💪🤫🍷", stage: "Alpha", sectionLabel: "GOAT Top 5", load: function () { return loadLAVINGoat("M"); } },
-        { slug: "thechallenge", query: "?tab=goat&gender=F", title: "Women's Challenge: LAVIN 💪🤫🍷", stage: "Alpha", sectionLabel: "GOAT Top 5", load: function () { return loadLAVINGoat("F"); } },
+        { slug: "thechallenge", hidden: true, query: "?tab=goat", title: "Men's Challenge: LAVIN 💪🤫🍷", stage: "Alpha", sectionLabel: "GOAT Top 5", load: function () { return loadLAVINGoat("M"); } },
+        { slug: "thechallenge", hidden: true, query: "?tab=goat&gender=F", title: "Women's Challenge: LAVIN 💪🤫🍷", stage: "Alpha", sectionLabel: "GOAT Top 5", load: function () { return loadLAVINGoat("F"); } },
       ],
     },
   ];
@@ -507,8 +507,10 @@
 
   // hidden: true keeps a card off the portal (its page stays live at its URL);
   // CARMELO / ICHIRO / FORSBERG are hidden outside their big international
-  // tournaments (2026-10-04). Delete the flag to bring one back.
+  // tournaments (2026-10-04); The Challenge (LAVIN) is off the site from 2026-12-10. Delete the
+  // flag to bring one back. A section with every card hidden drops out.
   SECTIONS.forEach(function (sec) { sec.cards = sec.cards.filter(function (c) { return !c.hidden; }); });
+  SECTIONS = SECTIONS.filter(function (sec) { return sec.cards.length; });
 
   var currentSummaryView = document.getElementById("currentSummaryView");
   currentSummaryView.innerHTML = SECTIONS.map(function (sec) {
