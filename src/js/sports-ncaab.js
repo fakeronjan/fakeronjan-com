@@ -1,0 +1,630 @@
+// College basketball: /ncaam (KENYON) and /ncaaw (HOLDSCLAW) share this file; each page's
+// data-source names its repo. Standings + Team Summary, ported from sports-ncaafb.js (SALAAM),
+// with a conference dropdown instead of pills (31-33 conferences a season).
+// Data tables arrive as {cols, rows} (field names once, rows as arrays); rowsOf() zips them back.
+(function () {
+  var page = document.getElementById("sportPage");
+  var BASE = page.dataset.source + "/data";
+
+  var BAR_D = 20, BAR_CAP = 48;
+  var ALL = "all";
+
+  var state = {
+    seasonsIndex: null,
+    disruptedSeasons: {},
+    season: null,          // seasons/<year>.json: {season, snapshots: [{date, label}]}
+    snapCache: {},         // "year/date" -> [team rows]
+    prevSeasonFinal: null, // {slug: rank} from the prior season's last snapshot
+    standingsConf: ALL,
+    teamsIndex: null,
+    nameToSlug: {},
+    teamCache: {},         // slug -> teams/<slug>.json
+    teamSeasonCache: {},   // "slug/year" -> rows
+    tsConf: ALL,
+    tsView: "cross",
+  };
+
+  function rowsOf(d) {
+    return d.rows.map(function (r) {
+      var o = {};
+      d.cols.forEach(function (c, i) { o[c] = r[i]; });
+      return o;
+    });
+  }
+  function getJson(path) {
+    return fetch(BASE + path).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+
+  // ── formatting helpers, as on the other fleet pages ──────────────────────
+
+  function fmtDate(ds) {
+    var d = new Date(ds + "T00:00:00");
+    return (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + "/" + d.getUTCFullYear();
+  }
+
+  function fmtRecord(rec) {
+    if (!rec || rec === "-") return "0-0";
+    var m = rec.match(/^(\d+)-(\d+)$/);
+    if (!m) return rec;
+    var w = parseInt(m[1], 10), l = parseInt(m[2], 10);
+    if (w + l === 0) return rec;
+    var pct = (w / (w + l)).toFixed(3).replace(/^0/, "");
+    return rec + ' <span class="dim-pct">(' + pct + ")</span>";
+  }
+
+  function confBadge(conf) {
+    return conf ? '<span class="finish-badge conf-pill">' + conf + "</span>" : "";
+  }
+
+  function fmtOD(rating, rank) {
+    if (rating == null) return '<span class="sport-dim-dash">-</span>';
+    var r = rating.toFixed(2);
+    if (rank == null) return '<div class="od-val">' + r + "</div>";
+    return '<div class="od-val">' + r + '</div><div class="od-rank">' + rank + "</div>";
+  }
+
+  function fmtRankMove(rank, prevRank) {
+    if (prevRank == null || prevRank === rank) return String(rank);
+    var delta = prevRank - rank;
+    var cls = delta > 0 ? "rank-move-up" : "rank-move-down";
+    var arrow = delta > 0 ? "&#9650;" : "&#9660;";
+    return rank + ' <span class="rank-move ' + cls + '">' + arrow + Math.abs(delta) + "</span>";
+  }
+
+  function barScale(ratings) {
+    var m = 0;
+    ratings.forEach(function (r) { m = Math.max(m, Math.abs(r || 0)); });
+    return Math.min(BAR_CAP, Math.max(BAR_D, m));
+  }
+
+  function ratingBar(rating, scaleMax) {
+    var S = scaleMax || BAR_D;
+    var clipped = Math.max(-S, Math.min(S, rating));
+    var widthPct = (Math.abs(clipped) / (2 * S)) * 100;
+    var leftPct = clipped >= 0 ? 50 : 50 - widthPct;
+    return (
+      '<div class="rating-bar-wrap"><span class="rating-cell">' + rating.toFixed(2) + '</span>' +
+      '<div class="rating-bar-track"><div class="rating-bar-center-line"></div>' +
+      '<div class="rating-bar-fill ' + (rating >= 0 ? "bar-pos" : "bar-neg") + '" style="left:' +
+      leftPct.toFixed(1) + '%;width:' + widthPct.toFixed(1) + '%"></div></div></div>'
+    );
+  }
+
+  var LAST_MATCH_RE = /^([WL])\s+(\d+\s*-\s*\d+)\s+(vs\.?(?:\s*\(N\))?|@)\s+(.+)$/;
+
+  function renderLastMatch(raw, season, isStale) {
+    if (!raw) return "-";
+    var rc = raw[0] === "W" ? "result-W" : raw[0] === "L" ? "result-L" : "";
+    if (rc && isStale) rc += "-stale";
+    var m = raw.match(LAST_MATCH_RE);
+    if (!m) return '<span class="' + rc + '">' + raw + "</span>";
+    var slug = state.nameToSlug[m[4].trim()];
+    var oppHtml = slug
+      ? '<span class="team-link linked" data-team-slug="' + slug + '" data-season="' + season + '">' + m[4] + "</span>"
+      : m[4];
+    return '<span class="' + rc + '">' + m[1] + " " + m[2] + " " + m[3] + " " + oppHtml + "</span>";
+  }
+
+  function seasonTag(season) {
+    var info = state.disruptedSeasons[String(season)];
+    if (!info) return "";
+    return '<div class="season-tag-line"><span class="short-season-tag tag-' + (info.category || "covid") + '" title="' +
+      info.note + '">' + info.tag.toUpperCase() + "</span></div>";
+  }
+
+  function updateDisruptedNote(elId, seasons) {
+    var el = document.getElementById(elId);
+    if (!el) return;
+    var seen = {}, items = [];
+    seasons.forEach(function (s) {
+      var key = String(s), info = state.disruptedSeasons[key];
+      if (seen[key] || !info) return;
+      seen[key] = true;
+      items.push('<li><span class="short-season-tag tag-' + (info.category || "covid") + '">' + info.tag.toUpperCase() + "</span>" + info.note + "</li>");
+    });
+    el.hidden = !items.length;
+    el.innerHTML = items.length ? "<strong>Disrupted seasons in this view:</strong><ul>" + items.join("") + "</ul>" : "";
+  }
+
+  function showNote(id, on) {
+    var el = document.getElementById(id);
+    if (el) el.hidden = !on;
+  }
+
+  function buildPills(containerId, current, onSelect, options) {
+    var wrap = document.getElementById(containerId);
+    wrap.innerHTML = "";
+    options.forEach(function (o) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "pill" + (o.value === current ? " active" : "");
+      b.textContent = o.label;
+      b.dataset.value = o.value;
+      b.addEventListener("click", function () {
+        wrap.querySelectorAll(".pill").forEach(function (x) { x.classList.remove("active"); });
+        b.classList.add("active");
+        onSelect(o.value);
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  // Conference dropdown: "All conferences" plus the given conferences, A-Z.
+  function fillConfSelect(sel, confs, current) {
+    var list = confs.slice().sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
+    sel.innerHTML = '<option value="' + ALL + '">All conferences</option>' +
+      list.map(function (c) { return '<option value="' + c + '">' + c + "</option>"; }).join("");
+    sel.value = list.indexOf(current) !== -1 ? current : ALL;
+    return sel.value;
+  }
+
+  // ── tabs and links ──────────────────────────────────────────────────
+
+  function activateTab(tabName) {
+    document.querySelectorAll(".sport-tab").forEach(function (b) { b.classList.remove("active"); });
+    document.querySelectorAll(".sport-view").forEach(function (v) { v.hidden = true; v.classList.remove("active"); });
+    var btn = document.querySelector('.sport-tab[data-tab="' + tabName + '"]');
+    var view = document.getElementById(tabName);
+    if (btn) btn.classList.add("active");
+    if (view) { view.hidden = false; view.classList.add("active"); }
+  }
+
+  function seasonLinkClick(season) {
+    if (!season) return;
+    activateTab("standings");
+    seasonSelect.value = season;
+    loadSeason(Number(season)).then(function () { writeUrl(true); });
+  }
+
+  var TS_VIEW_OPTS = [
+    { value: "cross", label: "All season summary" },
+    { value: "single", label: "All games within one season" },
+  ];
+  function onTsView(v) {
+    state.tsView = v;
+    tsSeasonSelect.hidden = v !== "single";
+    tsDateTypeSelect.hidden = v !== "cross";
+    renderTeamTable();
+    writeUrl();
+  }
+
+  function teamLinkClick(slug, season) {
+    if (!slug) return;
+    activateTab("team-summary");
+    state.tsConf = ALL;
+    tsConfSelect.value = ALL;
+    populateTeamSelect();
+    tsTeamSelect.value = slug;
+    var wantSingle = season != null && season !== "";
+    state.tsView = wantSingle ? "single" : "cross";
+    buildPills("tsViewPills", state.tsView, onTsView, TS_VIEW_OPTS);
+    tsSeasonSelect.hidden = !wantSingle;
+    tsDateTypeSelect.hidden = wantSingle;
+    loadTeam(slug, wantSingle ? String(season) : null).then(function () { writeUrl(true); });
+  }
+
+  function attachLinks(root) {
+    root.querySelectorAll(".team-cell.linked, .team-link.linked").forEach(function (el) {
+      el.addEventListener("click", function (e) {
+        e.stopPropagation();
+        teamLinkClick(el.dataset.teamSlug, el.dataset.season);
+      });
+    });
+    root.querySelectorAll("[data-season-link].linked").forEach(function (el) {
+      el.addEventListener("click", function (e) {
+        e.stopPropagation();
+        seasonLinkClick(el.dataset.seasonLink);
+      });
+    });
+  }
+
+  document.getElementById("cbbTabs").addEventListener("click", function (e) {
+    var btn = e.target.closest(".sport-tab");
+    if (!btn) return;
+    activateTab(btn.dataset.tab);
+    writeUrl(true);
+  });
+
+  // ═══════════════════════════════ Standings ═══════════════════════════════
+
+  var seasonSelect = document.getElementById("cbbSeason");
+  var dateSelect = document.getElementById("cbbDate");
+  var confSelect = document.getElementById("cbbConf");
+  var countEl = document.getElementById("cbbCount");
+  var standingsTableWrap = document.getElementById("cbbStandingsTable");
+
+  function loadSnapshot(season, date) {
+    var key = season + "/" + date;
+    if (state.snapCache[key]) return Promise.resolve(state.snapCache[key]);
+    return getJson("/seasons/" + key + ".json").then(function (d) {
+      state.snapCache[key] = rowsOf(d);
+      return state.snapCache[key];
+    });
+  }
+
+  function loadPrevSeasonFinal(year) {
+    return getJson("/seasons/" + (year - 1) + ".json")
+      .then(function (d) { return loadSnapshot(year - 1, d.snapshots[d.snapshots.length - 1].date); })
+      .then(function (teams) {
+        var map = {};
+        teams.forEach(function (t) { map[t.team] = { rank: t.rank, confRank: t.conf_rank, conf: t.conference }; });
+        return map;
+      })
+      .catch(function () { return null; });
+  }
+
+  function renderStandings() {
+    var snaps = state.season.snapshots, idx = Number(dateSelect.value), season = state.season.season;
+    var prevP = idx > 0 ? loadSnapshot(season, snaps[idx - 1].date) : Promise.resolve(null);
+    return Promise.all([loadSnapshot(season, snaps[idx].date), prevP]).then(function (res) {
+      var all = res[0], prevSnap = res[1], prevDate = idx > 0 ? snaps[idx - 1].date : null;
+      var prevByTeam = {};
+      if (prevSnap) prevSnap.forEach(function (t) { prevByTeam[t.team] = { rank: t.rank, confRank: t.conf_rank, conf: t.conference }; });
+      else if (state.prevSeasonFinal) prevByTeam = state.prevSeasonFinal;
+
+      var confs = {};
+      all.forEach(function (t) { if (t.conference) confs[t.conference] = 1; });
+      state.standingsConf = fillConfSelect(confSelect, Object.keys(confs), state.standingsConf);
+      var teams = all.filter(function (t) { return state.standingsConf === ALL || t.conference === state.standingsConf; });
+      countEl.textContent = teams.length + " team" + (teams.length !== 1 ? "s" : "");
+      var barSc = barScale(teams.map(function (t) { return t.rating; }));
+
+      var rows = teams.map(function (t) {
+        var isStale = !!(prevDate && t.last_match_date && t.last_match_date <= prevDate);
+        var prev = prevByTeam[t.team];
+        var prevConfRank = prev && prev.conf === t.conference ? prev.confRank : null;
+        return (
+          "<tr>" +
+          '<td class="col-rank">' + fmtRankMove(t.rank, prev ? prev.rank : null) + "</td>" +
+          '<td class="col-rank col-hide-mobile">' + fmtRankMove(t.conf_rank, prevConfRank) + "</td>" +
+          '<td class="team-cell linked" data-team-slug="' + t.team + '" data-season="' + season + '">' + t.display_name + "</td>" +
+          '<td class="col-hide-mobile">' + confBadge(t.conference) + "</td>" +
+          '<td class="col-record">' + fmtRecord(t.record) + "</td>" +
+          "<td>" + ratingBar(t.rating, barSc) + "</td>" +
+          '<td class="rating-cell col-od col-hide-mobile">' + fmtOD(t.rating_o, t.rank_o) + "</td>" +
+          '<td class="rating-cell col-od col-hide-mobile">' + fmtOD(t.rating_d, t.rank_d) + "</td>" +
+          '<td class="col-last-match">' + renderLastMatch(t.last_match, season, isStale) +
+          (t.last_match_date ? '<div class="sub-line-italic">' + t.last_match_date + "</div>" : "") + "</td>" +
+          "</tr>"
+        );
+      }).join("");
+
+      standingsTableWrap.innerHTML =
+        '<table class="sport-table"><thead><tr>' +
+        '<th class="col-rank">OVR #</th><th class="col-rank col-hide-mobile">Conf #</th><th>Team</th>' +
+        '<th class="col-hide-mobile">Conf</th><th class="col-record">W-L (Pct)</th><th>Rating</th>' +
+        '<th class="col-hide-mobile col-od">OFF</th><th class="col-hide-mobile col-od">DEF</th>' +
+        '<th class="col-last-match">Last Game</th>' +
+        "</tr></thead><tbody>" + rows + "</tbody></table>";
+      attachLinks(standingsTableWrap);
+    }).catch(function () {
+      standingsTableWrap.innerHTML = '<p class="sport-error">Could not load standings</p>';
+    });
+  }
+
+  function populateDateSelect() {
+    var snaps = state.season.snapshots;
+    dateSelect.innerHTML = snaps.map(function (s, i) {
+      return '<option value="' + i + '">' + s.date + (s.label ? " | " + s.label : "") + "</option>";
+    }).reverse().join("");
+    dateSelect.value = String(snaps.length - 1);
+  }
+
+  function loadSeason(year) {
+    return Promise.all([getJson("/seasons/" + year + ".json"), loadPrevSeasonFinal(year)])
+      .then(function (res) {
+        state.season = res[0];
+        state.prevSeasonFinal = res[1];
+        populateDateSelect();
+        updateDisruptedNote("cbbDisrupted", [year]);
+        showNote("cbbWarmup", year === state.seasonsIndex.seasons[state.seasonsIndex.seasons.length - 1]);
+        showNote("cbbD1Only", year <= (state.seasonsIndex.d1_only_records_through || 0));
+        return renderStandings();
+      })
+      .catch(function () {
+        standingsTableWrap.innerHTML = '<p class="sport-error">Could not load season data</p>';
+      });
+  }
+
+  seasonSelect.addEventListener("change", function () {
+    loadSeason(Number(seasonSelect.value)).then(function () { writeUrl(); });
+  });
+  dateSelect.addEventListener("change", function () { renderStandings(); writeUrl(); });
+  confSelect.addEventListener("change", function () { state.standingsConf = confSelect.value; renderStandings(); writeUrl(); });
+
+  // ═══════════════════════════════ Team Summary ═══════════════════════════════
+
+  var tsConfSelect = document.getElementById("tsConfSelect");
+  var tsTeamSelect = document.getElementById("tsTeamSelect");
+  var tsSeasonSelect = document.getElementById("tsSeasonSelect");
+  var tsDateTypeSelect = document.getElementById("tsDateTypeSelect");
+  var tsChartWrap = document.getElementById("tsChartWrap");
+  var tsChart = document.getElementById("tsChart");
+  var tsTableWrap = document.getElementById("tsTableWrap");
+
+  function populateTeamSelect() {
+    if (!state.teamsIndex) return;
+    var filtered = state.tsConf === ALL
+      ? state.teamsIndex
+      : state.teamsIndex.filter(function (t) { return t.all_conferences.indexOf(state.tsConf) !== -1; });
+    tsTeamSelect.innerHTML = '<option value="">- Select a team -</option>' + filtered.map(function (t) {
+      var priors = t.historical_names || [];
+      var label = priors.length ? t.display_name + " (" + priors.join(" / ") + ")" : t.display_name;
+      return '<option value="' + t.slug + '">' + label + "</option>";
+    }).join("");
+  }
+
+  function loadTeamsIndex() {
+    return getJson("/teams_index.json")
+      .then(function (data) {
+        state.teamsIndex = data;
+        var confs = {};
+        data.forEach(function (t) {
+          state.nameToSlug[t.display_name] = t.slug;
+          (t.historical_names || []).forEach(function (h) { state.nameToSlug[h] = t.slug; });
+          t.all_conferences.forEach(function (c) { confs[c] = 1; });
+        });
+        state.tsConf = fillConfSelect(tsConfSelect, Object.keys(confs), state.tsConf);
+        populateTeamSelect();
+      })
+      .catch(function () { tsTeamSelect.innerHTML = "<option>Could not load teams</option>"; });
+  }
+
+  // teams/<slug>.json: per season, its display name, conference and the flagged rows
+  // (Selection Sunday "eor", season's last day "final"; the current season's latest row).
+  function loadTeam(slug, wantSeason) {
+    if (!slug) return Promise.resolve();
+    var p = state.teamCache[slug] ? Promise.resolve(state.teamCache[slug]) : getJson("/teams/" + slug + ".json").then(function (d) {
+      Object.keys(d.seasons).forEach(function (s) { d.seasons[s].rows = rowsOf({ cols: d.cols, rows: d.seasons[s].rows }); });
+      state.teamCache[slug] = d;
+      return d;
+    });
+    tsTableWrap.innerHTML = '<p class="sport-loading">Loading team data...</p>';
+    return p.then(function (d) {
+      var seasons = Object.keys(d.seasons).sort().reverse();
+      var prev = wantSeason || tsSeasonSelect.value;
+      tsSeasonSelect.innerHTML = seasons.map(function (s) { return '<option value="' + s + '">' + s + "</option>"; }).join("");
+      tsSeasonSelect.value = prev && seasons.indexOf(prev) !== -1 ? prev : (seasons[0] || "");
+      return renderTeamTable();
+    }).catch(function () {
+      tsTableWrap.innerHTML = '<p class="sport-error">Could not load team data</p>';
+    });
+  }
+
+  function loadTeamSeason(slug, season) {
+    var key = slug + "/" + season;
+    if (state.teamSeasonCache[key]) return Promise.resolve(state.teamSeasonCache[key]);
+    return getJson("/teams/" + key + ".json").then(function (d) {
+      state.teamSeasonCache[key] = rowsOf(d);
+      return state.teamSeasonCache[key];
+    });
+  }
+
+  function summaryRow(d, s, flag) {
+    var rows = d.seasons[s].rows;
+    var hit = rows.filter(function (r) { return r[flag]; })[0];
+    if (hit) return hit;
+    // A season still in progress has no Selection Sunday or final yet: its latest row
+    return String(state.seasonsIndex.seasons[0]) === s ? rows[rows.length - 1] : null;
+  }
+
+  function renderTeamTable() {
+    var slug = tsTeamSelect.value;
+    var d = state.teamCache[slug];
+    if (!slug || !d) return Promise.resolve();
+    var isSingle = state.tsView === "single";
+    var p;
+    if (isSingle) {
+      var s = tsSeasonSelect.value;
+      p = loadTeamSeason(slug, s).then(function (rows) {
+        var prevSeason = d.seasons[String(Number(s) - 1)];
+        var prevFinal = prevSeason ? summaryRow(d, String(Number(s) - 1), "final") : null;
+        return rows.map(function (g, i) {
+          var prevRow = i > 0 ? rows[i - 1] : prevFinal;
+          return Object.assign({}, g, {
+            season: s, display_name: d.seasons[s].display_name, conference: d.seasons[s].conference,
+            _isStale: !!(g.last_match_date && g.last_match_date !== g.date),
+            _prevRank: prevRow ? prevRow.rank : null,
+            _prevConfRank: prevRow && (i > 0 || (prevSeason && prevSeason.conference === d.seasons[s].conference)) ? prevRow.conf_rank : null,
+          });
+        });
+      });
+    } else {
+      var flag = tsDateTypeSelect.value === "eor" ? "eor" : "final";
+      var out = [];
+      Object.keys(d.seasons).sort().forEach(function (s) {
+        var r = summaryRow(d, s, flag);
+        if (r) out.push(Object.assign({}, r, { season: s, display_name: d.seasons[s].display_name, conference: d.seasons[s].conference }));
+      });
+      p = Promise.resolve(out);
+    }
+    return p.then(function (rows) {
+      drawChart(rows, isSingle);
+      var lastD1 = state.seasonsIndex.d1_only_records_through || 0;
+      showNote("tsD1Only", rows.some(function (g) { return Number(g.season) <= lastD1; }));
+      var seasonsList = isSingle ? [tsSeasonSelect.value] : rows.map(function (g) { return g.season; });
+      updateDisruptedNote("tsDisruptedTop", isSingle ? seasonsList : []);
+      updateDisruptedNote("tsDisruptedBottom", isSingle ? [] : seasonsList);
+      var barSc = barScale(rows.map(function (g) { return g.rating; }));
+      var html = rows.slice().reverse().map(function (g) {
+        var era = g.display_name !== d.display_name ? g.display_name : "";
+        var seasonCell = era ? g.season + '<div class="sub-line-italic">' + era + "</div>" : g.season;
+        var dateCell = g.eor ? "Selection Sunday" + '<div class="sub-line-italic">' + g.date + "</div>"
+          : g.final ? "Final" + '<div class="sub-line-italic">' + g.date + "</div>" : g.date;
+        return (
+          "<tr>" +
+          '<td class="col-rank linked" data-season-link="' + g.season + '">' + seasonCell + (isSingle ? "" : seasonTag(g.season)) + "</td>" +
+          '<td class="sport-week-cell">' + dateCell + "</td>" +
+          '<td class="col-last-match">' + renderLastMatch(g.last_match, g.season, !!g._isStale) + "</td>" +
+          '<td class="col-record">' + fmtRecord(g.record) + "</td>" +
+          '<td class="col-rank">' + fmtRankMove(g.rank, g._prevRank) + "</td>" +
+          '<td class="col-rank col-hide-mobile">' + fmtRankMove(g.conf_rank, g._prevConfRank) + "</td>" +
+          "<td>" + ratingBar(g.rating, barSc) + "</td>" +
+          '<td class="rating-cell col-od col-hide-mobile">' + fmtOD(g.rating_o, g.rank_o) + "</td>" +
+          '<td class="rating-cell col-od col-hide-mobile">' + fmtOD(g.rating_d, g.rank_d) + "</td>" +
+          '<td class="col-hide-mobile">' + confBadge(g.conference) + "</td>" +
+          "</tr>"
+        );
+      }).join("");
+      tsTableWrap.innerHTML =
+        '<table class="sport-table"><thead><tr>' +
+        '<th class="col-rank">Season</th><th>Date</th><th class="col-last-match">Last Game</th>' +
+        '<th class="col-record">W-L (Pct)</th><th class="col-rank">OVR #</th><th class="col-rank col-hide-mobile">Conf #</th>' +
+        '<th>Rating</th><th class="col-hide-mobile col-od">OFF</th><th class="col-hide-mobile col-od">DEF</th>' +
+        '<th class="col-hide-mobile">Conf</th>' +
+        "</tr></thead><tbody>" + html + "</tbody></table>";
+      attachLinks(tsTableWrap);
+    }).catch(function () {
+      tsTableWrap.innerHTML = '<p class="sport-error">Could not load team data</p>';
+    });
+  }
+
+  // Rating-over-time chart, the football page's (cyan above zero, pink below).
+  function drawChart(rows, isSingle) {
+    if (rows.length < 2) { tsChartWrap.hidden = true; return; }
+    tsChartWrap.hidden = false;
+    var W = tsChart.parentElement.clientWidth - 32, H = 180;
+    tsChart.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var D_DEFAULT = 20, D_CAP = 48, peak = 0;
+    rows.forEach(function (r) { peak = Math.max(peak, Math.abs(r.rating || 0)); });
+    var CHART_MAX = Math.min(D_CAP, Math.max(D_DEFAULT, peak * 1.12)), CHART_MIN = -CHART_MAX;
+    var CTOP = 10, CBOT = 152;
+    function px(i) { return (i / (rows.length - 1)) * (W - 20) + 10; }
+    function py(r) { return CBOT - ((Math.max(CHART_MIN, Math.min(CHART_MAX, r)) - CHART_MIN) / (CHART_MAX - CHART_MIN)) * (CBOT - CTOP); }
+    var zeroY = py(0);
+    var points = rows.map(function (r, i) { return px(i).toFixed(1) + "," + py(r.rating).toFixed(1); }).join(" ");
+    function ctxLine(v) {
+      var y = py(v).toFixed(1), col = v > 0 ? "var(--accent)" : "var(--accent-2)";
+      return '<line x1="10" y1="' + y + '" x2="' + (W - 10).toFixed(1) + '" y2="' + y +
+        '" stroke="' + col + '" stroke-width="1" stroke-dasharray="3,3" stroke-opacity="0.55"/>' +
+        '<text x="12" y="' + (py(v) - 3).toFixed(1) + '" font-size="9" fill="' + col + '">' + (v > 0 ? "+" : "") + v + "</text>";
+    }
+    var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var ticks = [], seen = {}, lastX = -99;
+    rows.forEach(function (r, i) {
+      var key = isSingle ? r.date.substring(0, 7) : r.season;
+      var label = isSingle ? MONTHS[parseInt(r.date.substring(5, 7), 10) - 1] : r.season;
+      if (seen[key]) return;
+      seen[key] = true;
+      var x = parseFloat(px(i).toFixed(1));
+      if (x - lastX < 24) return;
+      lastX = x;
+      ticks.push('<line x1="' + x + '" y1="' + (CBOT + 2) + '" x2="' + x + '" y2="' + (CBOT + 6) + '" stroke="var(--muted)" stroke-width="1"/>' +
+        '<text x="' + x + '" y="' + (CBOT + 16) + '" font-size="9" fill="var(--muted)" text-anchor="middle">' + label + "</text>");
+    });
+    tsChart.innerHTML =
+      '<defs><linearGradient id="lineGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="' + H + '">' +
+      '<stop offset="' + (zeroY / H - 0.0001).toFixed(4) + '" stop-color="var(--accent)"/>' +
+      '<stop offset="' + (zeroY / H + 0.0001).toFixed(4) + '" stop-color="var(--accent-2)"/></linearGradient></defs>' +
+      ctxLine(D_DEFAULT) + ctxLine(-D_DEFAULT) +
+      '<line x1="10" y1="' + zeroY.toFixed(1) + '" x2="' + (W - 10).toFixed(1) + '" y2="' + zeroY.toFixed(1) + '" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4,3"/>' +
+      '<line x1="10" y1="' + (CBOT + 2) + '" x2="' + (W - 10).toFixed(1) + '" y2="' + (CBOT + 2) + '" stroke="var(--muted)" stroke-width="1"/>' +
+      ticks.join("") +
+      '<polyline points="' + points + '" fill="none" stroke="url(#lineGrad)" stroke-width="2.5" stroke-linejoin="round"/>';
+  }
+
+  tsConfSelect.addEventListener("change", function () { state.tsConf = tsConfSelect.value; populateTeamSelect(); writeUrl(); });
+  tsTeamSelect.addEventListener("change", function () { loadTeam(tsTeamSelect.value).then(function () { writeUrl(); }); });
+  tsSeasonSelect.addEventListener("change", function () { renderTeamTable(); writeUrl(); });
+  tsDateTypeSelect.addEventListener("change", function () { renderTeamTable(); writeUrl(); });
+
+  // ═══════════════════════════════ URL state ═══════════════════════════════
+
+  var U = window.SportUrl;
+  var url = null;
+  function writeUrl(push) { if (url) url.write(push); }
+  function confSlug(c) { return c.toLowerCase().replace(/[^a-z0-9]+/g, "-"); }
+  function confFromSlug(sel, s) {
+    var hit = Array.prototype.filter.call(sel.options, function (o) { return o.value !== ALL && confSlug(o.value) === s; })[0];
+    return hit ? hit.value : ALL;
+  }
+
+  var URL_TABS = {
+    "standings": {
+      query: function (add) {
+        if (!state.season) return;
+        var snaps = state.season.snapshots, i = Number(dateSelect.value);
+        if (state.season.season !== U.optionNumbers(seasonSelect)[0]) add("season", state.season.season);
+        if (snaps[i] && i !== snaps.length - 1) add("date", snaps[i].date);
+        if (state.standingsConf !== ALL) add("conf", confSlug(state.standingsConf));
+      },
+      apply: function (p) {
+        var season = U.seasonFrom(p.get("season"), U.optionNumbers(seasonSelect));
+        seasonSelect.value = String(season);
+        var load = state.season && state.season.season === season ? Promise.resolve() : loadSeason(season);
+        return load.then(function () {
+          if (!state.season) return;
+          var snaps = state.season.snapshots, i = snaps.length - 1, date = p.get("date");
+          snaps.forEach(function (s, j) { if (s.date === date) i = j; });
+          dateSelect.value = String(i);
+          // the conference list is the snapshot's own; match the link's slug once it's filled
+          state.standingsConf = ALL;
+          return renderStandings().then(function () {
+            var c = confFromSlug(confSelect, p.get("conf"));
+            if (c !== ALL) { state.standingsConf = c; return renderStandings(); }
+          });
+        });
+      },
+    },
+    "team-summary": {
+      query: function (add) {
+        if (tsTeamSelect.value) add("team", tsTeamSelect.value);
+        if (state.tsView === "single") {
+          add("view", "single");
+          if (tsTeamSelect.value && tsSeasonSelect.value) add("season", tsSeasonSelect.value);
+        } else if (tsDateTypeSelect.value === "eor") {
+          add("snap", "eor");
+        }
+        if (state.tsConf !== ALL) add("conf", confSlug(state.tsConf));
+      },
+      apply: function (p) {
+        state.tsConf = confFromSlug(tsConfSelect, p.get("conf"));
+        tsConfSelect.value = state.tsConf;
+        populateTeamSelect();
+        state.tsView = p.get("view") === "single" ? "single" : "cross";
+        U.setPills("tsViewPills", state.tsView);
+        tsSeasonSelect.hidden = state.tsView !== "single";
+        tsDateTypeSelect.hidden = state.tsView !== "cross";
+        tsDateTypeSelect.value = p.get("snap") === "eor" ? "eor" : "eos";
+        var slug = p.get("team");
+        if (!slug || !U.hasOption(tsTeamSelect, slug)) {
+          tsTeamSelect.value = "";
+          tsChartWrap.hidden = true;
+          document.getElementById("tsDisruptedTop").hidden = true;
+          document.getElementById("tsDisruptedBottom").hidden = true;
+          tsTableWrap.innerHTML = '<p class="sport-loading">Select a team above</p>';
+          return Promise.resolve();
+        }
+        tsTeamSelect.value = slug;
+        return loadTeam(slug, p.get("season"));
+      },
+    },
+  };
+
+  // ═══════════════════════════════ init ═══════════════════════════════
+
+  url = U.create({ tabs: URL_TABS, activateTab: activateTab });
+  U.steppers();   // ◀ ▶ around every Season / Date dropdown (sports-url.js)
+
+  buildPills("tsViewPills", state.tsView, onTsView, TS_VIEW_OPTS);
+  tsSeasonSelect.hidden = true;
+
+  Promise.all([getJson("/seasons_index.json"), loadTeamsIndex()]).then(function (res) {
+    var data = res[0];
+    state.seasonsIndex = data;
+    state.disruptedSeasons = data.disrupted_seasons || {};
+    document.getElementById("cbbDateRange").textContent = "Ratings include games from " + fmtDate(data.first_date) + " to " + fmtDate(data.last_date);
+    document.getElementById("cbbRefreshed").textContent = "Last refreshed: " + new Date(data.generated_at).toLocaleString(undefined, {
+      year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
+    });
+    seasonSelect.innerHTML = data.seasons.map(function (y) { return '<option value="' + y + '">' + y + "</option>"; }).join("");
+    seasonSelect.value = String(data.seasons[0]);
+    var ready = {
+      "standings": loadSeason(data.seasons[0]),
+      "team-summary": Promise.resolve(),
+    };
+    url.start(ready, [ready["standings"]]);
+  }).catch(function () {
+    standingsTableWrap.innerHTML = '<p class="sport-error">Could not load standings</p>';
+  });
+})();

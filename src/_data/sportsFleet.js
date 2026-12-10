@@ -11,6 +11,8 @@ module.exports = [
     leagues: [
       { slug: "nba", label: "NBA" },
       { slug: "wnba", label: "WNBA" },
+      { slug: "ncaam", label: "NCAAM" },
+      { slug: "ncaaw", label: "NCAAW" },
       { slug: "intlbasketball", label: "Men Intl", hidden: true },
     ],
   },
