@@ -22,7 +22,7 @@ module.exports = [
     emoji: "🏈",
     leagues: [
       { slug: "nfl", label: "NFL" },
-      { slug: "ncaafb", label: "College" },
+      { slug: "ncaafb", label: "NCAA" },
     ],
   },
   {
