@@ -425,7 +425,7 @@
     var isShootoutEra = seasonYear >= 1996 && seasonYear <= 1999;
     var recordHeader = isShootoutEra ? "W-SOW-L (Pts)" : "W-D-L (Pts)";
     if (isShootoutEra) {
-      eraNoteEl.textContent = "MLS 1996-1999 had no draws - tied matches were decided by a 35-yard run-in shootout. Era points: 3 for a regulation win, 1 for a shootout win (SOW), 0 for a loss. End-of-season records here are pulled from Wikipedia and are era-accurate; intra-season records during this era are approximate (our gap-fill source doesn't preserve per-match shootout flags).";
+      eraNoteEl.textContent = "MLS 1996-1999 had no draws, so tied matches were decided by a 35-yard run-in shootout. Era points: 3 for a regulation win, 1 for a shootout win (SOW), 0 for a loss. End-of-season records here are pulled from Wikipedia and are era-accurate; intra-season records during this era are approximate (our gap-fill source doesn't preserve per-match shootout flags).";
       eraNoteEl.hidden = false;
     } else {
       eraNoteEl.hidden = true;
@@ -855,8 +855,8 @@
     }).join("");
 
     var note = isShield
-      ? '<p class="sport-note">Supporters\' Shield = best regular-season points total. Ties broken by wins, then GD, then GF. <em>Rating shown is end-of-regular-season - frozen on Decision Day, before playoffs</em> Pre-2000 standings come from era-accurate Wikipedia totals - MLS used a no-draws shootout format then (regulation W = 3 pts, shootout W = 1 pt)</p>'
-      : '<p class="sport-note">MLS Cup = playoff bracket champion. <em>Rating shown is end-of-playoffs - includes the Cup run.</em></p>';
+      ? '<p class="sport-note">Supporters\' Shield = best regular-season points total. Ties broken by wins, then GD, then GF. <em>Rating shown is end-of-regular-season, frozen on Decision Day before the playoffs.</em> Pre-2000 standings come from era-accurate Wikipedia totals. MLS used a no-draws shootout format then (regulation W = 3 pts, shootout W = 1 pt)</p>'
+      : '<p class="sport-note">MLS Cup = playoff bracket champion. <em>Rating shown is end-of-playoffs, so it includes the Cup run.</em></p>';
 
     var scoreCol = isShield ? "" : '<th class="divider-col" style="width:3.4rem">Score</th>';
     var ratingLabel = isShield

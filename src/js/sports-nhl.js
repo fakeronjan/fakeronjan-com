@@ -797,7 +797,7 @@
         return (
           '<tr class="sport-strike-row">' +
           '<td class="season-cell linked" data-season-link="' + e.season + '">' + (e.season_label || fmtSeason(e.season)) + seasonTag(e.season) + "</td>" +
-          '<td colspan="11" class="sport-strike-note">No Stanley Cup - entire season cancelled by lockout</td>' +
+          '<td colspan="11" class="sport-strike-note">Stanley Cup not awarded because the lockout cancelled the season</td>' +
           "</tr>"
         );
       }

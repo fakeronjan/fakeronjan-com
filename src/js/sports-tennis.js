@@ -17,7 +17,7 @@
     m: [
       { key: "all", label: "Full Open Era", sub: "Every player with at least 8 Open Era slams (1968 to today)", filter: "top", threshold: 8 },
       { key: "borg", label: "Borg / McEnroe / Lendl", sub: "The 1970s-80s peer set", players: ["Björn Borg", "Jimmy Connors", "John McEnroe", "Ivan Lendl", "Mats Wilander"] },
-      { key: "90s", label: "Sampras / Agassi", sub: "The defining 90s rivalry - Sampras rising from 1990, Edberg, Becker, Courier as peers", players: ["Pete Sampras", "Andre Agassi", "Stefan Edberg", "Boris Becker", "Jim Courier"] },
+      { key: "90s", label: "Sampras / Agassi", sub: "The defining 90s rivalry, with Sampras rising from 1990 and Edberg, Becker, Courier as peers", players: ["Pete Sampras", "Andre Agassi", "Stefan Edberg", "Boris Becker", "Jim Courier"] },
       { key: "sampras", label: "Federer / Nadal / Djokovic", sub: "From Wimbledon 2003 (Federer's 1st): Sampras as the bar at 14 (dashed), then the Big 3 running it down", players: ["Roger Federer", "Rafael Nadal", "Novak Djokovic"], startFromPlayer: "Roger Federer" },
       { key: "nextgen", label: "Next gen", sub: "Alcaraz and Sinner chasing the all-time Open Era leader (Djokovic at 24)", players: ["Carlos Alcaraz", "Jannik Sinner"] },
     ],

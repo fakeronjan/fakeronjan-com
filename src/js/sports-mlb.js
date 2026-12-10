@@ -843,7 +843,7 @@
         return (
           '<tr class="sport-strike-row">' +
           '<td class="season-cell linked" data-season-link="' + e.season + '">' + e.season + seasonTag(e.season) + "</td>" +
-          '<td colspan="13" class="sport-strike-note">No World Series - players\' strike cancelled the postseason</td>' +
+          '<td colspan="13" class="sport-strike-note">World Series cancelled because of the players\' strike</td>' +
           "</tr>"
         );
       }

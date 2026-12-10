@@ -10,7 +10,7 @@ eleventyComputed:
 
 <div class="sport-page" id="sportPage" data-source="https://fakeronjan.github.io/griffey">
   <h1>MLB Power <span class="nowrap">Rankings <span aria-hidden="true">&#9918;</span></span> <span class="sport-model-tag">(GRIFFEY v1.0)</span></h1>
-  <p class="sport-model-note">Considers strength of opponent, margin of result, and recency. Reads as approximate run-margin vs avg team. Batting and Pitching break Rating into how much each side contributes (they sum to Rating). Park Factor estimates how much the home ballpark inflates or suppresses runs, independent of team skill - Coors Field's thin air sits at the top, marine-layer parks at the bottom. +0.5 = contender; +1.0 = elite; +1.5 = generational (1998 New York Yankees = 1.70).</p>
+  <p class="sport-model-note">Considers strength of opponent, margin of result, and recency. Reads as approximate run-margin vs avg team. Batting and Pitching break Rating into how much each side contributes (they sum to Rating). Park Factor estimates how much the home ballpark inflates or suppresses runs, independent of team skill. Coors Field's thin air sits at the top, marine-layer parks at the bottom. +0.5 = contender; +1.0 = elite; +1.5 = generational (1998 New York Yankees = 1.70).</p>
   <p class="sport-updated">
     <span>&#128260; Updated daily</span>
     <span class="sport-updated-sep">|</span>
@@ -71,7 +71,7 @@ eleventyComputed:
     </div>
 
     <div id="historyListView">
-      <p class="sport-note">Counts reflect World Series titles only. Pre-1961 titles are included in each franchise's running total. Relocations are treated as separate franchises - e.g., the Brooklyn Dodgers' 1955 title isn't included in the Los Angeles Dodgers' count. The 1994 strike season has no champion.</p>
+      <p class="sport-note">Counts reflect World Series titles only. Pre-1961 titles are included in each franchise's running total. Relocations are treated as separate franchises, so the Brooklyn Dodgers' 1955 title isn't included in the Los Angeles Dodgers' count. The 1994 strike season has no champion.</p>
       <div id="historyTableWrap" class="sport-table-wrap"></div>
       <div id="championsDisrupted" class="sport-disrupted-note sport-disrupted-note-bottom" hidden></div>
     </div>

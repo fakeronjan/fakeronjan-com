@@ -110,7 +110,7 @@
       ctx = escapeHtml(s.team);
     }
     if (s.forced_exit) {
-      ctx += ' <span class="footnote-marker" title="Shared exit - partner had the same DQ/quit. Attribution uncertain.">&#9888;&#65039;</span>';
+      ctx += ' <span class="footnote-marker" title="Shared exit with a partner who had the same DQ/quit, so attribution is uncertain">&#9888;&#65039;</span>';
     }
     return ctx;
   }
@@ -277,7 +277,7 @@
         }).join("");
         var anyMerc = standings.some(isMercenary);
         var footnote = anyMerc
-          ? '<p class="data-note footnote"><sup>&dagger;</sup> Mercenary cameos. Vets brought in for one Arena elimination, not full-season cast - excluded from this season\'s rank/rating and from career PEAK/ERA totals.</p>'
+          ? '<p class="data-note footnote"><sup>&dagger;</sup> Mercenary cameos. Vets brought in for one Arena elimination, not a full-season cast, so they\'re excluded from this season\'s rank/rating and from career PEAK/ERA totals.</p>'
           : "";
         wrap.innerHTML =
           '<table class="sport-table"><thead><tr>' +
@@ -629,7 +629,7 @@
     document.getElementById("goatSortPills").hidden = state.goatView !== "components";
     var notes = {
       career: "Top 50 careers by sum of positive end-of-season ratings. Rewards quality × longevity.",
-      components: "Same Top 50 as Best Careers, but each ERA column is computed from an isolation run (only that event type counts). Columns are NOT additive - they show which dimension drives each player.",
+      components: "Same Top 50 as Best Careers, but each ERA column is computed from an isolation run (only that event type counts). Columns are NOT additive. They show which dimension drives each player.",
       seasons: "Top 50 single-season ratings (end-of-season rating, filtered to that season's cast)",
     };
     document.getElementById("goatNote").textContent = notes[state.goatView];
