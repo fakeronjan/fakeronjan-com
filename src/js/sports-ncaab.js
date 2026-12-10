@@ -190,10 +190,18 @@
   }
 
   // Conference dropdown: "All conferences" plus the given conferences, A-Z.
+  // Major conferences first, in SALAAM's order (ACC, Big Ten, Big 12, Pac-12, SEC, Big East), each
+  // era's name beside its successor's; the rest A to Z below a divider. Only names in `confs` show.
+  var MAJOR_CONFS = ["ACC", "Big Ten", "Big 12", "Big 8", "Pac-12", "Pac-10", "SEC", "Big East", "SWC"];
+
   function fillConfSelect(sel, confs, current) {
-    var list = confs.slice().sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
-    sel.innerHTML = '<option value="' + ALL + '">All conferences</option>' +
-      list.map(function (c) { return '<option value="' + c + '">' + c + "</option>"; }).join("");
+    var opt = function (c) { return '<option value="' + c + '">' + c + "</option>"; };
+    var majors = MAJOR_CONFS.filter(function (c) { return confs.indexOf(c) !== -1; });
+    var rest = confs.filter(function (c) { return MAJOR_CONFS.indexOf(c) === -1; })
+      .sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
+    var list = majors.concat(rest);
+    sel.innerHTML = '<option value="' + ALL + '">All conferences</option>' + majors.map(opt).join("") +
+      (majors.length && rest.length ? '<option disabled>──────────</option>' : "") + rest.map(opt).join("");
     sel.value = list.indexOf(current) !== -1 ? current : ALL;
     return sel.value;
   }
