@@ -1772,7 +1772,7 @@
 
   var RV_SCORE_TITLE = "65% Zeitgeist, 35% Legacy, 0-100 (50 is average)";
   var RV_ZEIT_TITLE = "Recent meetings, playoff series, Conference Finals and Stanley Cup Finals, Juice";
-  var RV_LEG_TITLE = "All-time meetings, playoff series, Conference Finals and Stanley Cup Finals, series balance";
+  var RV_LEG_TITLE = "All-time meetings, playoff series, Conference Finals and Stanley Cup Finals, matchup quality";
   var RV_ADJ_TITLE = function (m) { return "Average " + m + " of their meetings, recent seasons weighted more"; };
   var RV_HIGH_TITLE = function () { return "Meetings at 80 or more, last 30 seasons"; };
   function rvNum(v) { return v == null ? '<span class="wm-dim">-</span>' : Math.round(v); }
