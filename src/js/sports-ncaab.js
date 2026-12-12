@@ -880,6 +880,268 @@
 
   // ═══════════════════════════════ URL state ═══════════════════════════════
 
+  // ═══════════════════════════════ Daily Matchups ═══════════════════════════════
+  // Every Division I game of a day, previewed from the ratings going into it: win probability, line,
+  // O/U, and each team's tournament and title odds with a win and with a loss; then the score and
+  // whether the pick was right. The college port of the NBA page's Daily Matchups (sports-nba.js).
+  // Data: daily_matchups/<season>.json ({cols, rows} plus each team's name and school that season).
+
+  var MODEL = page.dataset.model;
+  var dmNav = document.getElementById("cbbDmNav");
+  var dmNote = document.getElementById("dmNote");
+  var dmSeasonSelect = document.getElementById("dmSeasonSelect");
+  var dmDaySelect = document.getElementById("dmDaySelect");
+  var dmConfSelect = document.getElementById("dmConfSelect");
+  var dmSortPills = document.getElementById("dmSortPills");
+  var dmStamp = document.getElementById("dmStamp");
+  var dmWrap = document.getElementById("dmWrap");
+  state.dmSeasons = {};
+  state.dmSort = "juice";
+  state.dmConf = ALL;
+  try { if (localStorage.getItem(MODEL.toLowerCase() + "DmSort") === "tipoff") state.dmSort = "tipoff"; } catch (e) {}
+  function syncDmSortPills() {
+    dmSortPills.querySelectorAll(".pill").forEach(function (p) { p.classList.toggle("active", p.dataset.dmsort === state.dmSort); });
+  }
+  syncDmSortPills();
+  dmSortPills.addEventListener("click", function (e) {
+    var btn = e.target.closest(".pill");
+    if (!btn || btn.dataset.dmsort === state.dmSort) return;
+    state.dmSort = btn.dataset.dmsort;
+    try { localStorage.setItem(MODEL.toLowerCase() + "DmSort", state.dmSort); } catch (err) {}
+    syncDmSortPills();
+    renderDailyMatchups();
+    writeUrl();
+  });
+
+  var DM_QUALITY_TITLE = "How good and how even the matchup is: both teams' ratings and how close " + MODEL + " has the game. 0-100, ranked against every game.";
+  var DM_STAKES_TITLE = "How much the result swings both teams' tournament and title odds. 0-100, ranked against every game.";
+  var DM_JUICE_TITLE = "Quality and Stakes combined (their geometric mean). A game needs both to score high.";
+
+  function dmPct(v) {
+    if (v == null) return "-";
+    if (v === 0) return "0%";
+    return oddsPct(v);
+  }
+  function dmDayLabel(ds) {
+    var p = ds.split("-");
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return d.toLocaleDateString("en-US", { weekday: "short" }) + " " + (+p[1]) + "/" + (+p[2]) + "/" + p[0];
+  }
+  // Tip-off in the viewer's own time zone (data is UTC). Games with no listed time show nothing.
+  function dmTipoff(g) {
+    if (!g.kickoff) return "";
+    return new Date(g.kickoff).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  }
+  // The postseason line and tip-off; each dot stays on the line with the word before it
+  function dmKickLine(g) {
+    var parts = (g.post ? g.post.split(" · ") : []).concat(dmTipoff(g) ? [dmTipoff(g)] : []);
+    return parts.join("&nbsp;· ");
+  }
+  function dmShown(d, slug) { return d.names[slug] || slug; }
+  function dmSchool(d, slug) { return d.schools[slug] || dmShown(d, slug); }
+  function dmPick(g) {
+    var home = g.p_home >= 0.5;
+    return { team: home ? g.home : g.away, p: home ? g.p_home : 1 - g.p_home, home: home };
+  }
+  function dmLine(d, g) {
+    if (Math.abs(g.line) < 0.25) return "Pick'em";
+    return dmSchool(d, g.line > 0 ? g.home : g.away) + " by " + Math.abs(g.line);
+  }
+  function dmCorrect(g) {
+    if (!g.result || g.result.home === g.result.away) return null;
+    return (g.p_home >= 0.5) === (g.result.home > g.result.away);
+  }
+  function dmPctOf(rec) {
+    var m = rec.match(/^(\d+)-(\d+)$/);
+    if (!m) return 0.5;
+    var w = +m[1], l = +m[2];
+    return w + l ? w / (w + l) : 0.5;
+  }
+
+  // {cols, rows} -> days of game objects
+  function dmDays(raw) {
+    var days = [], byDate = {};
+    rowsOf(raw).forEach(function (r) {
+      var s = { home: { po_win: r.h_fw, po_loss: r.h_fl, title_win: r.h_tw, title_loss: r.h_tl },
+                away: { po_win: r.a_fw, po_loss: r.a_fl, title_win: r.a_tw, title_loss: r.a_tl } };
+      var hasStakes = [r.h_fw, r.h_tw, r.a_fw, r.a_tw].some(function (v) { return v != null; });
+      var g = { home: r.home, away: r.away, hconf: r.hconf, aconf: r.aconf, neutral: !!r.neutral,
+                home_record: r.home_record, away_record: r.away_record, home_rank: r.home_rank, away_rank: r.away_rank,
+                p_home: r.p_home, line: r.line, total: r.total, kickoff: r.kickoff, post: r.post,
+                stakes: hasStakes ? s : null, quality: r.quality, stakes_score: r.stakes_score, juice: r.juice,
+                result: r.home_pts == null ? null : { home: r.home_pts, away: r.away_pts } };
+      if (!byDate[r.date]) { byDate[r.date] = { date: r.date, games: [] }; days.push(byDate[r.date]); }
+      byDate[r.date].games.push(g);
+    });
+    days.forEach(function (x) { x.playoffs = x.games.some(function (g) { return g.post && g.post.indexOf("NCAA") === 0; }); });
+    return days;
+  }
+
+  function loadDailyMatchups() {
+    return getJson("/daily_matchups/index.json")
+      .then(function (idx) {
+        if (!idx.seasons || !idx.seasons.length) return;
+        state.dmIndex = idx;
+        dmNav.hidden = false;
+        dmSeasonSelect.innerHTML = idx.seasons.map(function (y) { return '<option value="' + y + '">' + fmtSeason(y) + "</option>"; }).join("");
+        dmSeasonSelect.onchange = function () { loadDmSeason(Number(dmSeasonSelect.value)).then(function () { writeUrl(); }); };
+        dmDaySelect.onchange = function () { renderDailyMatchups(); writeUrl(); };
+        dmConfSelect.onchange = function () { state.dmConf = dmConfSelect.value; renderDailyMatchups(); writeUrl(); };
+        return loadDmSeason(idx.seasons[0]);
+      })
+      .catch(function () {});
+  }
+
+  // Default day: today if there are games, else the latest day on or before today, else the first day.
+  function dmDefaultDay(d) {
+    var now = new Date();
+    var today = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+    var pick = d.days[0].date;
+    d.days.forEach(function (x) { if (x.date <= today) pick = x.date; });
+    return pick;
+  }
+
+  function loadDmSeason(season) {
+    var have = state.dmSeasons[season];
+    var p = have ? Promise.resolve(have) : getJson("/daily_matchups/" + season + ".json").then(function (raw) {
+      return { season: raw.season, days: dmDays(raw), names: raw.names, schools: raw.schools, labels: raw.labels || {} };
+    });
+    return p.then(function (d) {
+      state.dmSeasons[season] = d;
+      state.dmSeason = season;
+      dmSeasonSelect.value = String(season);
+      // Same format as the Standings date dropdown: ISO date, with the Standings' labels on its key days
+      dmDaySelect.innerHTML = d.days.slice().reverse().map(function (x) {
+        return '<option value="' + x.date + '">' + (d.labels[x.date] ? x.date + " | " + d.labels[x.date] : x.date) + "</option>";
+      }).join("");
+      dmDaySelect.value = dmDefaultDay(d);
+      var confs = {};
+      d.days.forEach(function (x) { x.games.forEach(function (g) { if (g.hconf) confs[g.hconf] = 1; if (g.aconf) confs[g.aconf] = 1; }); });
+      var list = Object.keys(confs).filter(function (c) { return c !== "Ind"; }).sort();
+      dmConfSelect.innerHTML = '<option value="' + ALL + '">All conferences</option>' + list.map(function (c) { return '<option value="' + c + '">' + c + "</option>"; }).join("");
+      if (state.dmConf !== ALL && !confs[state.dmConf]) state.dmConf = ALL;
+      dmConfSelect.value = state.dmConf;
+      renderDailyMatchups();
+    });
+  }
+
+  // School names, as SALAAM's Weekly Matchups (the full name, with mascot, on hover)
+  function dmTeamLink(d, slug) {
+    return '<span class="team-link linked" data-team-slug="' + slug + '" data-season="' + d.season + '" title="' + dmShown(d, slug).replace(/"/g, "&quot;") + '">' + dmSchool(d, slug) + "</span>";
+  }
+
+  function dmStakesLines(g, key, ps) {
+    if (!g.stakes) return '<span class="wm-dim">-</span>';
+    return ["away", "home"].map(function (side) {
+      var s = g.stakes[side];
+      if (key === "po") {
+        if (s.po_win == null) return side === "away" ? '<span class="wm-dim">-</span>' : "";
+        return '<div class="wm-stake">' + dmPct(s.po_win) + ' <span class="wm-dim">/</span> ' + dmPct(s.po_loss) + "</div>";
+      }
+      var loss = ps && s.title_loss === 0 ? "out" : dmPct(s.title_loss);
+      return '<div class="wm-stake">' + dmPct(s.title_win) + ' <span class="wm-dim">/</span> ' + loss + "</div>";
+    }).join("");
+  }
+
+  function dmResult(d, g) {
+    if (!g.result) return '<span class="wm-dim">-</span>';
+    var ok = dmCorrect(g);
+    var mark = ok == null ? "&nbsp;" : (ok ? '<span class="wc-w">&#10003;</span>' : '<span class="wc-l">&#10007;</span>');
+    function wl(us, them) { return us > them ? ' <span class="wc-w">W</span>' : ' <span class="wc-l">L</span>'; }
+    return "<div>" + dmSchool(d, g.away) + " " + g.result.away + wl(g.result.away, g.result.home) + "</div>" +
+      "<div>" + dmSchool(d, g.home) + " " + g.result.home + wl(g.result.home, g.result.away) + "</div>" +
+      (dmKickLine(g) ? '<div class="wm-mark-line sub-line-italic">' + mark + "</div>" : "");
+  }
+
+  function renderDailyMatchups() {
+    var d = state.dmSeasons[state.dmSeason];
+    if (!d) return;
+    var date = dmDaySelect.value;
+    var day = d.days.filter(function (x) { return x.date === date; })[0];
+    if (!day) return;
+    var ps = day.playoffs;
+    var conf = state.dmConf;
+    var inConf = function (g) { return conf === ALL || g.hconf === conf || g.aconf === conf; };
+    dmNote.textContent = "Win probability, line, and O/U for every Division I game from " + MODEL + "'s ratings going into the day. " +
+      "Stakes show each team's tournament and title odds with a win and with a loss.";
+
+    // The pick record: this day, and the season through it (regular season and NCAA tournament split once
+    // the view reaches the tournament), within the conference picked
+    function tally(days) {
+      var w = 0, l = 0;
+      days.forEach(function (x) { x.games.filter(inConf).forEach(function (g) { var c = dmCorrect(g); if (c === true) w++; else if (c === false) l++; }); });
+      return [w, l];
+    }
+    var thisDay = tally([day]);
+    var season = tally(d.days.filter(function (x) { return x.date <= date && !x.playoffs; }));
+    var tourney = tally(d.days.filter(function (x) { return x.date <= date && x.playoffs; }));
+    var stamp = '<span class="wc-md-label">' + MODEL + " pick record</span>";
+    if (season[0] + season[1]) stamp += '<span class="wc-result">' + fmtSeason(d.season) + (ps ? " regular season" : " season") + " <b>" + season[0] + "-" + season[1] + "</b></span>";
+    if (ps && tourney[0] + tourney[1]) stamp += '<span class="wc-result">' + fmtSeason(d.season) + " NCAA Tournament <b>" + tourney[0] + "-" + tourney[1] + "</b></span>";
+    if (thisDay[0] + thisDay[1]) stamp += '<span class="wc-result">' + dmDayLabel(date) + " <b>" + thisDay[0] + "-" + thisDay[1] + "</b></span>";
+    dmStamp.innerHTML = stamp;
+
+    var byJuice = function (a, b) {
+      var ja = a.juice == null ? -1 : a.juice, jb = b.juice == null ? -1 : b.juice;
+      return jb - ja || (b.quality || 0) - (a.quality || 0);
+    };
+    var games = day.games.filter(inConf).sort(byJuice);
+    // Markers: the game of the day (top Juice) and upset-watch picks (the pick has the worse record).
+    // Set before any re-sort so both sorts mark the same games.
+    var gotd = games[0] && games[0].juice != null ? games[0] : null;
+    if (state.dmSort === "tipoff") {
+      games.sort(function (a, b) {
+        var ka = a.kickoff || "", kb = b.kickoff || "";
+        return ka < kb ? -1 : ka > kb ? 1 : byJuice(a, b);
+      });
+    }
+    function isUpset(g) {
+      if (g.post) return false;
+      var pk = dmPick(g);
+      return dmPctOf(pk.home ? g.home_record : g.away_record) < dmPctOf(pk.home ? g.away_record : g.home_record);
+    }
+    var nUpset = games.filter(isUpset).length;
+    dmStamp.innerHTML += (gotd ? '<span class="wm-legend">&#11088; Game of the day</span>' : "") +
+      (nUpset ? '<span class="wm-legend" title="' + MODEL + ' favors the team with the worse record">&#9889; Upset watch</span>' : "");
+
+    // Tournament odds: shown while the day's games can still move them (the regular season and
+    // conference tournaments; the NCAA tournament's field is set)
+    var showPo = games.some(function (g) { return g.stakes && (g.stakes.home.po_win != null || g.stakes.away.po_win != null); });
+    function num(v) { return v == null ? '<span class="wm-dim">-</span>' : v; }
+    var rows = games.map(function (g) {
+      var pk = dmPick(g);
+      var mark = (g === gotd ? "&#11088;" : "") + (isUpset(g) ? "&#9889;" : "");
+      var kick = dmKickLine(g);
+      return '<tr' + (g === gotd ? ' class="wm-gotw"' : "") + ">" +
+        '<td class="wm-mark">' + mark + "</td>" +
+        '<td class="wm-matchup"><div><span class="wm-at"></span><span class="wm-rank">' + (g.away_rank || "") + "</span>" + dmTeamLink(d, g.away) + ' <span class="wm-dim">' + g.away_record + "</span></div>" +
+        '<div><span class="wm-at">' + (g.neutral ? "vs." : "@") + '</span><span class="wm-rank">' + (g.home_rank || "") + "</span>" + dmTeamLink(d, g.home) + ' <span class="wm-dim">' + g.home_record + "</span></div>" +
+          (kick ? '<div class="wm-kick sub-line-italic">' + kick + "</div>" : "") + "</td>" +
+        '<td class="col-od col-hide-mobile">' + num(g.quality) + "</td>" +
+        '<td class="col-od col-hide-mobile">' + num(g.stakes_score) + "</td>" +
+        '<td class="col-od wm-juice">' + num(g.juice) + "</td>" +
+        '<td class="col-od"><div class="od-val">' + dmSchool(d, pk.team) + '</div><div class="od-rank">' + dmPct(pk.p) + "</div></td>" +
+        '<td class="col-hide-mobile">' + dmLine(d, g) + "</td>" +
+        '<td class="col-od col-hide-mobile">' + (g.total != null ? g.total.toFixed(1) : "-") + "</td>" +
+        (showPo ? "<td>" + dmStakesLines(g, "po", ps) + "</td>" : "") +
+        '<td class="' + (ps ? "" : "col-hide-mobile") + '">' + dmStakesLines(g, "title", ps) + "</td>" +
+        '<td class="wm-result">' + dmResult(d, g) + "</td>" +
+        "</tr>";
+    }).join("");
+    dmWrap.innerHTML = games.length ?
+      '<table class="sport-table wm-table"><thead><tr>' +
+      '<th class="wm-mark"></th>' + "<th>Matchup</th>" +
+      '<th class="col-od col-hide-mobile" title="' + DM_QUALITY_TITLE + '">Quality</th>' +
+      '<th class="col-od col-hide-mobile" title="' + DM_STAKES_TITLE + '">Stakes</th>' +
+      '<th class="col-od" title="' + DM_JUICE_TITLE + '">Juice</th>' +
+      '<th class="col-od">' + MODEL + ' pick</th><th class="col-hide-mobile">' + MODEL + ' Line</th><th class="col-od col-hide-mobile">' + MODEL + " O/U</th>" +
+      (showPo ? '<th title="Tournament odds with a win / with a loss">Tournament Odds (W/L)</th>' : "") +
+      '<th class="' + (ps ? "" : "col-hide-mobile") + '" title="Title odds with a win / with a loss">Title Odds (W/L)</th>' +
+      "<th>Result</th></tr></thead><tbody>" + rows + "</tbody></table>" :
+      '<p class="sport-note">No games for this conference on this day</p>';
+    attachLinks(dmWrap);
+  }
+
   var U = window.SportUrl;
   var url = null;
   function writeUrl(push) { if (url) url.write(push); }
@@ -890,6 +1152,30 @@
   }
 
   var URL_TABS = {
+    "daily-matchups": {
+      query: function (add) {
+        var d = state.dmSeasons[state.dmSeason];
+        if (!d) return;
+        if (state.dmSeason !== state.dmIndex.seasons[0]) add("season", state.dmSeason);
+        if (dmDaySelect.value !== dmDefaultDay(d)) add("date", dmDaySelect.value);
+        if (state.dmConf !== ALL) add("conf", confSlug(state.dmConf));
+        if (state.dmSort === "tipoff") add("sort", "tipoff");
+      },
+      apply: function (p) {
+        if (!state.dmIndex) return;
+        var season = U.seasonFrom(p.get("season"), state.dmIndex.seasons);
+        // The link sets the sort for this visit without touching the saved preference.
+        state.dmSort = p.get("sort") === "tipoff" ? "tipoff" : "juice";
+        syncDmSortPills();
+        return loadDmSeason(season).then(function () {
+          var date = p.get("date");
+          if (U.hasOption(dmDaySelect, date)) dmDaySelect.value = date;
+          state.dmConf = confFromSlug(dmConfSelect, p.get("conf"));
+          dmConfSelect.value = state.dmConf;
+          renderDailyMatchups();
+        });
+      },
+    },
     "league-history": {
       query: function (add) {
         if (state.historyConf !== ALL) add("conf", confSlug(state.historyConf));
@@ -1000,6 +1286,7 @@
     seasonSelect.value = String(data.seasons[0]);
     var ready = {
       "standings": loadSeason(data.seasons[0]),
+      "daily-matchups": loadDailyMatchups(),
       "team-summary": Promise.resolve(),
       "league-history": loadChampions(),
       "goat": loadGoat(),

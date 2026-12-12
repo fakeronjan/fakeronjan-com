@@ -28,6 +28,8 @@
       under: [['Runner-Up', 'Champion'], ['Final Four', 'Champion', false, 'Final Four']], hideAfter: 'Runner-Up', names: 1500 },
     // League history, champion and runner-up: the runner-up under the champion, its stats out
     { sel: '#historyTableWrap', at: 1300, under: [['Runner-Up', 'Champion']], hideAfter: 'Runner-Up', names: 640 },
+    // NCAAM/NCAAW Matchups: the same, from 1300px, names wrapping below 1500 (school names run long)
+    { sel: '[data-model] #dmWrap', at: 1300, under: [['Juice', 'Matchup', false, 'Juice'], ['~Odds (W/L)', '~ pick', true]], names: 1500 },
     // Matchups: Juice under the matchup, the odds under the pick
     { sel: '#dmWrap, #wmWrap', at: 1100, under: [['Juice', 'Matchup', false, 'Juice'], ['~Odds (W/L)', '~ pick', true]] },
     // GOAT seasons: league/conference under the club

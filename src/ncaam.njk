@@ -8,7 +8,7 @@ eleventyComputed:
 
 {% include "fleet-nav.njk" %}
 
-<div class="sport-page" id="sportPage" data-scale="20,48" data-source="https://fakeronjan.github.io/kenyon">
+<div class="sport-page" id="sportPage" data-model="KENYON" data-scale="20,48" data-source="https://fakeronjan.github.io/kenyon">
   <h1>NCAA Men's Basketball Power <span class="nowrap">Rankings <span aria-hidden="true">&#127891;&#9794;&#65039;&#127936;</span></span> <span class="sport-model-tag">(KENYON v1.0 &middot; Alpha)</span></h1>
   <p class="sport-model-note">Considers strength of opponent, margin of result, and recency. Reads as approximate point-spread vs avg team. Offense and Defense break Rating into how much each side of the ball contributes (they sum to Rating). +15 = contender; +20 = elite; +28 = generational (1998-99 Duke = 30.91).</p>
   <p class="sport-updated">
@@ -20,6 +20,7 @@ eleventyComputed:
   </p>
   <nav class="sport-tabs" id="cbbTabs">
     <button class="sport-tab active" data-tab="standings" type="button">Standings</button>
+    <button class="sport-tab" data-tab="daily-matchups" id="cbbDmNav" hidden type="button">Daily Matchups</button>
     <button class="sport-tab" data-tab="team-summary" type="button">Team Summary</button>
     <button class="sport-tab" data-tab="league-history" type="button">&#128081; National Champions</button>
     <button class="sport-tab" data-tab="goat" type="button">GOAT Table</button>
@@ -36,6 +37,22 @@ eleventyComputed:
     <p id="cbbD1Only" class="sport-note" hidden>Note: records for 1984-85 through 1991-92 count only games against Division I teams</p>
     <div id="cbbDisrupted" class="sport-disrupted-note" hidden></div>
     <div id="cbbStandingsTable" class="sport-table-wrap"></div>
+  </section>
+
+  <section class="sport-view" data-view="daily-matchups" id="daily-matchups" hidden>
+    <p class="sport-note" id="dmNote"></p>
+    <div class="sport-controls">
+      <select id="dmSeasonSelect" class="sport-select" aria-label="Season"></select>
+      <select id="dmDaySelect" class="sport-select" aria-label="Day"></select>
+      <select id="dmConfSelect" class="sport-select" aria-label="Conference"><option value="all">All conferences</option></select>
+      <div class="pill-group" id="dmSortPills" role="group" aria-label="Sort">
+        <span class="wc-md-label">Sort</span>
+        <button class="pill active" data-dmsort="juice" type="button">Juice</button>
+        <button class="pill" data-dmsort="tipoff" type="button">Tip-off</button>
+      </div>
+    </div>
+    <div id="dmStamp" class="wc-stamp"></div>
+    <div id="dmWrap" class="sport-table-wrap"></div>
   </section>
 
   <section class="sport-view" data-view="team-summary" id="team-summary" hidden>
