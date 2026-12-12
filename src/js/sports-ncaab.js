@@ -106,6 +106,45 @@
     return "";
   }
 
+  // Odds and projection cells, copied from the NBA page (fmtOddsPair, fmtProj, projBar)
+  function oddsPct(v) {
+    if (v == null) return "-";
+    var x = v * 100;
+    if (x <= 0) return "-";
+    if (x < 0.5) return "&lt;1%";
+    if (x >= 99.5 && x < 100) return "&gt;99%";
+    return Math.round(x) + "%";
+  }
+  function fmtOddsPair(po, poRank, title, titleRank) {
+    if (po == null && title == null) return "-";
+    var sep = ' <span class="odds-sep">|</span> ';
+    var rk = function (r) { return r == null ? "-" : r; };
+    return '<div class="od-val">' + oddsPct(po) + sep + oddsPct(title) + '</div>' +
+      '<div class="od-rank">' + rk(poRank) + sep + rk(titleRank) + "</div>";
+  }
+  function fmtProj(t) {
+    if (!t.proj) return "-";
+    var n = t.proj_games;
+    return '<div class="od-val">' + t.proj[1] + "-" + (n - t.proj[1]) + "</div>" +
+      projBar(t.proj, n, "wins");
+  }
+  function projBar(q, n, unit) {
+    var pct = function (v) { return Math.max(0, Math.min(100, v / n * 100)); };
+    var lo = pct(q[0]), hi = pct(q[2]), MIN = 26;
+    var a = lo, b = hi;
+    if (b - a < MIN) {
+      var mid = (a + b) / 2;
+      a = Math.max(0, Math.min(100 - MIN, mid - MIN / 2)); b = a + MIN;
+    }
+    var lab = function (x, v) { return '<span class="proj-lab" style="left:' + x.toFixed(2) + '%">' + v + "</span>"; };
+    return '<div class="proj-wrap"><div class="proj-bar" aria-label="' + q[0] + " to " + q[2] + " " + unit + '">' +
+      '<span class="proj-band" style="left:' + lo.toFixed(2) + "%;width:" + (hi - lo).toFixed(2) + '%"></span>' +
+      '<span class="proj-med" style="left:calc(' + pct(q[1]).toFixed(2) + '% - 1px)"></span></div>' +
+      '<div class="proj-labs">' + (q[0] === q[2] ? lab((lo + hi) / 2, q[0]) : lab(a, q[0]) + lab(b, q[2])) + "</div></div>";
+  }
+  var PROJ_TITLE = "Median record from simulating the rest of the regular season with current ratings. The bar shows the 10th to 90th percentile of wins.";
+  var TOURNEY_ODDS_TITLE = "Probability of making the NCAA tournament, from simulating the rest of the season, the conference tournaments, and the selection committee with current ratings. Probability of winning the national championship, from simulating the rest of the season and the NCAA tournament with current ratings. League-wide probabilities sum to 100%.";
+
   function fmtOD(rating, rank) {
     if (rating == null) return '<span class="sport-dim-dash">-</span>';
     var r = rating.toFixed(2);
@@ -319,6 +358,8 @@
       var all = res[0], prevSnap = res[1], prevDate = idx > 0 ? snaps[idx - 1].date : null;
       // Tournament column once the season's NCAA tournament has started (hidden in the regular season)
       var hasTourney = all.some(function (t) { return t.ncaa_round; });
+      var hasProj = all.some(function (t) { return t.proj; });
+      var hasOdds = all.some(function (t) { return t.title_odds != null; });
       var prevByTeam = {};
       if (prevSnap) prevSnap.forEach(function (t) { prevByTeam[t.team] = { rank: t.rank, confRank: t.conf_rank, conf: t.conference }; });
       else if (state.prevSeasonFinal) prevByTeam = state.prevSeasonFinal;
@@ -344,6 +385,8 @@
           "<td>" + ratingBar(t.rating, barSc) + "</td>" +
           '<td class="rating-cell col-od col-hide-mobile">' + fmtOD(t.rating_o, t.rank_o) + "</td>" +
           '<td class="rating-cell col-od col-hide-mobile">' + fmtOD(t.rating_d, t.rank_d) + "</td>" +
+          (hasProj ? '<td class="rating-cell col-od col-hide-mobile">' + fmtProj(t) + "</td>" : "") +
+          (hasOdds ? '<td class="rating-cell col-od col-hide-mobile">' + fmtOddsPair(t.tourney_odds, t.tourney_odds_rank, t.title_odds, t.title_odds_rank) + "</td>" : "") +
           '<td class="col-last-match">' + renderLastMatch(t.last_match, season, isStale) +
           (t.last_match_date ? '<div class="sub-line-italic">' + t.last_match_date + "</div>" : "") + "</td>" +
           (hasTourney ? '<td class="col-hide-mobile col-honors">' + tournamentBadge(t.ncaa_round) + "</td>" : "") +
@@ -356,6 +399,8 @@
         '<th class="col-rank">OVR #</th><th class="col-rank col-hide-mobile">Conf #</th><th>Team</th>' +
         '<th class="col-hide-mobile">Conf</th><th class="col-record">W-L (Pct)</th><th>Rating</th>' +
         '<th class="col-hide-mobile col-od">OFF</th><th class="col-hide-mobile col-od">DEF</th>' +
+        (hasProj ? '<th class="col-hide-mobile col-od" title="' + PROJ_TITLE + '">Proj Record</th>' : "") +
+        (hasOdds ? '<th class="col-hide-mobile col-od" title="' + TOURNEY_ODDS_TITLE + '">Tournament / Title Odds</th>' : "") +
         '<th class="col-last-match">Last Game</th>' + (hasTourney ? '<th class="col-hide-mobile col-honors">Tournament</th>' : "") +
         "</tr></thead><tbody>" + rows + "</tbody></table>";
       attachLinks(standingsTableWrap);
@@ -507,6 +552,8 @@
       updateDisruptedNote("tsDisruptedBottom", isSingle ? [] : seasonsList);
       var barSc = barScale(rows.map(function (g) { return g.rating; }));
       var hasTourney = rows.some(function (g) { return g.ncaa_round; });
+      var hasProj = rows.some(function (g) { return g.proj; });
+      var hasOdds = rows.some(function (g) { return g.title_odds != null; });
       var html = rows.slice().reverse().map(function (g) {
         var era = g.display_name !== d.display_name ? g.display_name : "";
         // All-seasons view: the team's circle for that year beside the season.
@@ -526,6 +573,8 @@
           "<td>" + ratingBar(g.rating, barSc) + "</td>" +
           '<td class="rating-cell col-od col-hide-mobile">' + fmtOD(g.rating_o, g.rank_o) + "</td>" +
           '<td class="rating-cell col-od col-hide-mobile">' + fmtOD(g.rating_d, g.rank_d) + "</td>" +
+          (hasProj ? '<td class="rating-cell col-od col-hide-mobile">' + fmtProj(g) + "</td>" : "") +
+          (hasOdds ? '<td class="rating-cell col-od col-hide-mobile">' + fmtOddsPair(g.tourney_odds, g.tourney_odds_rank, g.title_odds, g.title_odds_rank) + "</td>" : "") +
           '<td class="col-hide-mobile">' + confBadge(g.conference, !!g.conference_champ) + "</td>" +
           (hasTourney ? '<td class="col-hide-mobile col-honors">' + tournamentBadge(g.ncaa_round) + "</td>" : "") +
           "</tr>"
@@ -536,6 +585,8 @@
         '<th class="col-rank">Season</th><th class="col-hide-mobile">Date</th><th class="col-last-match">Last Game</th>' +
         '<th class="col-record">W-L (Pct)</th><th class="col-rank">OVR #</th><th class="col-rank col-hide-mobile">Conf #</th>' +
         '<th>Rating</th><th class="col-hide-mobile col-od">OFF</th><th class="col-hide-mobile col-od">DEF</th>' +
+        (hasProj ? '<th class="col-hide-mobile col-od" title="' + PROJ_TITLE + '">Proj Record</th>' : "") +
+        (hasOdds ? '<th class="col-hide-mobile col-od" title="' + TOURNEY_ODDS_TITLE + '">Tournament / Title Odds</th>' : "") +
         '<th class="col-hide-mobile">Conf</th>' + (hasTourney ? '<th class="col-hide-mobile col-honors">Tournament</th>' : "") +
         "</tr></thead><tbody>" + html + "</tbody></table>";
       attachLinks(tsTableWrap);
