@@ -163,7 +163,7 @@ title: "Nielson Traitors | FAKE RONJAN!!"
   /* 3 ornamental rule with a dagger under the tabs */
   .nt-rule { display: flex; align-items: center; gap: 10px; margin: -6px 0 -4px; font-size: .95rem; }
   .nt-rule::before, .nt-rule::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--line), transparent); }
-  /* 4 the leader's top hat; meme badges */
+  /* the "most" badges beside a name (most wins, murdered, banished, shields; every tied player gets one) */
   .nt-namecell { display: inline-flex; align-items: center; gap: 5px; }
   /* the Desk's picks: a host's headshot next to their favorite player in each game */
   .nt-desk { width: 28px; height: 28px; padding: 0; border: 2px solid var(--crimson); border-radius: 50%; background: var(--panel-2); cursor: pointer; overflow: hidden; flex: none; }
@@ -187,6 +187,7 @@ title: "Nielson Traitors | FAKE RONJAN!!"
   .nt tfoot td { border-top: 2px solid var(--line); border-bottom: 0; font-weight: 700; }
   .nt-rssum { display: block; color: var(--mute); font-size: .8rem; white-space: normal; max-width: 22ch; }
   .nt-recr { display: block; color: var(--mute); font-size: .76rem; white-space: normal; line-height: 1.2; }
+  @media (min-width: 1000px) { .nt-recr { white-space: nowrap; } }  /* wide screens: keep "(1–0 recruited)" on one line */
   .nt-prof { align-items: flex-start; } .nt-prof h2 { margin-top: 6px; }
   .nt-lore { font-size: 1.3em; line-height: 1; }
   .nt td:first-child { white-space: nowrap; }
