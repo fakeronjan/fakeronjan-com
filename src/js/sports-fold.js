@@ -8,7 +8,9 @@
    new rows and folds them, so it needs no change in any page script.
 
    Column spec: header text the column starts with ("Last Game"), alternatives split by
-   "|", "~" for "contains", "#2" for the second match. */
+   "|", "~" for "contains", "#2" for the second match. A moved column may name its own,
+   narrower width (under: [src, dst, all, label, 640]): it moves only below that; a sixth
+   item limits it to tables with that column. */
 (function () {
   var RULES = [
     // Standings: Last Game under the team (13 sites); European soccer also puts the league there
@@ -16,6 +18,9 @@
     { sel: '[id$="StandingsTable"]', at: 1100, under: [['Last Game|Last Match', 'Team|Club|Country']] },
     // Team Summary: the date and Last Game under the season
     { sel: '#tsTableWrap', at: 1100, under: [['Date|Week', 'Season'], ['Last Game|Last Match', 'Season']] },
+    // NCAAM/NCAAW March Madness: the record (race) or region and results (bracket) under the team, from
+    // 1300px, and on phones the race's rating too; names wrapping below 1500 (school names run long)
+    { sel: '#mmWrap', at: 1300, under: [['W-L', 'Team'], ['Region', 'Team'], ['Results', 'Team'], ['Rating', 'Team', false, 'Rating', 640, 'W-L']], names: 1500 },
     // Playoff odds, CFP, World Cup odds: the series results under the team
     { sel: '#poWrap, #wcOddsWrap', at: 1100, under: [['Results', 'Team|Country']], names: 640 },
     // League history, gold/silver/bronze: one Podium column
@@ -80,11 +85,11 @@
     if (!hr || !hr.length) return;
     var ths = [].slice.call(hr[hr.length - 1].cells), heads = ths.map(norm);
     if (rule.when && !rule.when(heads)) return false;
-    var moves = [], gone = [], merge = null;
+    var moves = [], gone = [], merge = null, narrow = {};
     (rule.under || []).forEach(function (u) {
       var dst = find(heads, u[1])[0];
-      if (dst == null) return;
-      find(heads, u[0], u[2]).forEach(function (s) { moves.push([s, dst, u[3]]); gone.push(s); });
+      if (dst == null || (u[5] && !has(u[5])(heads))) return;
+      find(heads, u[0], u[2]).forEach(function (s) { moves.push([s, dst, u[3], u[4]]); gone.push(s); if (u[4]) narrow[s] = u[4]; });
     });
     var hidden = [];
     (rule.hide || []).forEach(function (h) { hidden = hidden.concat(find(heads, h, true)); });
@@ -100,7 +105,7 @@
     var headRow = hr[hr.length - 1];
     if (!headRow.dataset.fold) {
       headRow.dataset.fold = '1';
-      gone.forEach(function (i) { ths[i].classList.add('fold-src'); });
+      gone.forEach(function (i) { ths[i].classList.add(narrow[i] ? 'fold-src-' + narrow[i] : 'fold-src'); });
       hidden.forEach(function (i) { ths[i].classList.add('fold-hide'); });
       if (merge) {
         var th = ths[merge[0]];
@@ -117,14 +122,14 @@
       [].forEach.call(r.cells, function (x) { x._foldSpan = [pos, pos + x.colSpan]; c[pos] = x; pos += x.colSpan; });
       if (pos > ths.length) return;
       r.dataset.fold = '1';
-      moves.forEach(function (m) { if (c[m[0]] && c[m[1]]) c[m[1]].appendChild(sub(c[m[0]], 'fold-under', m[2])); });
+      moves.forEach(function (m) { if (c[m[0]] && c[m[1]]) c[m[1]].appendChild(sub(c[m[0]], 'fold-under' + (m[3] ? ' fold-sub-' + m[3] : ''), m[2])); });
       if (merge && c[merge[0]]) {
         var first = c[merge[0]];
         first.insertAdjacentHTML('afterbegin', '<span class="fold-lab">' + rule.merge.labels[0] + '</span>');
         merge.slice(1).forEach(function (i, j) { if (c[i]) first.appendChild(sub(c[i], 'fold-line', rule.merge.labels[j + 1])); });
       }
       var out = {};
-      gone.forEach(function (i) { out[i] = 'fold-src'; });
+      gone.forEach(function (i) { out[i] = narrow[i] ? 'fold-src-' + narrow[i] : 'fold-src'; });
       hidden.forEach(function (i) { out[i] = out[i] || 'fold-hide'; });
       [].forEach.call(r.cells, function (x) {
         var cls = null;

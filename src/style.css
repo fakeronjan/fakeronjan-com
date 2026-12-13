@@ -1169,6 +1169,7 @@ footer {
 #wcBycountryWrap,
 #wcOddsWrap,
 #poWrap,
+#mmWrap,
 #wmWrap,
 #dmWrap,
 #rvWrap,
@@ -1186,6 +1187,7 @@ footer {
 #wcBycountryWrap table,
 #wcOddsWrap table,
 #poWrap table,
+#mmWrap table,
 #wmWrap table,
 #dmWrap table,
 #rvWrap table,
@@ -1269,7 +1271,9 @@ footer {
   padding: 0.1rem 0.55rem;
   white-space: nowrap;
 }
-.wc-result b { color: var(--fg); }
+.wc-result b { color: var(--fg); white-space: nowrap; }
+/* Phones: a long result (college names) wraps at its spaces, the score kept whole */
+@media (max-width: 640px) { .wc-result { white-space: normal; display: inline-block; max-width: 100%; } }
 .wc-so { color: var(--accent-2); font-size: 0.68rem; }
 
 /* ── TENNIS (CHANG-CAPRIATI) ─────────────────────────────────────────────── */
@@ -2339,6 +2343,7 @@ a.gh-badge:hover { background: color-mix(in srgb, var(--gold) 12%, transparent);
   .fold-at-1300 .fold-lab { display: inline-block; }
   .fold-at-1300 .fold-wide { display: none; }
   .fold-at-1300 .fold-narrow { display: inline; }
+  .fold-at-1300 .fold-sub-640 { display: none; }
 }
 @media (max-width: 1100px) {
   .fold-at-1100 .fold-src, .fold-at-1100 .fold-hide { display: none !important; }
@@ -2357,6 +2362,9 @@ a.gh-badge:hover { background: color-mix(in srgb, var(--gold) 12%, transparent);
   .fold-at-640 .fold-narrow { display: inline; }
   .fold-names-640 .sport-table td, .fold-names-640 .sport-table td a, .fold-names-640 .sport-table td span { white-space: normal !important; text-wrap: balance; }
   .sport-table .fold-sub.col-hide-mobile { display: none; }
+  /* a column that moves only on phones (sports-fold.js: under [..., 640]) */
+  [class*="fold-at-"] .fold-sub-640 { display: block; }
+  .fold-src-640 { display: none !important; }
 }
 .fold-names-640 .sport-table .player-cell, .fold-names-1100 .sport-table .player-cell { min-width: 0; }
 @media (max-width: 420px) {

@@ -319,6 +319,7 @@
   document.getElementById("cbbTabs").addEventListener("click", function (e) {
     var btn = e.target.closest(".sport-tab");
     if (!btn) return;
+    state.userPickedTab = true;
     activateTab(btn.dataset.tab);
     writeUrl(true);
   });
@@ -1846,6 +1847,214 @@
     });
   });
 
+  // ═══════════════════════════════ March Madness ═══════════════════════════
+  // Port of SALAAM's CFP tab (sports-ncaafb.js). Before Selection Sunday: the race (every team at 1%+
+  // to make the field), from the season's weekly standings snapshots. From Selection Sunday on: the
+  // bracket grid (the same code as sports-ncaafb.js / sports-nba.js), from tourney_odds/<season>.json.
+  // Lands here while the current season's tournament is under way.
+
+  var mmNav = document.getElementById("cbbMmNav");
+  var mmTitle = document.getElementById("mmTitle");
+  var mmNote = document.getElementById("mmNote");
+  var mmSeasonSelect = document.getElementById("mmSeasonSelect");
+  var mmDateSelect = document.getElementById("mmDateSelect");
+  var mmStamp = document.getElementById("mmStamp");
+  var mmWrap = document.getElementById("mmWrap");
+  var mmFoot = document.getElementById("mmFoot");
+  state.mmSeasons = {};
+  state.mmIndex = null;
+
+  function mmHeat(v, lo, hi) {
+    var MAXA = 0.70;
+    if (!isFinite(lo) || hi <= lo) return "background:color-mix(in srgb, var(--accent) 6%, #fff)";
+    var x = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+    if (x >= 0.5) return "background:color-mix(in srgb, var(--accent) " + ((x - 0.5) * 2 * MAXA * 100).toFixed(1) + "%, #fff)";
+    return "background:color-mix(in srgb, var(--accent-2) " + ((0.5 - x) * 2 * MAXA * 100).toFixed(1) + "%, #fff)";
+  }
+
+  function loadMarchMadness() {
+    return getJson("/tourney_odds/index.json").then(function (idx) {
+      state.mmIndex = idx;
+      var seasons = state.seasonsIndex.seasons.filter(function (y) { return idx.selection[String(y)]; });
+      if (!seasons.length) return;
+      mmNav.hidden = false;
+      mmSeasonSelect.innerHTML = seasons.map(function (y) { return '<option value="' + y + '">' + fmtSeason(y) + "</option>"; }).join("");
+      mmSeasonSelect.onchange = function () { loadMmSeason(Number(mmSeasonSelect.value)).then(function () { writeUrl(); }); };
+      mmDateSelect.onchange = function () { renderMarchMadness().then(function () { writeUrl(); }); };
+      return loadMmSeason(seasons[0]).then(function () {
+        var d = state.mmSeasons[seasons[0]];
+        var last = d.bracket && d.bracket.snapshots[d.bracket.snapshots.length - 1];
+        if (last && last.stage !== "Champion" && !state.userPickedTab) activateTab("march-madness");
+      });
+    }).catch(function () { mmNav.hidden = true; });
+  }
+
+  function loadMmSeason(season) {
+    var have = state.mmSeasons[season];
+    var idx = state.mmIndex;
+    var p = have ? Promise.resolve(have) : Promise.all([
+      getJson("/seasons/" + season + ".json"),
+      idx.seasons.indexOf(season) !== -1 ? getJson("/tourney_odds/" + season + ".json") : Promise.resolve(null),
+    ]).then(function (res) {
+      // Weekly race snapshots up to Selection Sunday, then one per tournament game day.
+      var sel = idx.selection[String(season)];
+      var views = res[0].snapshots.filter(function (s) { return s.date < sel; })
+        .map(function (s) { return { date: s.date, label: s.label || "", race: true }; });
+      var br = res[1] ? res[1].snapshots : [];
+      br.forEach(function (s) { views.push({ date: s.date, label: s.stage, bracket: s }); });
+      return { season: season, views: views, bracket: res[1], field: idx.field[String(season)] };
+    });
+    return p.then(function (d) {
+      state.mmSeasons[season] = d;
+      state.mmSeason = season;
+      mmSeasonSelect.value = String(season);
+      mmDateSelect.innerHTML = d.views.map(function (v, i) {
+        return '<option value="' + i + '">' + v.date + (v.label ? " | " + v.label : "") + "</option>";
+      }).reverse().join("");
+      mmDateSelect.value = String(d.views.length - 1);
+      return renderMarchMadness();
+    });
+  }
+
+  function renderMarchMadness() {
+    var d = state.mmSeasons[state.mmSeason];
+    if (!d || !d.views.length) return Promise.resolve();
+    var v = d.views[Number(mmDateSelect.value)];
+    if (v.bracket) { renderMmBracket(d, v.bracket); return Promise.resolve(); }
+    return loadSnapshot(d.season, v.date).then(function (rows) { renderMmRace(d, v, rows); });
+  }
+
+  function renderMmRace(d, v, rows) {
+    var season = d.season;
+    var n = d.field;
+    mmTitle.textContent = season + " NCAA Tournament Race";
+    mmNote.textContent = (state.mmIndex.n_sims || 10000).toLocaleString() +
+      " Monte Carlo simulations of the rest of the season, the conference tournaments, the selection committee and the tournament · teams with a 1%+ chance to make the field";
+    mmStamp.innerHTML = '<span class="wc-md-label">' + (v.label || v.date) + "</span>";
+    var teams = rows.filter(function (t) { return t.tourney_odds != null && t.tourney_odds >= 0.01; })
+      .sort(function (a, b) { return (b.tourney_odds - a.tourney_odds) || (b.title_odds - a.title_odds); });
+
+    function range(key) {
+      var vs = teams.map(function (t) { return t[key]; }).filter(function (x) { return x != null; });
+      return [Math.min.apply(null, vs), Math.max.apply(null, vs)];
+    }
+    var cols = [["conf_odds", "Conf Title"], ["tourney_odds", "Make Field"], ["top4_odds", "Top-4 Seed"], ["ff_odds", "Final Four"], ["title_odds", "Title 🏆"]];
+    var hideMobile = { conf_odds: 1, top4_odds: 1, ff_odds: 1 };
+    var ranges = cols.map(function (c) { return range(c[0]); });
+    var body = teams.map(function (t, i) {
+      var cells = cols.map(function (c, k) {
+        var x = t[c[0]];
+        var cls = "col-od wc-heat" + (k === cols.length - 1 ? " wc-champ-cell" : "") + (hideMobile[c[0]] ? " col-hide-mobile" : "");
+        if (x == null || (c[0] === "conf_odds" && !x)) return '<td class="' + cls + '"><span style="color:var(--muted)">-</span></td>';
+        // One-sided shade (0 = white): the long tail of 1-5% teams would
+        // otherwise turn the whole table the low-end color.
+        var a = ranges[k][1] > 0 ? Math.min(1, x / ranges[k][1]) * 70 : 0;
+        return '<td class="' + cls + '" style="background:color-mix(in srgb, var(--accent) ' + a.toFixed(1) + '%, #fff)">' + oddsPct(x) + "</td>";
+      }).join("");
+      var cut = i === n - 1 && teams.length > n ? ' class="cfp-cut-row"' : "";
+      return "<tr" + cut + ">" +
+        '<td class="col-rank">' + (i + 1) + "</td>" +
+        '<td class="team-cell linked" data-team-slug="' + t.team + '" data-season="' + season + '">' + (t.display_name || t.team) + "</td>" +
+        '<td class="col-hide-mobile">' + confBadge(t.conference, false) + "</td>" +
+        '<td class="col-record">' + fmtRecord(t.regular_record || t.record) + "</td>" +
+        '<td class="col-od rating-cell">' + fmtOD(t.rating, t.rank) + "</td>" +
+        cells + "</tr>";
+    }).join("");
+    mmWrap.innerHTML =
+      '<table class="sport-table wc-odds-table"><thead><tr>' +
+      '<th style="text-align:center;width:44px">#</th><th style="width:176px">Team</th>' +
+      '<th class="col-hide-mobile" style="width:76px">Conf</th>' +
+      '<th class="col-record" style="width:104px">W-L (Pct)</th>' +
+      '<th class="col-od" style="width:60px">Rating</th>' +
+      cols.map(function (c) {
+        return '<th class="col-od wc-col' + (hideMobile[c[0]] ? " col-hide-mobile" : "") + '">' + c[1] + "</th>";
+      }).join("") +
+      "</tr></thead><tbody>" + body + "</tbody></table>";
+    mmFoot.hidden = teams.length <= n;
+    mmFoot.textContent = "Line = projected cut: the " + n + " likeliest teams to make the field";
+    attachLinks(mmWrap);
+  }
+
+  function renderMmBracket(d, view) {
+    var short = d.bracket.rounds_short;
+    var nR = short.length;
+    mmTitle.textContent = d.season + " NCAA Tournament 🏆 Win Probability";
+    mmNote.textContent = (view.n_sims || state.mmIndex.n_sims || 0).toLocaleString() + " Monte Carlo simulations · each column is the chance to advance past that round";
+    if (view.results && view.results.length) {
+      mmStamp.innerHTML = '<span class="wc-md-label">Results · ' + view.date + "</span>" + view.results.map(function (g) {
+        return '<span class="wc-result">' + g.home + " <b>" + g.hp + "-" + g.vp + "</b> " + g.away + "</span>";
+      }).join("");
+    } else {
+      mmStamp.innerHTML = '<span class="wc-md-label">' + view.stage + "</span>";
+    }
+    mmFoot.hidden = true;
+
+    var teams = view.teams.map(function (t) {
+      var byRound = {};
+      t.series.forEach(function (x) { byRound[x.round] = x; });
+      var out = -1;
+      t.series.forEach(function (x) { if (x.done && !x.won) out = Math.max(out, short.indexOf(x.round)); });
+      return Object.assign({}, t, { _by: byRound, _out: out });
+    });
+    var ordered = teams.slice().sort(function (a, b) {
+      if (!a.eliminated !== !b.eliminated) return a.eliminated ? 1 : -1;
+      if (!a.eliminated) return (b.adv[nR - 1] - a.adv[nR - 1]) || (a.seed - b.seed);
+      return (b._out - a._out) || (b.rating - a.rating);
+    });
+    var alive = teams.filter(function (t) { return !t.eliminated; });
+    var range = short.map(function (rd, k) {
+      var vs = alive.filter(function (t) { return !(t._by[rd] && t._by[rd].done) && k + 1 >= t.enter; }).map(function (t) { return t.adv[k]; });
+      return [vs.length ? Math.min.apply(null, vs) : Infinity, vs.length ? Math.max.apply(null, vs) : -Infinity];
+    });
+    function cell(t, k) {
+      var rd = short[k];
+      var cls = "col-od wc-heat" + (k === nR - 1 ? " wc-champ-cell" : "") + (k < nR - 2 ? " col-hide-mobile" : "");
+      var x = t._by[rd];
+      if (x && x.done) return '<td class="' + cls + '"><span class="' + (x.won ? "wc-w" : "wc-l") + ' wc-wl">' + (x.won ? "W" : "L") + "</span></td>";
+      if (k + 1 < t.enter) return '<td class="' + cls + '"><span style="color:var(--muted)">bye</span></td>';
+      if (t.eliminated) return '<td class="' + cls + '"><span style="color:var(--muted)">-</span></td>';
+      return '<td class="' + cls + '" style="' + mmHeat(t.adv[k], range[k][0], range[k][1]) + '">' + oddsPct(t.adv[k]) + "</td>";
+    }
+    function resultsCell(t) {
+      var lines = t.series.slice().reverse().map(function (x) {
+        var rd = '<span class="wc-rd">' + x.round + "</span>";
+        var opp = '<span class="wc-vs">vs. ' + x.opp + "</span>";
+        if (!x.done) return rd + " " + opp;
+        return rd + ' <span class="' + (x.won ? "wc-w" : "wc-l") + '">' + (x.won ? "W" : "L") + " " + x.score + "</span> " + opp;
+      });
+      var body = lines.length
+        ? lines.map(function (p) { return '<div class="wc-seg">' + p + "</div>"; }).join("")
+        : '<span style="color:var(--muted)">-</span>';
+      return '<td class="wc-results"><div class="wc-results-inner">' + body + "</div></td>";
+    }
+    var rows = ordered.map(function (t) {
+      return "<tr>" +
+        '<td class="col-rank">' + t.seed + "</td>" +
+        '<td class="team-cell linked" data-team-slug="' + t.slug + '" data-season="' + d.season + '">' + t.team + "</td>" +
+        '<td class="col-hide-mobile">' + (t.region || '<span class="sport-dim-dash">-</span>') + "</td>" +
+        '<td class="col-od rating-cell">' + fmtOD(t.rating, t.rank) + "</td>" +
+        '<td class="rating-cell col-od col-hide-mobile">' + fmtOD(t.rating_o, t.rank_o) + "</td>" +
+        '<td class="rating-cell col-od col-hide-mobile">' + fmtOD(t.rating_d, t.rank_d) + "</td>" +
+        resultsCell(t) +
+        short.map(function (_, k) { return cell(t, k); }).join("") +
+        "</tr>";
+    }).join("");
+    var heads = short.map(function (rd, k) {
+      var label = k === nR - 1 ? rd + " 🏆" : rd;
+      return '<th class="col-od wc-col' + (k < nR - 2 ? " col-hide-mobile" : "") + '">' + label + "</th>";
+    }).join("");
+    mmWrap.innerHTML =
+      '<table class="sport-table wc-odds-table"><thead><tr>' +
+      '<th style="text-align:center;width:56px">Seed</th><th style="width:176px">Team</th>' +
+      '<th class="col-hide-mobile" style="width:80px">Region</th>' +
+      '<th class="col-od" style="width:60px">Rating</th>' +
+      '<th class="col-hide-mobile col-od" style="width:56px">OFF</th>' +
+      '<th class="col-hide-mobile col-od" style="width:56px">DEF</th>' +
+      "<th>Results</th>" + heads +
+      "</tr></thead><tbody>" + rows + "</tbody></table>";
+    attachLinks(mmWrap);
+  }
+
   var U = window.SportUrl;
   var url = null;
   function writeUrl(push) { if (url) url.write(push); }
@@ -1856,6 +2065,25 @@
   }
 
   var URL_TABS = {
+    "march-madness": {
+      // The date dropdown holds view indexes; the URL uses the view's date.
+      query: function (add) {
+        var d = state.mmSeasons[state.mmSeason];
+        if (!d) return;
+        var i = Number(mmDateSelect.value);
+        if (String(state.mmSeason) !== mmSeasonSelect.options[0].value) add("season", state.mmSeason);
+        if (d.views[i] && i !== d.views.length - 1) add("date", d.views[i].date);
+      },
+      apply: function (p) {
+        if (!state.mmIndex) return Promise.resolve();
+        var season = U.seasonFrom(p.get("season"), U.optionNumbers(mmSeasonSelect));
+        return loadMmSeason(season).then(function () {
+          var d = state.mmSeasons[season], date = p.get("date");
+          d.views.forEach(function (v, i) { if (v.date === date) mmDateSelect.value = String(i); });
+          return renderMarchMadness();
+        });
+      },
+    },
     "rivalries": {
       query: function (add) {
         if (!state.rvIndex) return;
@@ -1996,7 +2224,7 @@
 
   // ═══════════════════════════════ init ═══════════════════════════════
 
-  url = U.create({ tabs: URL_TABS, activateTab: activateTab });
+  url = U.create({ tabs: URL_TABS, activateTab: activateTab, onLink: function () { state.userPickedTab = true; } });
   U.steppers();   // ◀ ▶ around every Season / Date dropdown (sports-url.js)
 
   buildPills("tsViewPills", state.tsView, onTsView, TS_VIEW_OPTS);
@@ -2019,6 +2247,7 @@
       "standings": loadSeason(data.seasons[0]),
       "daily-matchups": loadDailyMatchups(),
       "rivalries": loadRivalries(),
+      "march-madness": loadMarchMadness(),
       "team-summary": Promise.resolve(),
       "league-history": loadChampions(),
       "goat": loadGoat(),
