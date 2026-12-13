@@ -794,6 +794,433 @@
 
   historyConfSelect.addEventListener("change", function () { state.historyConf = historyConfSelect.value; renderChampions(); writeUrl(); });
 
+  var HIST_KEY = "NCAA";
+  function histSlug(t) { return t.team; }
+  function histSeasonInner(e) { return fmtSeason(e.season) + seasonTag(e.season); }
+  var HIST_COPY = {
+    bestChamps: "Top 10 champions by overall Rating. The strongest teams ever to win a national title.",
+    worstChamps: "Bottom 10 champions by overall Rating. The weakest teams ever to win a national title.",
+    bestLosers: "Top 10 runner-ups by overall Rating. The strongest teams ever to lose a national title game.",
+    worstLosers: "Bottom 10 runner-ups by overall Rating. The weakest teams ever to lose a national title game.",
+    bestOff: "Top 10 champions by Offense rating. The most explosive offenses ever to win a national title.",
+    worstOff: "Bottom 10 champions by Offense rating. The weakest offenses ever to ride a championship defense.",
+    bestDef: "Top 10 champions by Defense rating. The most suffocating defenses ever to win a national title.",
+    worstDef: "Bottom 10 champions by Defense rating. The weakest defenses ever to win on the back of an elite offense.",
+    bestMatchup: "Top 10 by pre-final matchup quality. Formula: max(Rating) + 2 × min(Rating), which weights the weaker team double to reward balanced strength over one-sided star power.",
+    worstMatchup: "Bottom 10 by pre-final matchup quality. Formula: max(Rating) + 2 × min(Rating), which weights the weaker team double to penalize lopsided matchups over evenly-mediocre ones.",
+    closest: "Top 10 by smallest pre-final rating gap. Signed diff is from the champion's POV (negative = upset).",
+    blowout: "Top 10 by largest pre-final rating gap. The biggest predicted mismatches, regardless of who actually won.",
+    upsets: function (n) { return n + " national title games where the model picked the loser by pre-final rating. Sorted from biggest upset down."; },
+    repeat: function (n, s) { return n + " repeat-championship runs (" + s + " total seasons across consecutive titles)."; },
+    rematches: function (g, m, k) { return g + " national title game rematch groups (" + m + " total meetings). A group continues as long as the same two teams meet again within " + k + " years."; },
+    leap: "Top 10 champions by rating gained from Selection Sunday to the end of the tournament. The teams that leveled up the most over their title run.",
+    leapSub: "Season &rarr; Tournament",
+    favorites: "Top 10 champions based on odds to win it all on Selection Sunday",
+    longShots: "Bottom 10 champions based on odds to win it all on Selection Sunday",
+  };
+  // ── League History lists (port of DILLON's sports-nfl.js) ────────────────
+  // The pro sites' 18 lists for the national title game. A champion row is one
+  // champion of one season: a split-title season's co-champion is its own row
+  // (with no runner-up), and a season with no title game (college football's
+  // poll era, 1982-1997) appears in the champion lists only.
+
+  var historyRankNote = document.getElementById("historyRankNote");
+  var historyRankTableWrap = document.getElementById("historyRankTableWrap");
+  var PRE_FINAL_MODES = ["best-matchup", "worst-matchup", "closest", "blowout", "upset"];
+  var OFF_MODES = ["best-off-champs", "worst-off-champs"];
+  var DEF_MODES = ["best-def-champs", "worst-def-champs"];
+
+  function preFinalView(t) { return t && Object.assign({}, t, { rating: t.rating_pre, rank: t.rank_pre, playoff_record: t.playoff_record_pre }); }
+  function offView(t) { return t && Object.assign({}, t, { rating: t.rating_o, rank: t.rank_o }); }
+  function defView(t) { return t && Object.assign({}, t, { rating: t.rating_d, rank: t.rank_d }); }
+  function fmtSigned(n) { return (n >= 0 ? "+" : "") + n.toFixed(2); }
+  function flipScore(s) {
+    var m = s && s.match(/^(\d+)-(\d+)$/);
+    return m ? m[2] + "-" + m[1] : s;
+  }
+  function countStr(t) {
+    if (t.title_count) return ' <span class="dim-pct">(' + t.title_count + " 👑)</span>";
+    if (t.runner_up_count) return ' <span class="dim-pct">(' + t.runner_up_count + " 🥈)</span>";
+    return "";
+  }
+
+  // One row per champion: [{e, champ, ru, score}], newest first; co-champions get ru null.
+  function champRows() {
+    var out = [];
+    (state.championsData[HIST_KEY] || []).forEach(function (e) {
+      if (!e.champion) return;
+      out.push({ e: e, season: e.season, champ: e.champion, ru: e.runner_up || null, score: e.final_score || "" });
+      if (e.co_champion) out.push({ e: e, season: e.season, champ: e.co_champion, ru: null, score: "" });
+    });
+    return out;
+  }
+  // Title games: seasons with a champion and a runner-up who met.
+  function titleGames() {
+    return (state.championsData[HIST_KEY] || []).filter(function (e) { return e.champion && e.runner_up && e.final_score; });
+  }
+
+  function rankSeasonCell(e) {
+    return '<td class="season-cell linked" data-season-link="' + e.season + '">' + histSeasonInner(e) + "</td>";
+  }
+
+  function rankTeamBlock(t, bg, season, sortReact) {
+    if (!t) return '<td class="' + bg + ' sport-dim-dash" style="text-align:center" colspan="3">-</td>';
+    var label = t.display_name || t.team;
+    var slug = histSlug(t);
+    var teamTd = slug
+      ? '<td class="' + bg + ' team-cell linked" data-team-slug="' + slug + '" data-season="' + season + '">' + label + countStr(t) + "</td>"
+      : '<td class="' + bg + ' team-cell">' + label + countStr(t) + "</td>";
+    var reactClass = bg + " rating-cell col-od" + (sortReact ? " sort-col" : "");
+    return (
+      teamTd +
+      '<td class="' + reactClass + '">' + fmtOD(t.rating, t.rank) + "</td>" +
+      '<td class="' + bg + ' col-hide-mobile col-record">' + fmtRecordSmart(t.regular_record, t.playoff_record) + "</td>"
+    );
+  }
+
+  function renderRankingTable(rows, mode, metricLabel) {
+    var showCombined = mode === "matchup";
+    var showDiff = mode === "spread";
+    var isPre = showCombined || showDiff;
+    var loserFocal = mode === "loser-vs-champ";
+    var leftLabel = loserFocal ? "Runner-Up" : "Champion";
+    var rightLabel = loserFocal ? "Champion" : "Runner-Up";
+    var preTag = isPre ? '<div class="sub-line">(pre-final)</div>' : "";
+    var metricHeader = showCombined
+      ? '<th class="sort-col">Quality' + preTag + "</th>"
+      : showDiff
+      ? '<th class="sort-col">Pred. Diff' + preTag + "</th>"
+      : "";
+    var label = metricLabel || "Rating";
+    var sortLeftReact = !isPre;
+    var leftReactHeader = sortLeftReact
+      ? '<th class="col-champ col-od sort-col">' + label + "</th>"
+      : '<th class="col-champ col-od">' + label + preTag + "</th>";
+
+    var head =
+      '<th class="col-rank">#</th><th class="col-rank">Season</th>' +
+      '<th class="col-champ">' + leftLabel + "</th>" +
+      leftReactHeader +
+      '<th class="col-champ col-hide-mobile col-record">W-L</th>' +
+      '<th class="divider-col">Score</th>' +
+      '<th class="col-ru">' + rightLabel + "</th>" +
+      '<th class="col-ru col-od">' + label + preTag + "</th>" +
+      '<th class="col-ru col-hide-mobile col-record">W-L</th>' +
+      metricHeader;
+
+    var body = rows.map(function (e, i) {
+      var leftTeam = loserFocal ? e.loser : e.champ;
+      var rightTeam = loserFocal ? e.champ : e.loser;
+      var metricCell = "";
+      if (showCombined) {
+        metricCell = '<td class="sort-col rating-cell">' + e.quality.toFixed(2) + "</td>";
+      } else if (showDiff) {
+        var cls = e.diff >= 0 ? "bar-pos" : "bar-neg";
+        metricCell = '<td class="sort-col rating-cell ' + cls + '">' + fmtSigned(e.diff) + "</td>";
+      }
+      var displayScore = loserFocal ? flipScore(e.score) : e.score;
+      return (
+        "<tr>" +
+        '<td class="col-rank">' + (i + 1) + "</td>" +
+        rankSeasonCell(e) +
+        rankTeamBlock(leftTeam, "col-champ", e.season, sortLeftReact) +
+        '<td class="divider-col">' + (displayScore || '<span class="sport-dim-dash">-</span>') + "</td>" +
+        rankTeamBlock(rightTeam, "col-ru", e.season, false) +
+        metricCell +
+        "</tr>"
+      );
+    }).join("");
+
+    return '<table class="sport-table"><thead><tr>' + head + "</tr></thead><tbody>" + body + "</tbody></table>";
+  }
+
+  function renderRankings(rankType) {
+    if (!state.championsData) return;
+    if (rankType === "repeat-champs") return renderRepeatChamps();
+    if (rankType === "rematches") return renderRematches();
+    if (rankType === "biggest-leap") return renderBiggestLeap();
+    if (rankType === "biggest-favorites") return renderTitleOddsList("high");
+    if (rankType === "longest-shots") return renderTitleOddsList("low");
+
+    var isOff = OFF_MODES.indexOf(rankType) !== -1;
+    var isDef = DEF_MODES.indexOf(rankType) !== -1;
+    var isPre = PRE_FINAL_MODES.indexOf(rankType) !== -1;
+    var champList = ["best-champs", "worst-champs", "best-off-champs", "worst-off-champs", "best-def-champs", "worst-def-champs"].indexOf(rankType) !== -1;
+    var metricLabel = isOff ? "Offense" : isDef ? "Defense" : "Rating";
+    var view = isPre ? preFinalView : isOff ? offView : isDef ? defView : function (t) { return t; };
+
+    // Champion lists rank every champion; runner-up and matchup lists need a title game.
+    var base = champList ? champRows() : titleGames().map(function (e) {
+      return { e: e, season: e.season, champ: e.champion, ru: e.runner_up, score: e.final_score };
+    });
+    var rows = base.map(function (b) {
+      var c = view(b.champ), r = view(b.ru);
+      if (c.rating == null || (!champList && (!r || r.rating == null))) return null;
+      var hi = r ? Math.max(c.rating, r.rating) : c.rating;
+      var lo = r ? Math.min(c.rating, r.rating) : c.rating;
+      return { season: b.season, era: b.e.era, score: b.score, champ: c, loser: r, quality: hi + 2 * lo, diff: r ? c.rating - r.rating : 0 };
+    }).filter(Boolean);
+
+    var sorted, note, mode;
+    switch (rankType) {
+      case "best-champs":
+        sorted = rows.slice().sort(function (a, b) { return b.champ.rating - a.champ.rating; }).slice(0, 10);
+        note = HIST_COPY.bestChamps; mode = "team-vs-opp"; break;
+      case "worst-champs":
+        sorted = rows.slice().sort(function (a, b) { return a.champ.rating - b.champ.rating; }).slice(0, 10);
+        note = HIST_COPY.worstChamps; mode = "team-vs-opp"; break;
+      case "best-losers":
+        sorted = rows.slice().sort(function (a, b) { return b.loser.rating - a.loser.rating; }).slice(0, 10);
+        note = HIST_COPY.bestLosers; mode = "loser-vs-champ"; break;
+      case "worst-losers":
+        sorted = rows.slice().sort(function (a, b) { return a.loser.rating - b.loser.rating; }).slice(0, 10);
+        note = HIST_COPY.worstLosers; mode = "loser-vs-champ"; break;
+      case "best-off-champs":
+        sorted = rows.slice().sort(function (a, b) { return b.champ.rating - a.champ.rating; }).slice(0, 10);
+        note = HIST_COPY.bestOff; mode = "team-vs-opp"; break;
+      case "worst-off-champs":
+        sorted = rows.slice().sort(function (a, b) { return a.champ.rating - b.champ.rating; }).slice(0, 10);
+        note = HIST_COPY.worstOff; mode = "team-vs-opp"; break;
+      case "best-def-champs":
+        sorted = rows.slice().sort(function (a, b) { return b.champ.rating - a.champ.rating; }).slice(0, 10);
+        note = HIST_COPY.bestDef; mode = "team-vs-opp"; break;
+      case "worst-def-champs":
+        sorted = rows.slice().sort(function (a, b) { return a.champ.rating - b.champ.rating; }).slice(0, 10);
+        note = HIST_COPY.worstDef; mode = "team-vs-opp"; break;
+      case "best-matchup":
+        sorted = rows.slice().sort(function (a, b) { return b.quality - a.quality; }).slice(0, 10);
+        note = HIST_COPY.bestMatchup; mode = "matchup"; break;
+      case "worst-matchup":
+        sorted = rows.slice().sort(function (a, b) { return a.quality - b.quality; }).slice(0, 10);
+        note = HIST_COPY.worstMatchup; mode = "matchup"; break;
+      case "closest":
+        sorted = rows.slice().sort(function (a, b) { return Math.abs(a.diff) - Math.abs(b.diff); }).slice(0, 10);
+        note = HIST_COPY.closest; mode = "spread"; break;
+      case "blowout":
+        sorted = rows.slice().sort(function (a, b) { return Math.abs(b.diff) - Math.abs(a.diff); }).slice(0, 10);
+        note = HIST_COPY.blowout; mode = "spread"; break;
+      case "upset":
+        sorted = rows.filter(function (r) { return r.diff < 0; }).sort(function (a, b) { return a.diff - b.diff; });
+        note = HIST_COPY.upsets(sorted.length); mode = "spread"; break;
+      default:
+        sorted = []; note = ""; mode = "team-vs-opp";
+    }
+
+    historyRankNote.textContent = note;
+    historyRankTableWrap.innerHTML = sorted.length ? renderRankingTable(sorted, mode, metricLabel) : '<p class="sport-loading">No data</p>';
+    attachLinks(historyRankTableWrap);
+  }
+
+  var PAIR_HEAD =
+    '<th class="col-rank">Season</th><th class="col-champ">Champion</th>' +
+    '<th class="col-champ col-od">Rating</th>' +
+    '<th class="col-champ col-hide-mobile col-record">W-L</th>' +
+    '<th class="divider-col">Score</th>' +
+    '<th class="col-ru">Runner-Up</th><th class="col-ru col-od">Rating</th>' +
+    '<th class="col-ru col-hide-mobile col-record">W-L</th>';
+
+  function pairRow(x, isPairEnd) {
+    var rowClass = isPairEnd ? ' class="row-group-end"' : "";
+    return (
+      "<tr" + rowClass + ">" +
+      rankSeasonCell(x.e) +
+      rankTeamBlock(x.champ, "col-champ", x.season, false) +
+      '<td class="divider-col">' + (x.score || '<span class="sport-dim-dash">-</span>') + "</td>" +
+      rankTeamBlock(x.ru, "col-ru", x.season, false) +
+      "</tr>"
+    );
+  }
+
+  // Consecutive titles by the same team (a co-title counts).
+  function renderRepeatChamps() {
+    var rows = champRows().slice().sort(function (a, b) { return a.season - b.season; });
+    var byTeam = {};
+    rows.forEach(function (x) { (byTeam[histSlug(x.champ) || x.champ.team] = byTeam[histSlug(x.champ) || x.champ.team] || []).push(x); });
+    var runs = [];
+    Object.keys(byTeam).forEach(function (k) {
+      var list = byTeam[k], current = [list[0]];
+      for (var i = 1; i < list.length; i++) {
+        if (list[i].season - list[i - 1].season === 1) current.push(list[i]);
+        else { if (current.length >= 2) runs.push(current); current = [list[i]]; }
+      }
+      if (current.length >= 2) runs.push(current);
+    });
+    runs.sort(function (a, b) { return b[b.length - 1].season - a[a.length - 1].season; });
+
+    var totalSeasons = runs.reduce(function (sum, r) { return sum + r.length; }, 0);
+    historyRankNote.textContent = HIST_COPY.repeat(runs.length, totalSeasons);
+    if (!runs.length) {
+      historyRankTableWrap.innerHTML = '<p class="sport-loading">No repeat champions in this dataset</p>';
+      return;
+    }
+    var body = runs.map(function (run) {
+      var rev = run.slice().reverse();
+      return rev.map(function (x, i) { return pairRow(x, i === rev.length - 1); }).join("");
+    }).join("");
+    historyRankTableWrap.innerHTML = '<table class="sport-table"><thead><tr>' + PAIR_HEAD + "</tr></thead><tbody>" + body + "</tbody></table>";
+    attachLinks(historyRankTableWrap);
+  }
+
+  function renderRematches() {
+    var REMATCH_GAP_THRESHOLD = 5;
+    var entries = titleGames()
+      .filter(function (e) { return e.champion.rating != null && e.runner_up.rating != null; })
+      .sort(function (a, b) { return a.season - b.season; });
+
+    function pairKey(e) { return [histSlug(e.champion) || e.champion.team, histSlug(e.runner_up) || e.runner_up.team].sort().join("|"); }
+    var meetingsByPair = {};
+    entries.forEach(function (e) {
+      var k = pairKey(e);
+      (meetingsByPair[k] = meetingsByPair[k] || []).push(e);
+    });
+
+    var groups = [];
+    Object.keys(meetingsByPair).forEach(function (k) {
+      var list = meetingsByPair[k];
+      var current = [list[0]];
+      for (var i = 1; i < list.length; i++) {
+        var gap = list[i].season - list[i - 1].season;
+        if (gap > REMATCH_GAP_THRESHOLD) {
+          if (current.length >= 2) groups.push(current);
+          current = [list[i]];
+        } else {
+          current.push(list[i]);
+        }
+      }
+      if (current.length >= 2) groups.push(current);
+    });
+    groups.sort(function (a, b) { return b[b.length - 1].season - a[a.length - 1].season; });
+
+    var totalMeetings = groups.reduce(function (sum, g) { return sum + g.length; }, 0);
+    historyRankNote.textContent = HIST_COPY.rematches(groups.length, totalMeetings, REMATCH_GAP_THRESHOLD);
+    if (!groups.length) {
+      historyRankTableWrap.innerHTML = '<p class="sport-loading">No qualifying rematches</p>';
+      return;
+    }
+    var body = groups.map(function (group) {
+      var rev = group.slice().reverse();
+      return rev.map(function (e, i) {
+        return pairRow({ e: e, season: e.season, champ: e.champion, ru: e.runner_up, score: e.final_score }, i === rev.length - 1);
+      }).join("");
+    }).join("");
+    historyRankTableWrap.innerHTML = '<table class="sport-table"><thead><tr>' + PAIR_HEAD + "</tr></thead><tbody>" + body + "</tbody></table>";
+    attachLinks(historyRankTableWrap);
+  }
+
+  function champTeamTd(c, season) {
+    var label = c.display_name || c.team;
+    var slug = histSlug(c);
+    return slug
+      ? '<td class="team-cell linked" data-team-slug="' + slug + '" data-season="' + season + '">' + label + countStr(c) + "</td>"
+      : '<td class="team-cell">' + label + countStr(c) + "</td>";
+  }
+
+  function renderBiggestLeap() {
+    var rows = champRows()
+      .filter(function (x) { return x.champ.rating != null && x.champ.rating_rs != null; })
+      .map(function (x) { return { x: x, c: x.champ, rs: x.champ.rating_rs, ps: x.champ.rating, leap: x.champ.rating - x.champ.rating_rs }; })
+      .sort(function (a, b) { return b.leap - a.leap; })
+      .slice(0, 10);
+
+    historyRankNote.textContent = HIST_COPY.leap;
+    if (!rows.length) {
+      historyRankTableWrap.innerHTML = '<p class="sport-loading">No data</p>';
+      return;
+    }
+    var body = rows.map(function (r, i) {
+      var c = r.c;
+      var sign = r.leap >= 0 ? "+" : "";
+      return (
+        "<tr>" +
+        '<td class="col-rank">' + (i + 1) + "</td>" +
+        rankSeasonCell(r.x.e) +
+        champTeamTd(c, r.x.season) +
+        '<td class="col-hide-mobile col-record">' + fmtRecordSmart(c.regular_record, c.playoff_record) + "</td>" +
+        '<td class="rating-cell">' + r.rs.toFixed(2) + " &rarr; " + r.ps.toFixed(2) + "</td>" +
+        '<td class="sort-col rating-cell col-od">' + sign + r.leap.toFixed(2) + "</td>" +
+        "</tr>"
+      );
+    }).join("");
+    historyRankTableWrap.innerHTML =
+      '<table class="sport-table sport-table-narrow"><thead><tr>' +
+      '<th class="col-rank">#</th><th class="col-rank">Season</th><th>Champion</th><th class="col-hide-mobile col-record">W-L</th>' +
+      '<th>Rating<div class="sub-line">' + HIST_COPY.leapSub + '</div></th><th class="sort-col col-od">Rating Increase</th>' +
+      "</tr></thead><tbody>" + body + "</tbody></table>";
+    attachLinks(historyRankTableWrap);
+  }
+
+  function renderTitleOddsList(direction) {
+    var rows = champRows()
+      .filter(function (x) { return x.champ.rs_title_odds != null; })
+      .map(function (x) { return { x: x, c: x.champ, odds: x.champ.rs_title_odds }; })
+      .sort(function (a, b) { return direction === "high" ? b.odds - a.odds : a.odds - b.odds; })
+      .slice(0, 10);
+
+    historyRankNote.textContent = direction === "high" ? HIST_COPY.favorites : HIST_COPY.longShots;
+    if (!rows.length) {
+      historyRankTableWrap.innerHTML = '<p class="sport-loading">No data</p>';
+      return;
+    }
+    var body = rows.map(function (r, i) {
+      var c = r.c;
+      var oddsRank = c.rs_title_odds_rank != null ? String(c.rs_title_odds_rank) : "-";
+      return (
+        "<tr>" +
+        '<td class="col-rank">' + (i + 1) + "</td>" +
+        rankSeasonCell(r.x.e) +
+        champTeamTd(c, r.x.season) +
+        '<td class="col-hide-mobile col-record">' + fmtRecordSmart(c.regular_record, c.playoff_record) + "</td>" +
+        '<td class="col-hide-mobile col-rank sport-dim-rank">' + oddsRank + "</td>" +
+        '<td class="sort-col rating-cell col-od">' + oddsPct(r.odds) + "</td>" +
+        "</tr>"
+      );
+    }).join("");
+    historyRankTableWrap.innerHTML =
+      '<table class="sport-table sport-table-narrow"><thead><tr>' +
+      '<th class="col-rank">#</th><th class="col-rank">Season</th><th>Champion</th><th class="col-hide-mobile col-record">W-L</th>' +
+      '<th class="col-hide-mobile col-rank">Odds rank</th><th class="sort-col col-od">Title odds</th>' +
+      "</tr></thead><tbody>" + body + "</tbody></table>";
+    attachLinks(historyRankTableWrap);
+  }
+
+  function showRankCategory(cat) {
+    var pills = document.querySelectorAll("#historyRankPills .pill");
+    var firstInCat = null;
+    pills.forEach(function (b) {
+      var inCat = b.dataset.cat === cat;
+      b.hidden = !inCat;
+      if (inCat && !firstInCat) firstInCat = b;
+    });
+    var active = document.querySelector("#historyRankPills .pill.active");
+    var target = active && active.dataset.cat === cat ? active : firstInCat;
+    pills.forEach(function (b) { b.classList.remove("active"); });
+    if (target) {
+      target.classList.add("active");
+      renderRankings(target.dataset.rank);
+    }
+  }
+
+  document.getElementById("historyViewPills").addEventListener("click", function (e) {
+    var btn = e.target.closest(".pill");
+    if (!btn) return;
+    document.querySelectorAll("#historyViewPills .pill").forEach(function (b) { b.classList.remove("active"); });
+    btn.classList.add("active");
+    var view = btn.dataset.hview;
+    document.getElementById("historyListView").hidden = view !== "list";
+    document.getElementById("historyRankingsView").hidden = view !== "rankings";
+    if (view === "rankings") showRankCategory(btn.dataset.cat);
+    writeUrl();
+  });
+
+  document.getElementById("historyRankPills").addEventListener("click", function (e) {
+    var btn = e.target.closest(".pill");
+    if (!btn) return;
+    document.querySelectorAll("#historyRankPills .pill").forEach(function (b) { b.classList.remove("active"); });
+    btn.classList.add("active");
+    renderRankings(btn.dataset.rank);
+    writeUrl();
+  });
+
   // ═══════════════════════════════ GOAT Table ═══════════════════════════════
 
   var goatNoteEl = document.getElementById("goatNote");
@@ -2138,11 +2565,28 @@
     "league-history": {
       query: function (add) {
         if (state.historyConf !== ALL) add("conf", confSlug(state.historyConf));
+        if (document.getElementById("historyRankingsView").hidden) return;
+        // A category's first list is its default, so only later lists need naming.
+        var active = document.querySelector("#historyRankPills .pill.active");
+        if (!active) return;
+        if (active === U.findPill("historyRankPills", "cat", active.dataset.cat)) add("list", active.dataset.cat);
+        else add("rank", active.dataset.rank);
       },
       apply: function (p) {
         state.historyConf = confFromSlug(historyConfSelect, p.get("conf"));
         historyConfSelect.value = state.historyConf;
         if (state.championsData) renderChampions();
+        var rankBtn = p.get("rank") ? U.findPill("historyRankPills", "rank", p.get("rank")) : null;
+        var cat = rankBtn ? rankBtn.dataset.cat : p.get("list");
+        var viewBtn = (cat && U.findPill("historyViewPills", "cat", cat)) || U.findPill("historyViewPills", "hview", "list");
+        document.querySelectorAll("#historyViewPills .pill").forEach(function (b) { b.classList.toggle("active", b === viewBtn); });
+        var view = viewBtn.dataset.hview;
+        document.getElementById("historyListView").hidden = view !== "list";
+        document.getElementById("historyRankingsView").hidden = view !== "rankings";
+        if (view === "rankings" && state.championsData) {
+          document.querySelectorAll("#historyRankPills .pill").forEach(function (b) { b.classList.toggle("active", b === rankBtn); });
+          showRankCategory(viewBtn.dataset.cat);
+        }
       },
     },
     "goat": {

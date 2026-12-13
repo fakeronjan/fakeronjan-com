@@ -1004,7 +1004,7 @@
         mode = "matchup"; break;
       case "worst-matchup":
         sorted = rows.slice().sort(function (a, b) { return a.quality - b.quality; }).slice(0, 10);
-        note = "Bottom 10 by pre-SB matchup quality. Formula: max(Rating) + 2 × min(Rating), which weights the weaker team double to penalise lopsided matchups over evenly-mediocre ones.";
+        note = "Bottom 10 by pre-SB matchup quality. Formula: max(Rating) + 2 × min(Rating), which weights the weaker team double to penalize lopsided matchups over evenly-mediocre ones.";
         mode = "matchup"; break;
       case "closest":
         sorted = rows.slice().sort(function (a, b) { return Math.abs(a.diff) - Math.abs(b.diff); }).slice(0, 10);

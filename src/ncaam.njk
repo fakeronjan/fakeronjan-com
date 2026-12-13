@@ -112,12 +112,46 @@ eleventyComputed:
   </section>
 
   <section class="sport-view" data-view="league-history" id="league-history" hidden>
-    <div class="sport-controls">
-      <select id="historyConf" class="sport-select" aria-label="Conference"><option value="all">All conferences</option></select>
+    <div class="pill-group" id="historyViewPills">
+      <button class="pill active" data-hview="list" type="button">All National Champions</button>
+      <button class="pill" data-hview="rankings" data-cat="champion" type="button">Champion Lists</button>
+      <button class="pill" data-hview="rankings" data-cat="runnerup" type="button">Runner-Up Lists</button>
+      <button class="pill" data-hview="rankings" data-cat="matchup" type="button">Matchup Lists</button>
     </div>
-    <p class="sport-note">National champion and runner-up per season since 1984-85, plus the other two Final Four teams. Counts include every NCAA title and runner-up finish, including those before 1984-85 and those later vacated. Conference is the team's affiliation that season, so realignment is accounted for.</p>
-    <div id="historyTableWrap" class="sport-table-wrap"></div>
-    <div id="championsDisrupted" class="sport-disrupted-note sport-disrupted-note-bottom" hidden></div>
+
+    <div id="historyListView">
+      <div class="sport-controls">
+        <select id="historyConf" class="sport-select" aria-label="Conference"><option value="all">All conferences</option></select>
+      </div>
+      <p class="sport-note">National champion and runner-up per season since 1984-85, plus the other two Final Four teams. Counts include every NCAA title and runner-up finish, including those before 1984-85 and those later vacated. Conference is the team's affiliation that season, so realignment is accounted for.</p>
+      <div id="historyTableWrap" class="sport-table-wrap"></div>
+      <div id="championsDisrupted" class="sport-disrupted-note sport-disrupted-note-bottom" hidden></div>
+    </div>
+
+    <div id="historyRankingsView" hidden>
+      <div class="pill-group sport-pill-wrap" id="historyRankPills">
+        <button class="pill active" data-cat="champion" data-rank="best-champs" type="button">Best champs</button>
+        <button class="pill" data-cat="champion" data-rank="worst-champs" type="button">Worst champs</button>
+        <button class="pill" data-cat="champion" data-rank="best-off-champs" type="button">Best offense champs</button>
+        <button class="pill" data-cat="champion" data-rank="worst-off-champs" type="button">Worst offense champs</button>
+        <button class="pill" data-cat="champion" data-rank="best-def-champs" type="button">Best defense champs</button>
+        <button class="pill" data-cat="champion" data-rank="worst-def-champs" type="button">Worst defense champs</button>
+        <button class="pill" data-cat="champion" data-rank="biggest-leap" type="button">Biggest tournament leap</button>
+        <button class="pill" data-cat="champion" data-rank="biggest-favorites" type="button">Biggest favorites</button>
+        <button class="pill" data-cat="champion" data-rank="longest-shots" type="button">Longest shots</button>
+        <button class="pill" data-cat="champion" data-rank="repeat-champs" type="button">Repeat champs</button>
+        <button class="pill" data-cat="runnerup" data-rank="best-losers" type="button">Best losers</button>
+        <button class="pill" data-cat="runnerup" data-rank="worst-losers" type="button">Worst losers</button>
+        <button class="pill" data-cat="matchup" data-rank="best-matchup" type="button">Best matchup</button>
+        <button class="pill" data-cat="matchup" data-rank="worst-matchup" type="button">Worst matchup</button>
+        <button class="pill" data-cat="matchup" data-rank="closest" type="button">Closest predicted</button>
+        <button class="pill" data-cat="matchup" data-rank="blowout" type="button">Blowout predicted</button>
+        <button class="pill" data-cat="matchup" data-rank="upset" type="button">Upsets</button>
+        <button class="pill" data-cat="matchup" data-rank="rematches" type="button">Rematches</button>
+      </div>
+      <p class="sport-note" id="historyRankNote"></p>
+      <div id="historyRankTableWrap" class="sport-table-wrap"></div>
+    </div>
   </section>
   <section class="sport-view" data-view="goat" id="goat" hidden>
     <p class="sport-note" id="goatNote">Top single-season ratings &middot; end of playoffs, champions only</p>

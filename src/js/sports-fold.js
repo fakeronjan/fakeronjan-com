@@ -10,7 +10,7 @@
    Column spec: header text the column starts with ("Last Game"), alternatives split by
    "|", "~" for "contains", "#2" for the second match. A moved column may name its own,
    narrower width (under: [src, dst, all, label, 640]): it moves only below that; a sixth
-   item limits it to tables with that column. */
+   item limits it to tables with that column. ".name" matches a header by class instead of text. */
 (function () {
   var RULES = [
     // Standings: Last Game under the team (13 sites); European soccer also puts the league there
@@ -33,6 +33,13 @@
       under: [['Runner-Up', 'Champion'], ['Final Four', 'Champion', false, 'Final Four']], hideAfter: 'Runner-Up', names: 1500 },
     // League history, champion and runner-up: the runner-up under the champion, its stats out
     { sel: '#historyTableWrap', at: 1300, under: [['Runner-Up', 'Champion']], hideAfter: 'Runner-Up', names: 640 },
+    // League history lists: the right-hand team (runner-up, or champion in the runner-up lists) under the
+    // left-hand one, its rating and both records out; on phones, a rating that isn't the list's sort
+    // column (matchup lists, the playoff leap's from-to) under the team too, and the score or series under the season
+    { sel: '#historyRankTableWrap', at: 1100, names: 640, hide: ['.col-ru', 'W-L'],
+      under: [['.col-ru', '.col-champ'], ['Rating', '.col-champ', false, 'Rating', 640, 'Quality'],
+              ['Rating', '.col-champ', false, 'Rating', 640, 'Pred. Diff'], ['Rating', 'Champion', false, '', 640, 'Rating Increase'],
+              ['Score|Series', 'Season', false, '', 640]] },
     // NCAAM/NCAAW Matchups: the same, from 1300px, names wrapping below 1500 (school names run long)
     { sel: '[data-model] #dmWrap', at: 1300, under: [['Juice', 'Matchup', false, 'Juice'], ['~Odds (W/L)', '~ pick', true]], names: 1500 },
     // Matchups: Juice under the matchup, the odds under the pick
@@ -61,12 +68,13 @@
   function norm(el) { return el.textContent.replace(/\s+/g, ' ').trim(); }
 
   // indexes of the columns a spec names (all of them when all is set, else the first)
-  function find(heads, spec, all) {
+  function find(heads, spec, all, ths) {
     var parts = spec.split('#'), nth = +parts[1] || 1, alts = parts[0].split('|'), out = [];
     for (var a = 0; a < alts.length && !out.length; a++) {
       var t = alts[a], k = 0;
       for (var i = 0; i < heads.length; i++) {
-        var hit = t.charAt(0) === '~' ? heads[i].indexOf(t.slice(1)) >= 0 : heads[i].indexOf(t) === 0;
+        var hit = t.charAt(0) === '.' ? !!(ths && ths[i].classList.contains(t.slice(1)))
+          : t.charAt(0) === '~' ? heads[i].indexOf(t.slice(1)) >= 0 : heads[i].indexOf(t) === 0;
         if (hit && (all || ++k === nth)) { out.push(i); if (!all) break; }
       }
     }
@@ -87,12 +95,12 @@
     if (rule.when && !rule.when(heads)) return false;
     var moves = [], gone = [], merge = null, narrow = {};
     (rule.under || []).forEach(function (u) {
-      var dst = find(heads, u[1])[0];
+      var dst = find(heads, u[1], false, ths)[0];
       if (dst == null || (u[5] && !has(u[5])(heads))) return;
-      find(heads, u[0], u[2]).forEach(function (s) { moves.push([s, dst, u[3], u[4]]); gone.push(s); if (u[4]) narrow[s] = u[4]; });
+      find(heads, u[0], u[2], ths).forEach(function (s) { moves.push([s, dst, u[3], u[4]]); gone.push(s); if (u[4]) narrow[s] = u[4]; });
     });
     var hidden = [];
-    (rule.hide || []).forEach(function (h) { hidden = hidden.concat(find(heads, h, true)); });
+    (rule.hide || []).forEach(function (h) { hidden = hidden.concat(find(heads, h, true, ths)); });
     if (rule.hideAfter) {
       var from = find(heads, rule.hideAfter)[0];
       if (from != null) for (var i = from + 1; i < ths.length; i++) hidden.push(i);
