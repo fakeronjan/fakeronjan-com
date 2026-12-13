@@ -1364,7 +1364,7 @@
     var groups = {}, order = [];
     countedEntries(row).forEach(function (e) {
       var k = platKey(e);
-      if (!groups[k]) { groups[k] = { key: k, entries: [], family: e.family, label: platformLabel(e), gamertag: e.gamertag, minutes: 0, earned: 0, total: 0, first: null, last: null, captures: 0, estimated: false }; order.push(k); }
+      if (!groups[k]) { groups[k] = { key: k, entries: [], family: e.family, label: platformLabel(e), gamertag: e.gamertag, minutes: 0, earned: 0, total: 0, first: null, last: null, captures: 0, estimated: false, releases: [] }; order.push(k); }
       var g = groups[k];
       g.entries.push(e);
       g.minutes += e.minutes || 0;
@@ -1372,6 +1372,8 @@
       g.total += e.total || 0;
       g.captures += e.captures || (e.id.indexOf("miiverse") === 0 && gallery[e.id] ? gallery[e.id].total : 0);
       g.estimated = g.estimated || !!e.estimated;
+      // The release played, when it's an upgrade or one part of an "A + B" game
+      if (e.release && g.releases.indexOf(e.release) === -1) g.releases.push(e.release);
       if (e.first && (!g.first || e.first < g.first)) g.first = e.first;
       if (e.last && (!g.last || e.last > g.last)) g.last = e.last;
     });
@@ -1393,12 +1395,16 @@
     if (plats.length) h += '<h2 class="gh-h2">Platforms</h2><div class="sport-table-wrap"><table class="sport-table gh-table"><thead><tr><th class="gh-wrap">Platform</th><th class="gh-hide-m">First played</th><th>Last played</th><th>Days played' + (notes ? "&dagger;" : "") + "</th><th>Hours played</th>" + '<th class="gh-hide-m">Unlocks</th><th class="gh-hide-t">Screenshots</th></tr></thead><tbody>' +
       plats.map(function (g) {
         var days = (row.days_by_platform || {})[g.key];
-        return '<tr><td class="gh-wrap">' + dots([g.family]) + " " + esc(g.label) + "</td>" +
+        var rel = g.releases.join(", ");
+        // On a phone the release title gets its own full-width line under the platform's row
+        return '<tr' + (rel ? ' class="gh-has-rel"' : "") + '><td class="gh-wrap">' + dots([g.family]) + " " + esc(g.label) +
+          (rel ? '<span class="gh-rel">' + esc(rel) + "</span>" : "") + "</td>" +
           '<td class="gh-hide-m">' + fmtDay(g.first) + "</td><td>" + fmtDay(g.last) + "</td>" +
           "<td>" + (days || "-") + "</td>" +
           "<td>" + (g.minutes ? hours(Math.round(g.minutes / 6) / 10, g.estimated) : "-") + "</td>" +
           '<td class="gh-hide-m">' + unlockShare(g.entries) + "</td>" +
-          '<td class="gh-hide-t">' + (g.captures || "-") + "</td></tr>";
+          '<td class="gh-hide-t">' + (g.captures || "-") + "</td></tr>" +
+          (rel ? '<tr class="gh-rel-row"><td colspan="7">' + esc(rel) + "</td></tr>" : "");
       }).join("") + "</tbody>" + platformTotals(plats, row) + "</table></div>" + notes;
 
     // Screenshots: Switch, PlayStation, iOS, and Miiverse, from the gallery repo, drawn by wireGame

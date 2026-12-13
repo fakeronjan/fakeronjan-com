@@ -2097,6 +2097,15 @@ button.gh-year:hover { text-decoration: underline; }
 .gh-table .gh-nowrap { white-space: nowrap; }
 @media (max-width: 700px) { .gh-table .gh-plat .gh-nowrap { white-space: normal; } }
 .gh-table .gh-unlock-col { min-width: 13rem; max-width: 26rem; }
+/* A game page's Platforms table: the release played, small under the platform; on a phone, its own line */
+.gh-rel { display: block; font-size: 0.78rem; color: var(--muted); line-height: 1.3; margin-top: 0.15rem; padding-left: 1rem; }
+.gh-table tr.gh-rel-row { display: none; }
+@media (max-width: 640px) {
+  .gh-table .gh-rel { display: none; }
+  .gh-table tr.gh-rel-row { display: table-row; }
+  .gh-table tr.gh-rel-row td { white-space: normal; font-size: 0.78rem; color: var(--muted); padding-top: 0; padding-left: 1.4rem; }
+  .gh-table tr.gh-has-rel td { border-bottom: 0; }
+}
 .gh-unlock { min-width: 0; }
 /* Secondary columns step out on narrower screens, like the sports pages' col-hide-mobile */
 @media (max-width: 900px) { .gh-table .gh-hide-t { display: none; } }
