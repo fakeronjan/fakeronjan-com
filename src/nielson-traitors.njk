@@ -169,11 +169,6 @@ title: "Nielson Traitors | FAKE RONJAN!!"
   /* 4 the leader's top hat; meme badges */
   .nt-namecell { display: inline-flex; align-items: center; gap: 5px; }
   .nt a.nt-lore, .nt a.nt-hat { text-decoration: none; }
-  /* black ring + a "13" tag = Just Scream It's game 13 draft (crimson ring = The Post-Mortem) */
-  .nt-jsi { position: relative; display: inline-flex; width: 30px; height: 30px; flex: none; }
-  .nt-jsi img { width: 100%; height: 100%; object-fit: cover; display: block; box-sizing: border-box; border-radius: 50%; border: 2px solid #000; box-shadow: 0 0 0 1px #5a4a6e; }
-  .nt-jsi b { position: absolute; right: -6px; bottom: -4px; padding: 0 3px; height: 14px; border-radius: 7px; background: #000; color: #fff; border: 1px solid #5a4a6e; font-size: .58rem; line-height: 12px; }
-  .nt-prof .nt-deskline { margin-top: 8px; }
   /* the Desk's picks: a host's headshot next to their favorite player in each game */
   .nt-desk { width: 28px; height: 28px; padding: 0; border: 2px solid var(--crimson); border-radius: 50%; background: var(--panel-2); cursor: pointer; overflow: hidden; flex: none; }
   .nt-desk img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -184,8 +179,6 @@ title: "Nielson Traitors | FAKE RONJAN!!"
   .nt-game .nt-desk { width: 30px; height: 30px; }   /* crimson ring = The Post-Mortem */
   .nt-inplay .nt-av { width: 32px; height: 32px; }
   @media (max-width: 560px) { .nt-game .nt-av { width: 32px; height: 32px; } .nt-gsum .faces .nt-av { width: 28px; height: 28px; } }
-  .nt-deskline { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); font-size: .92rem; }
-  .nt-deskline img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; }
   .nt-picks { display: inline-flex; gap: 4px; align-items: center; }
   .nt-pick { position: relative; display: inline-flex; }
   .nt-pick img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 2px solid var(--crimson); }
@@ -283,7 +276,6 @@ title: "Nielson Traitors | FAKE RONJAN!!"
   @media (max-width: 480px) { .nt .nt-av { width: 30px; height: 30px; } .nt-lore { font-size: 1.1em; } .nt-namecell { gap: 3px; } .nt th, .nt td { padding-left: 2px; padding-right: 2px; } }
   .nt .nt-matrix .nt-av { width: 26px; height: 26px; }
   @media (max-width: 560px) { .nt .nt-matrix .nt-av { width: 20px; height: 20px; } }
-  @media (max-width: 480px) { .nt td .nt-jsi { display: none; } }
   /* The Post-Mortem tab: the existing episode page, pinned to its dark palette inside the statbook */
   .nt .pm { --pm-accent: #e0606c; --pm-gold: #d6ac54; --pm-panel: #20131a; --pm-line: #3a2530; --pm-ink: #f0e6d6; --pm-mute: #b09ca2; max-width: none; color: var(--fg); }
   .nt .pm h1 { font-size: clamp(2rem, 5vw, 2.6rem); }
