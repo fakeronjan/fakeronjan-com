@@ -7,8 +7,8 @@
   var BASE = page.dataset.source;
   var SHOTS = page.dataset.shots;
   // Alphabetical everywhere platforms are listed: legends, pills, lanes, and table cells
-  var FAMILIES = ["Apple", "Meta", "Nintendo", "PlayStation", "Steam", "Xbox"];
-  var LANE = { Apple: 0, Meta: 1, Nintendo: 2, PlayStation: 3, Steam: 4, Xbox: 5 };
+  var FAMILIES = ["Apple", "Meta", "Nintendo", "PlayStation", "RetroAchievements", "Steam", "Xbox"];
+  var LANE = { Apple: 0, Meta: 1, Nintendo: 2, PlayStation: 3, RetroAchievements: 4, Steam: 5, Xbox: 6 };
   // Meta has no achievement names: no Trophy Room pill. Apple has Game Center achievements
   // from the 2026-11-24 data export (no rarity, descriptions, or icons)
   var UNLOCK_FAMILIES = FAMILIES.filter(function (f) { return f !== "Meta"; });
@@ -161,7 +161,7 @@
       all = all.concat(g.entries);
     });
     return '<tfoot><tr class="gh-total"><td class="gh-wrap">Total</td>' +
-      '<td class="gh-hide-m">' + fmtDay(first) + "</td><td>" + fmtDay(last) + "</td>" +
+      '<td class="gh-hide-m">' + fmtDay(first) + '</td><td class="gh-hide-xs">' + fmtDay(last) + "</td>" +
       "<td>" + (daysPlayed(row) || "-") + "</td>" +
       "<td>" + (mins ? hours(Math.round(mins / 6) / 10, est) : "-") + "</td>" +
       '<td class="gh-hide-m">' + (unlockCount(all) || "-") + "</td>" +
@@ -175,7 +175,7 @@
   var DAY_NOTES = [
     { test: function (g) { return g.family === "PlayStation" && /PS3|Vita/.test(g.label); }, text: "PS3, Vita: Counts days with a trophy" },
     { test: function (g) { return g.family === "PlayStation" && /PS4|PS5/.test(g.label); }, text: "PS4, PS5: Counts days with a trophy, plus first and last played" },
-    { test: function (g) { return g.family === "Steam" || (g.family === "Xbox" && !/360/.test(g.label)); }, text: "Steam, Xbox One, Series X|S: Counts days with an achievement, plus last played" },
+    { test: function (g) { return g.family === "RetroAchievements" || g.family === "Steam" || (g.family === "Xbox" && !/360/.test(g.label)); }, text: "RetroAchievements, Steam, Xbox One, Series X|S: Counts days with an achievement, plus last played" },
     { test: function (g) { return g.family === "Xbox" && /360/.test(g.label); }, text: "360: Counts days with an achievement" },
     { test: function (g) { return g.family === "Apple"; }, text: "iOS: Counts days with a screenshot, achievement, or Game Center launch, plus last played" },
     { test: function (g) { return g.family === "Meta"; }, text: "Quest: Counts days with a first save or a new Beat Saber song" },
@@ -215,7 +215,7 @@
   var APPLE_MARK = '<span class="gh-unlock-blank gh-unlock-apple" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span>';
 
   function familyOfEntry(entryId) {
-    return { psn: "PlayStation", xbox: "Xbox", steam: "Steam", nintendo: "Nintendo", ios: "Apple", gc: "Apple", meta: "Meta" }[entryId.split(":")[0]];  // nintendo: Zelda Notes medals
+    return { psn: "PlayStation", xbox: "Xbox", steam: "Steam", nintendo: "Nintendo", ios: "Apple", gc: "Apple", meta: "Meta", ra: "RetroAchievements" }[entryId.split(":")[0]];  // nintendo: Zelda Notes medals
   }
 
   var cache = {};
@@ -362,7 +362,7 @@
     var a = Date.UTC(+year, 0, 1), span = Date.UTC(+year + 1, 0, 1) - a;
     var grid = "", marks = "";
     for (var i = 1; i < 12; i++) {
-      grid += '<line x1="' + (i / 12 * 100) + '" x2="' + (i / 12 * 100) + '" y1="0" y2="32" class="gh-grid" vector-effect="non-scaling-stroke"/>';
+      grid += '<line x1="' + (i / 12 * 100) + '" x2="' + (i / 12 * 100) + '" y1="0" y2="37" class="gh-grid" vector-effect="non-scaling-stroke"/>';
     }
     // First-to-last spans of modeled records, faint, under the day marks, in each platform's lane
     // One game: its monthly pieces, shaded by modeled play. Many games: one faint band per
@@ -385,7 +385,7 @@
         marks += '<rect x="' + (x - 0.14) + '" y="' + (2 + LANE[f] * 5) + '" width="0.28" height="4" class="gh-fill-' + f.toLowerCase() + '"><title>' + f + ": " + fmtDay(d) + "</title></rect>";
       });
     });
-    return '<svg class="gh-strip" viewBox="0 0 100 32" preserveAspectRatio="none" role="img" aria-label="' + year + '">' + grid + marks + "</svg>";
+    return '<svg class="gh-strip" viewBox="0 0 100 37" preserveAspectRatio="none" role="img" aria-label="' + year + '">' + grid + marks + "</svg>";
   }
 
   function monthHeader() {
@@ -1392,14 +1392,18 @@
     var plats = order.map(function (k) { return groups[k]; }).sort(function (a, b) { return (b.last || "") < (a.last || "") ? -1 : 1; });
     var notes = dayNotes(plats);
     // A row with only blog screenshots (Tecmo Super NBA Basketball) has no platforms to list
-    if (plats.length) h += '<h2 class="gh-h2">Platforms</h2><div class="sport-table-wrap"><table class="sport-table gh-table"><thead><tr><th class="gh-wrap">Platform</th><th class="gh-hide-m">First played</th><th>Last played</th><th>Days played' + (notes ? "&dagger;" : "") + "</th><th>Hours played</th>" + '<th class="gh-hide-m">Unlocks</th><th class="gh-hide-t">Screenshots</th></tr></thead><tbody>' +
+    if (plats.length) h += '<h2 class="gh-h2">Platforms</h2><div class="sport-table-wrap"><table class="sport-table gh-table"><thead><tr><th class="gh-wrap">Platform</th><th class="gh-hide-m">First played</th><th class="gh-hide-xs">Last played</th><th>Days played' + (notes ? "&dagger;" : "") + "</th><th>Hours played</th>" + '<th class="gh-hide-m">Unlocks</th><th class="gh-hide-t">Screenshots</th></tr></thead><tbody>' +
       plats.map(function (g) {
         var days = (row.days_by_platform || {})[g.key];
         var rel = g.releases.join(", ");
         // On a phone the release title gets its own full-width line under the platform's row
-        return '<tr' + (rel ? ' class="gh-has-rel"' : "") + '><td class="gh-wrap">' + dots([g.family]) + " " + esc(g.label) +
+        // The dot stays on the line with the label's first word; on a phone "RetroAchievements"
+        // may break after "Retro" so the table still fits
+        var sp = g.label.indexOf(" "), head = sp < 0 ? g.label : g.label.slice(0, sp), tail = sp < 0 ? "" : g.label.slice(sp);
+        if (head === "RetroAchievements") { head = "Retro"; tail = "Achievements" + tail; }
+        return '<tr' + (rel ? ' class="gh-has-rel"' : "") + '><td class="gh-wrap"><span class="gh-nowrap">' + dots([g.family]) + " " + esc(head) + "</span>" + (tail && tail.charAt(0) !== " " ? "<wbr>" : "") + esc(tail) +
           (rel ? '<span class="gh-rel">' + esc(rel) + "</span>" : "") + "</td>" +
-          '<td class="gh-hide-m">' + fmtDay(g.first) + "</td><td>" + fmtDay(g.last) + "</td>" +
+          '<td class="gh-hide-m">' + fmtDay(g.first) + '</td><td class="gh-hide-xs">' + fmtDay(g.last) + "</td>" +
           "<td>" + (days || "-") + "</td>" +
           "<td>" + (g.minutes ? hours(Math.round(g.minutes / 6) / 10, g.estimated) : "-") + "</td>" +
           '<td class="gh-hide-m">' + unlockShare(g.entries) + "</td>" +
