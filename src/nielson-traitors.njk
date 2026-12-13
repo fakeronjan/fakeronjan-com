@@ -37,7 +37,6 @@ title: "Nielson Traitors | FAKE RONJAN!!"
   .pm-sims-table td:last-child { color: var(--pm-ink); font-weight: 700; }
   section[data-publish-at][hidden] { display: none; }   /* the date an infographic went out, same style as an episode's date */
   .pm-label { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--pm-gold); }
-  .pm-note { margin: -6px 0 0; color: var(--pm-mute); font-size: 0.9rem; }
   .pm-card { background: var(--pm-panel); border: 1px solid var(--pm-line); border-radius: 12px; overflow: hidden; }
   .pm-player { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; }
   .pm-player iframe, .pm-player button { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
@@ -55,8 +54,6 @@ title: "Nielson Traitors | FAKE RONJAN!!"
   @media (max-width: 760px) { .pm-desk { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .pm-pundit { text-align: center; display: grid; gap: 6px; justify-items: center; align-content: start; padding: 18px 12px; }
   .pm-pundit img { width: 96px; height: 96px; border-radius: 50%; }
-  .pm-record { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 1.4rem; color: var(--pm-accent); font-variant-numeric: tabular-nums; line-height: 1.1; margin-top: 2px; }
-  .pm-record-label { color: var(--pm-mute); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
   .pm-name { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 0.98rem; line-height: 1.25; color: var(--pm-ink); text-wrap: balance; }
   .pm-desc { color: var(--pm-mute); font-size: 0.82rem; line-height: 1.35; display: grid; }
   .pm-episodes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
@@ -168,7 +165,6 @@ title: "Nielson Traitors | FAKE RONJAN!!"
   .nt-rule::before, .nt-rule::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--line), transparent); }
   /* 4 the leader's top hat; meme badges */
   .nt-namecell { display: inline-flex; align-items: center; gap: 5px; }
-  .nt a.nt-lore, .nt a.nt-hat { text-decoration: none; }
   /* the Desk's picks: a host's headshot next to their favorite player in each game */
   .nt-desk { width: 28px; height: 28px; padding: 0; border: 2px solid var(--crimson); border-radius: 50%; background: var(--panel-2); cursor: pointer; overflow: hidden; flex: none; }
   .nt-desk img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -186,17 +182,14 @@ title: "Nielson Traitors | FAKE RONJAN!!"
   .nt .nt-rules th { white-space: normal; text-wrap: balance; vertical-align: bottom; }
   .nt .nt-rules th:not(:first-child) { width: 11%; }
   @media (max-width: 440px) { .nt .nt-rules th { font-size: .6rem; letter-spacing: .03em; } .nt .nt-rules td { font-size: .85rem; } .nt-rules .nt-rssum { max-width: 14ch; } }
-  .nt .pm-pct { font-size: .7em; color: var(--pm-mute); white-space: nowrap; }
   .nt-pct { color: var(--mute); font-size: .85em; white-space: nowrap; }
   @media (max-width: 900px) { .nt-rules .nt-pct { display: block; } }
   .nt tfoot td { border-top: 2px solid var(--line); border-bottom: 0; font-weight: 700; }
   .nt-rssum { display: block; color: var(--mute); font-size: .8rem; white-space: normal; max-width: 22ch; }
   .nt-recr { display: block; color: var(--mute); font-size: .76rem; white-space: normal; line-height: 1.2; }
-  .nt-lore-line { margin: 4px 0 6px; color: var(--mute); font-size: .92rem; max-width: 60ch; text-wrap: pretty; }
   .nt-prof { align-items: flex-start; } .nt-prof h2 { margin-top: 6px; }
-  .nt-hat, .nt-lore { font-size: 1.3em; line-height: 1; }
+  .nt-lore { font-size: 1.3em; line-height: 1; }
   .nt td:first-child { white-space: nowrap; }
-  .nt-chip { font-size: 1rem !important; display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); color: var(--fg); font-weight: 600; font-size: .85rem; }
   .nt-ept { font: 600 1.05rem var(--display); color: var(--mute); }
   .nt-eplink { color: #ff9aa4; font-weight: 600; text-decoration: none; align-self: flex-start; }
   .nt-eplink:hover { text-decoration: underline; }
