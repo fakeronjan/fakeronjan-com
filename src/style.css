@@ -2309,6 +2309,20 @@ a.gh-badge:hover { background: color-mix(in srgb, var(--gold) 12%, transparent);
 .ftk-host-txt { padding: 12px 14px 14px; }
 .ftk-host .nm { font-weight: 700; text-wrap: balance; }
 .ftk-host p { color: var(--muted); margin: 6px 0 0; text-wrap: pretty; }
+/* All Episodes: same cards as the Post-Mortem page's list (4 fixed columns, newest first, the playing one outlined) */
+.ftk-episodes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 24px; }
+@media (max-width: 640px) { .ftk-episodes { grid-template-columns: minmax(0, 1fr); } }
+.ftk-ep { display: flex; flex-direction: column; border: 1px solid color-mix(in srgb, var(--fg) 18%, transparent); border-radius: 12px; overflow: hidden; }
+.ftk-ep:hover, .ftk-ep:focus-within { border-color: var(--accent); }
+.ftk-ep.now { border-color: var(--accent); border-width: 2px; }
+.ftk-ep-btn { appearance: none; text-align: left; cursor: pointer; padding: 0; border: 0; background: none; font: inherit; color: inherit; display: flex; flex-direction: column; }
+.ftk-ep img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+.ftk-ep-meta { display: grid; gap: 2px; padding: 10px 12px 8px; }
+.ftk-ep-title { font-weight: 700; font-size: 0.98rem; text-wrap: balance; }
+.ftk-now { color: var(--accent); font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.ftk-ep-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: auto; padding: 0 12px 12px; }
+.ftk-ep-row .ftk-when { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.ftk-ep-row a.ftk-yt { font-size: 0.8rem; display: inline-block; border: 1px solid currentColor; border-radius: 999px; padding: 1px 10px; text-decoration: none; }
 
 /* ── Fleet tables: no sideways scroll at any width (12/9/2026) ─────────────
    Cells are nowrap by default, so long team names, matchups and last-game

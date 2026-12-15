@@ -2533,17 +2533,46 @@
     { youtube: "lcp8AjSxcKM", title: "Week 14 Review and Week 15 Picks", date: "12/15/2026", runtime: "6:45", thumb: "/img/fake-takes/thumb-2026-wk15.jpg" },
   ];
   function ftEsc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-  function renderPodcast() {
-    var ep = FT_EPISODES[FT_EPISODES.length - 1], pl = document.getElementById("ftkPlayer"), meta = document.getElementById("ftkMeta");
-    if (!ep || !pl || pl.dataset.done) return;
-    pl.dataset.done = "1";
-    var name = "Fake Takes: NFL · " + ep.title;
-    pl.innerHTML = '<button type="button" aria-label="Play ' + ftEsc(name) + '"><img src="' + ep.thumb + '" alt=""><span class="ftk-play"></span></button>';
-    pl.querySelector("button").addEventListener("click", function () {
+  // Mirrors the Post-Mortem page: the player shows one episode (the newest by default), and All Episodes lists
+  // every one, newest first; clicking a card plays it in the player.
+  function ftShow(ep, autoplay) {
+    var pl = document.getElementById("ftkPlayer"), meta = document.getElementById("ftkMeta");
+    var name = "Fake Takes: NFL · " + ep.title, newest = FT_EPISODES[FT_EPISODES.length - 1];
+    if (autoplay) {
       pl.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + ep.youtube + '?autoplay=1&rel=0" title="' + ftEsc(name) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
-    });
+    } else {
+      pl.innerHTML = '<button type="button" aria-label="Play ' + ftEsc(name) + '"><img src="' + ep.thumb + '" alt=""><span class="ftk-play"></span></button>';
+      pl.querySelector("button").addEventListener("click", function () { ftShow(ep, true); });
+    }
+    document.getElementById("ftkLabel").textContent = ep === newest ? "Latest Episode" : "Now Playing";
     meta.innerHTML = '<span class="ftk-title">' + ftEsc(name) + '</span><span class="ftk-when">' + ep.date + " · " + ep.runtime +
       ' <a class="ftk-yt" href="https://www.youtube.com/watch?v=' + ep.youtube + '" target="_blank" rel="noopener">Open on YouTube ↗</a></span>';
+    ftList(ep);
+  }
+  function ftList(current) {
+    var list = FT_EPISODES.slice().reverse(), el = document.getElementById("ftkEpisodes");
+    if (!el) return;
+    el.innerHTML = list.map(function (ep, i) {
+      return '<div class="ftk-ep' + (ep === current ? " now" : "") + '">' +
+        '<button type="button" class="ftk-ep-btn" data-i="' + i + '" aria-label="Play Fake Takes: NFL · ' + ftEsc(ep.title) + '">' +
+        '<img src="' + ep.thumb + '" alt="" loading="lazy"><span class="ftk-ep-meta">' +
+        (ep === current ? '<span class="ftk-now">Now playing</span>' : "") +
+        '<span class="ftk-ep-title">' + ftEsc(ep.title) + '</span></span></button>' +
+        '<div class="ftk-ep-row"><span class="ftk-when">' + ep.date + " · " + ep.runtime + '</span>' +
+        '<a class="ftk-yt" href="https://www.youtube.com/watch?v=' + ep.youtube + '" target="_blank" rel="noopener">Open on YouTube ↗</a></div></div>';
+    }).join("");
+    Array.prototype.forEach.call(el.querySelectorAll(".ftk-ep-btn"), function (b) {
+      b.addEventListener("click", function () {
+        ftShow(list[+b.dataset.i], true);
+        document.getElementById("ftkLabel").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+  }
+  function renderPodcast() {
+    var ep = FT_EPISODES[FT_EPISODES.length - 1], pl = document.getElementById("ftkPlayer");
+    if (!ep || !pl || pl.dataset.done) return;
+    pl.dataset.done = "1";
+    ftShow(ep, false);
   }
 
   // ═══════════════════════════════ URL state ═══════════════════════════════

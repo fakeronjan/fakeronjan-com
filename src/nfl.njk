@@ -166,7 +166,7 @@ eleventyComputed:
 
   <section class="sport-view" data-view="podcast" id="podcast" hidden>
     <!-- Fake Takes: NFL (Ronjan 12/9/2026). The disclaimer is Ronjan's copy, the same as the video's opening cards: change it only with his approval.
-         Episodes: newest last in FT_EPISODES (sports-nfl.js); the player shows the newest. Uploads are public. -->
+         Episodes: newest last in FT_EPISODES (sports-nfl.js); the player shows the newest, and All Episodes lists every one (newest first, click to play), like the Post-Mortem page. Uploads are public. -->
     <div class="ftk-note">
       <p>This podcast is an experiment. The hosts, voices, and scripts are AI-generated, with heavy editing, coaching, and auteurship directly from me.</p>
       <p>I'm a writer, musician, and data analyst who loves the human element of creation.</p>
@@ -175,7 +175,7 @@ eleventyComputed:
       <p>AI has serious downsides, and I don't want to downplay them. They deserve a bigger and more honest conversation than a football podcast can offer.</p>
       <p class="ftk-sign">-Ronjan</p>
     </div>
-    <h2 class="ftk-h">Latest Episode</h2>
+    <h2 class="ftk-h" id="ftkLabel">Latest Episode</h2>
     <div id="ftkPlayer" class="ftk-player"></div>
     <div id="ftkMeta" class="ftk-meta"></div>
     <h2 class="ftk-h">The Hosts</h2>
@@ -193,6 +193,8 @@ eleventyComputed:
         <div class="ftk-host-txt"><div class="nm">Madame Mei‑Lin Zhao‑Fontaine</div>
         <p>Reads the stars before every kickoff. Mei-Lin believes karma always finds the team that needs it most.</p></div></div>
     </div>
+    <h2 class="ftk-h">All Episodes</h2>
+    <div id="ftkEpisodes" class="ftk-episodes"></div>
   </section>
 
   <p class="sport-credit">Data from <a href="https://github.com/nflverse/nfldata" target="_blank" rel="noopener">nflverse</a> (MIT license). Ratings are derived from this data.</p>
