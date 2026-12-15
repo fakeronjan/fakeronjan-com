@@ -2530,6 +2530,7 @@
   // Fake Takes: NFL episodes, oldest first; the player shows the newest. Dates are M/D/YYYY like the rest of the fleet.
   var FT_EPISODES = [
     { youtube: "ZJAtbLnoYMU", title: "Week 13 Review and Week 14 Picks", date: "12/9/2026", runtime: "7:30", thumb: "/img/fake-takes/thumb-2026-wk14.jpg" },
+    { youtube: "lcp8AjSxcKM", title: "Week 14 Review and Week 15 Picks", date: "12/15/2026", runtime: "6:45", thumb: "/img/fake-takes/thumb-2026-wk15.jpg" },
   ];
   function ftEsc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function renderPodcast() {
