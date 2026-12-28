@@ -876,10 +876,12 @@
           summary: function (yr, gs) {
             var picks = gotyByYear()[yr] || [], RANKS = ["1&#65039;&#8419; ", "2&#65039;&#8419; ", "3&#65039;&#8419; ", "4&#65039;&#8419; ", "5&#65039;&#8419; "];
             // Most progress: how far a trophy or achievement list moved that year, start of year to
-            // end (best list when a game has several), among games with an unlock that year
-            var done = gs.map(function (g) {
-              var best = progressIn(g.row, yr);
-              return best && { row: g.row, from: best.from, pct: best.to, gain: best.gain, plat: best.plat };
+            // end (best list when a game has several), among games with an unlock that year.
+            // Family-play games count here whether or not they're shown: the unlocks are on
+            // Ronjan's own account, only the hours are shared (Ronjan 2026-12-27, Animal Crossing)
+            var done = games.filter(minOK).map(function (r) {
+              var best = progressIn(r, yr);
+              return best && { row: r, from: best.from, pct: best.to, gain: best.gain, plat: best.plat };
             }).filter(Boolean).sort(function (p, q) { return q.gain - p.gain || q.pct - p.pct; }).slice(0, 5);
             // Most played: hours that year, recorded or modeled (see yearHours and byHours)
             var played = gs.map(function (g) {
