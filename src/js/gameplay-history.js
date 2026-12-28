@@ -1439,8 +1439,9 @@
 
     if (unlocks.length) {
       var fams = FAMILIES.filter(function (f) { return unlocks.some(function (u) { return u.family === f; }); });
-      // Nintendo's only unlocks are Zelda Notes medals
-      var medals = unlocks.filter(function (u) { return u.family === "Nintendo"; }).length;
+      // Zelda Notes medals are Nintendo unlocks named by tier; Nintendo's in-game lists (Odyssey,
+      // Animal Crossing) are achievements
+      var medals = unlocks.filter(function (u) { return u.family === "Nintendo" && u.kind !== "achievement"; }).length;
       var heading = medals === unlocks.length ? "Medals" : medals ? "Trophies, achievements, and medals" : "Trophies and achievements";
       h += '<h2 class="gh-h2">' + heading + " (" + unlocks.length + ')</h2>' +
         '<div class="sport-controls"><div class="pill-group" id="ghGameUnlockPills"' + (fams.length > 1 ? "" : " hidden") + "></div></div>" +
