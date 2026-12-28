@@ -96,6 +96,11 @@ title: "Nielsongs | FAKE RONJAN!!"
   .ns .sum-d { display: block; margin-left: 1.5em; color: var(--mute); font-size: 0.9rem; }
   .ns .sum-pod { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 7px 0 4px 1.5em; font-size: 0.92rem; }
   .ns .sum-pod .medal a { color: inherit; }
+  /* Career stats: an even grid (6, 3, 2 or 1 per row, picked by fitPstats) so no row is left with a stray pill (Ronjan 12/28/2026) */
+  .ns-pstats { display: grid; grid-template-columns: repeat(6, max-content); gap: 8px; align-items: center; margin: 8px 0 0; }
+  .ns-pstats .medal { justify-self: stretch; display: flex; align-items: center; justify-content: space-between; min-height: 1.9em; }
+  .ns .medal.m0 { background: #e6e4ec; }
+  .ns .medal .mi.end { margin: 0 0 0 5px; }
   @media (max-width: 520px) { .ns .sum-pod { flex-direction: column; align-items: flex-start; } }
 
   .ns-song { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); gap: 0 12px; padding: 10px 0; border-top: 1px dashed var(--faint); }
@@ -613,11 +618,21 @@ title: "Nielsongs | FAKE RONJAN!!"
       const vrow = (lab, x, unit) => `<tr><td>${lab}</td><td class="nm">${x ? pl(x.p) : '<span class="dim">nobody</span>'}</td><td class="r ${x ? cls(x.v) : ''}">${x ? sgn(x.v) + ' ' + unit : ''}</td><td class="r dim hs">${x ? x.n + ' rounds together' : ''}</td></tr>`;
       const art = {}; for (const s of mine) (art[first(s.artist)] = art[first(s.artist)] || []).push(s);
       const favs = Object.entries(art).filter(([a, v]) => v.length > 1 && a !== 'Unknown').sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+      // Career line: a stat where the player is top 3 among everyone who has played gets a medal with the rank (Ronjan 12/28/2026, option B)
+      const pstats = p => {
+        const all = allTime(), r = all.find(x => x.p === p); if (!r) return '';
+        const n = (v, one, many) => `${v} ${v === 1 ? one : many}`;
+        return [['leagues', x => x.leagues, v => n(v, 'league', 'leagues')], ['titles', x => x.titles, v => n(v, 'title', 'titles')],
+          ['podiums', x => x.podiums, v => n(v, 'podium', 'podiums')], ['songs', x => x.songs, v => n(v, 'song', 'songs')],
+          ['wins', x => x.wins, v => n(v, 'round win', 'round wins')], ['beat', x => x.songs ? Math.round(100 * x.beat / x.songs) : 0, v => `${v}% beat rate`]]
+          .map(([, f, lab]) => { const v = f(r), rank = 1 + all.filter(x => f(x) > v).length, tie = all.filter(x => f(x) === v).length > 1;
+            return rank <= 3 ? `<span class="medal m${rank}">${lab(v)} · ${tie ? 'T-' : ''}${ord(rank)}<span class="mi end" aria-hidden="true">${['🥇', '🥈', '🥉'][rank - 1]}</span></span>` : `<span class="medal m0">${lab(v)}</span>`; }).join('');
+      };
       const ordOf = (i, n) => `${ord(i + 1)} of ${n}`;
       const PT = [['overview', 'Overview'], ['songs', 'Best & Worst'], ['rounds', 'Round by Round'], ['votes', 'Vote Book']];
       if (!PT.some(x => x[0] === playerTab)) playerTab = 'overview';
       const head = `<div class="ns-panel"><p class="ns-lead"><label for="ns-pick">Player </label><select id="ns-pick" class="ns-select">${people.map(p => `<option${p === me ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></p>` +
-        `<h2 style="font-size:1.4rem;margin-bottom:4px;display:flex;align-items:center;gap:12px">${av(me, 56)}${esc(me)}</h2><p style="margin:0">${fin.length} league${fin.length === 1 ? '' : 's'} · ${titles} title${titles === 1 ? '' : 's'} · ${pods} podium${pods === 1 ? '' : 's'} · ${mine.length} songs · ${wins} round win${wins === 1 ? '' : 's'} · Beat % ${beat}%</p></div>` +
+        `<h2 style="font-size:1.4rem;margin-bottom:4px;display:flex;align-items:center;gap:12px">${av(me, 56)}${esc(me)}</h2><p class="ns-pstats">${pstats(me)}</p></div>` +
         `<div class="ns-flip ns-sub" id="ns-psub">${PT.map(([k, l]) => `<button type="button" data-s="${k}" aria-pressed="${playerTab === k}">${l}</button>`).join('')}</div>`;
       if (playerTab === 'songs') return head + `<div class="ns-two"><div class="ns-panel"><h2>Best Songs</h2>${best.map(s => songHtml(s, { prompt: true, where: true, votes: false })).join('')}</div>` +
         `<div class="ns-panel"><h2>Worst Songs</h2>${worst.map(s => songHtml(s, { prompt: true, where: true, votes: false })).join('')}</div></div>`;
@@ -639,12 +654,23 @@ title: "Nielsongs | FAKE RONJAN!!"
         (favs.length ? `<div class="ns-panel"><h2>Favorite Artists</h2><table class="ns-tbl"><tbody>${favs.map(([a, v]) => `<tr><td class="nm">${esc(a)}</td><td>${v.map(s => esc(s.title)).join(', ')}</td></tr>`).join('')}</tbody></table></div>` : '');
     }
 
+    // Largest of 6, 3, 2, 1 pills per row that fits, so every row is full
+    function fitPstats() {
+      const g = document.querySelector('.ns-pstats'); if (!g) return;
+      const items = [...g.children], gap = 8; g.style.gridTemplateColumns = `repeat(${items.length}, max-content)`;
+      const w = items.map(e => e.getBoundingClientRect().width), W = g.parentElement.clientWidth;
+      const k = [6, 3, 2, 1].find(k => { const cols = Array.from({ length: k }, (_, c) => Math.max(...w.filter((_, i) => i % k === c))); return cols.reduce((a, b) => a + b, 0) + gap * (k - 1) <= W; }) || 1;
+      g.style.gridTemplateColumns = `repeat(${k}, max-content)`;
+    }
+    addEventListener('resize', () => requestAnimationFrame(fitPstats));
+
     function render() {
       tabsEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === tab));
       tog.closest('label').hidden = tab === 'analytics' || tab === 'players' || tab === 'leagues';  // Analytics covers the Music League leagues only; Players and Leagues always include musAIc
       tip.hidden = true;
       body.innerHTML = { all: renderAll, players: renderPlayers, leagues: renderLeagues, songs: renderSongs, voting: renderVoting, analytics: renderAnalytics }[tab]();
       if (tab === 'voting' && voteTab === 'flow') drawFlow();
+      fitPstats();
       const vs = document.getElementById('ns-vsub'); if (vs) vs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { voteTab = b.dataset.s; go(true); } });
       const t = document.getElementById('ns-all'); if (t) t.addEventListener('click', e => { const h = e.target.closest('th.sort'); if (h) { sortKey = h.dataset.s; go(false); } });
       const sb = document.getElementById('ns-sub'); if (sb) sb.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { songTab = b.dataset.s; go(true); } });
