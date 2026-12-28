@@ -209,7 +209,8 @@ title: "Nielsongs | FAKE RONJAN!!"
       }
     }
     let withM = false, tab = 'all', sortKey = 'titles', songTab = 'halls', player = null, playerTab = 'overview', voteTab = 'flow', anTab = 'decades';
-    const leagues = () => (withM ? [...ML, MU] : ML).slice().sort((a, b) => a.start.localeCompare(b.start));
+    // Players and Leagues always include musAIc (Ronjan 12/28/2026); the checkbox covers the other tabs
+    const leagues = () => (withM || tab === 'players' || tab === 'leagues' ? [...ML, MU] : ML).slice().sort((a, b) => a.start.localeCompare(b.start));
     const songs = () => leagues().flatMap(l => l.rounds.flatMap(r => r.subs));
 
     const TABS = [['all', 'All-Time'], ['players', 'Players'], ['leagues', 'Leagues'], ['songs', 'Songs'], ['voting', 'Voting'], ['analytics', 'Analytics']];
@@ -640,7 +641,7 @@ title: "Nielsongs | FAKE RONJAN!!"
 
     function render() {
       tabsEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === tab));
-      tog.closest('label').hidden = tab === 'analytics';  // Analytics covers the Music League leagues only
+      tog.closest('label').hidden = tab === 'analytics' || tab === 'players' || tab === 'leagues';  // Analytics covers the Music League leagues only; Players and Leagues always include musAIc
       tip.hidden = true;
       body.innerHTML = { all: renderAll, players: renderPlayers, leagues: renderLeagues, songs: renderSongs, voting: renderVoting, analytics: renderAnalytics }[tab]();
       if (tab === 'voting' && voteTab === 'flow') drawFlow();
@@ -666,7 +667,7 @@ title: "Nielsongs | FAKE RONJAN!!"
       if (t === 'voting' && d === 'web') { t = 'analytics'; d = 'alliances'; }
       tab = TABS.some(x => x[0] === t) ? t : 'all';
       const who = d && everyone().find(p => slug(p) === d);
-      if (tab === 'players') { player = who || player; playerTab = d2 || 'overview'; if (who && !withM && !ML.some(l => l.standings.some(r => r[0] === who))) withM = true; }
+      if (tab === 'players') { player = who || player; playerTab = d2 || 'overview'; }
       if (tab === 'songs') songTab = ['artists', 'repeats', 'eras'].includes(d) ? d : 'halls';
       if (tab === 'all') sortKey = SORT[d] ? d : 'titles';
       if (tab === 'voting') voteTab = d || 'flow';
