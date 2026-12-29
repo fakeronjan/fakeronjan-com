@@ -2531,6 +2531,7 @@
   var FT_EPISODES = [
     { youtube: "ZJAtbLnoYMU", title: "Week 13 Review and Week 14 Picks", date: "12/9/2026", runtime: "7:30", thumb: "/img/fake-takes/thumb-2026-wk14.jpg" },
     { youtube: "lcp8AjSxcKM", title: "Week 14 Review and Week 15 Picks", date: "12/15/2026", runtime: "6:45", thumb: "/img/fake-takes/thumb-2026-wk15.jpg" },
+    { youtube: "mifUgTPNkJ4", title: "Week 16 Review and Week 17 Picks", date: "12/29/2026", runtime: "6:23", thumb: "/img/fake-takes/thumb-2026-wk17.jpg" },
   ];
   function ftEsc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   // Mirrors the Post-Mortem page: the player shows one episode (the newest by default), and All Episodes lists
