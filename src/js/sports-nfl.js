@@ -329,7 +329,6 @@
     if (!btn) return;
     state.userPickedTab = true;
     activateTab(btn.dataset.tab);
-    if (btn.dataset.tab === "podcast") renderPodcast();
     writeUrl(true);
   });
 
@@ -2526,56 +2525,6 @@
     });
   });
 
-  // ═══════════════════════════════ Podcast ═══════════════════════════════
-  // Fake Takes: NFL episodes, oldest first; the player shows the newest. Dates are M/D/YYYY like the rest of the fleet.
-  var FT_EPISODES = [
-    { youtube: "ZJAtbLnoYMU", title: "Week 13 Review and Week 14 Picks", date: "12/9/2026", runtime: "7:30", thumb: "/img/fake-takes/thumb-2026-wk14.jpg" },
-    { youtube: "lcp8AjSxcKM", title: "Week 14 Review and Week 15 Picks", date: "12/15/2026", runtime: "6:45", thumb: "/img/fake-takes/thumb-2026-wk15.jpg" },
-    { youtube: "mifUgTPNkJ4", title: "Week 16 Review and Week 17 Picks", date: "12/29/2026", runtime: "6:23", thumb: "/img/fake-takes/thumb-2026-wk17.jpg" },
-  ];
-  function ftEsc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-  // Mirrors the Post-Mortem page: the player shows one episode (the newest by default), and All Episodes lists
-  // every one, newest first; clicking a card plays it in the player.
-  function ftShow(ep, autoplay) {
-    var pl = document.getElementById("ftkPlayer"), meta = document.getElementById("ftkMeta");
-    var name = "Fake Takes: NFL · " + ep.title, newest = FT_EPISODES[FT_EPISODES.length - 1];
-    if (autoplay) {
-      pl.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + ep.youtube + '?autoplay=1&rel=0" title="' + ftEsc(name) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
-    } else {
-      pl.innerHTML = '<button type="button" aria-label="Play ' + ftEsc(name) + '"><img src="' + ep.thumb + '" alt=""><span class="ftk-play"></span></button>';
-      pl.querySelector("button").addEventListener("click", function () { ftShow(ep, true); });
-    }
-    document.getElementById("ftkLabel").textContent = ep === newest ? "Latest Episode" : "Now Playing";
-    meta.innerHTML = '<span class="ftk-title">' + ftEsc(name) + '</span><span class="ftk-when">' + ep.date + " · " + ep.runtime +
-      ' <a class="ftk-yt" href="https://www.youtube.com/watch?v=' + ep.youtube + '" target="_blank" rel="noopener">Open on YouTube ↗</a></span>';
-    ftList(ep);
-  }
-  function ftList(current) {
-    var list = FT_EPISODES.slice().reverse(), el = document.getElementById("ftkEpisodes");
-    if (!el) return;
-    el.innerHTML = list.map(function (ep, i) {
-      return '<div class="ftk-ep' + (ep === current ? " now" : "") + '">' +
-        '<button type="button" class="ftk-ep-btn" data-i="' + i + '" aria-label="Play Fake Takes: NFL · ' + ftEsc(ep.title) + '">' +
-        '<img src="' + ep.thumb + '" alt="" loading="lazy"><span class="ftk-ep-meta">' +
-        (ep === current ? '<span class="ftk-now">Now playing</span>' : "") +
-        '<span class="ftk-ep-title">' + ftEsc(ep.title) + '</span></span></button>' +
-        '<div class="ftk-ep-row"><span class="ftk-when">' + ep.date + " · " + ep.runtime + '</span>' +
-        '<a class="ftk-yt" href="https://www.youtube.com/watch?v=' + ep.youtube + '" target="_blank" rel="noopener">Open on YouTube ↗</a></div></div>';
-    }).join("");
-    Array.prototype.forEach.call(el.querySelectorAll(".ftk-ep-btn"), function (b) {
-      b.addEventListener("click", function () {
-        ftShow(list[+b.dataset.i], true);
-        document.getElementById("ftkLabel").scrollIntoView({ behavior: "smooth", block: "start" });
-      });
-    });
-  }
-  function renderPodcast() {
-    var ep = FT_EPISODES[FT_EPISODES.length - 1], pl = document.getElementById("ftkPlayer");
-    if (!ep || !pl || pl.dataset.done) return;
-    pl.dataset.done = "1";
-    ftShow(ep, false);
-  }
-
   // ═══════════════════════════════ URL state ═══════════════════════════════
   // Shareable URLs (see sports-url.js): per tab, which settings go in the
   // address bar and how a link restores them.
@@ -2731,10 +2680,6 @@
         }
       },
     },
-    "podcast": {
-      query: function () {},
-      apply: function () { renderPodcast(); return Promise.resolve(); },
-    },
     "goat": {
       query: function (add) {
         if (state.goatMode === "rs") add("mode", "rs");
@@ -2789,7 +2734,6 @@
       "weekly-matchups": loadWeeklyMatchups(),
       "rivalries": loadRivalries(),
       "team-summary": Promise.resolve(),
-      "podcast": Promise.resolve(),
     };
     // The landing view settles once Playoffs has decided whether to take over.
     url.start(ready, [ready["standings"], ready["playoff-odds"]]);

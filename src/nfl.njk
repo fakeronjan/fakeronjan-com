@@ -27,7 +27,6 @@ eleventyComputed:
     <button class="sport-tab" data-tab="playoff-odds" id="nflPoNav" hidden type="button">&#127942; NFL Playoffs</button>
     <button class="sport-tab" data-tab="league-history" type="button">&#128081; Super Bowls</button>
     <button class="sport-tab" data-tab="goat" type="button">GOAT Table</button>
-    <button class="sport-tab" data-tab="podcast" type="button">Podcast <span class="tab-tag">Alpha</span></button>
   </nav>
 
   <section class="sport-view active" data-view="standings" id="standings">
@@ -162,39 +161,6 @@ eleventyComputed:
     </div>
     <div id="poStamp" class="wc-stamp"></div>
     <div id="poWrap" class="sport-table-wrap"><p class="sport-loading">Loading playoff odds...</p></div>
-  </section>
-
-  <section class="sport-view" data-view="podcast" id="podcast" hidden>
-    <!-- Fake Takes: NFL (Ronjan 12/9/2026). The disclaimer is Ronjan's copy, the same as the video's opening cards: change it only with his approval.
-         Episodes: newest last in FT_EPISODES (sports-nfl.js); the player shows the newest, and All Episodes lists every one (newest first, click to play), like the Post-Mortem page. Uploads are public. -->
-    <div class="ftk-note">
-      <p>This podcast is an experiment. The hosts, voices, and scripts are AI-generated, with heavy editing, coaching, and auteurship directly from me.</p>
-      <p>I'm a writer, musician, and data analyst who loves the human element of creation.</p>
-      <p>I'm also a technologist who is always curious about what's possible with the newest tools.</p>
-      <p>I made this out of a love of creativity, technology, and sports. It's purely for entertainment. It's not a product, and I will never monetize it.</p>
-      <p>AI has serious downsides, and I don't want to downplay them. They deserve a bigger and more honest conversation than a football podcast can offer.</p>
-      <p class="ftk-sign">-Ronjan</p>
-    </div>
-    <h2 class="ftk-h" id="ftkLabel">Latest Episode</h2>
-    <div id="ftkPlayer" class="ftk-player"></div>
-    <div id="ftkMeta" class="ftk-meta"></div>
-    <h2 class="ftk-h">The Hosts</h2>
-    <div class="ftk-hosts">
-      <div class="ftk-host"><img src="/img/fake-takes/room-e.jpg" alt="Esteban in his game-day den" width="915" height="352" loading="lazy">
-        <div class="ftk-host-txt"><div class="nm">Esteban "El Huracán" Montenegro‑Bravo</div>
-        <p>The desk's resident hype man. Esteban gets excited by whoever is playing their best football right now.</p></div></div>
-      <div class="ftk-host"><img src="/img/fake-takes/room-o.jpg" alt="Dr. Octavia in her analytics office" width="915" height="352" loading="lazy">
-        <div class="ftk-host-txt"><div class="nm">Dr. Octavia Prudence‑Washington, PhD, PhD</div>
-        <p>Two doctorates and a spreadsheet for everything. Octavia trusts numbers over any gut feeling.</p></div></div>
-      <div class="ftk-host"><img src="/img/fake-takes/room-c.jpg" alt="Chip in his basement rec room" width="915" height="352" loading="lazy">
-        <div class="ftk-host-txt"><div class="nm">Chip "Thunderhawk" Blasterson III</div>
-        <p>Former Albany Firebirds quarterback who still wears his #98 jersey. Chip just loves high-scoring teams.</p></div></div>
-      <div class="ftk-host"><img src="/img/fake-takes/room-m.jpg" alt="Madame Mei-Lin in her parlor" width="915" height="352" loading="lazy">
-        <div class="ftk-host-txt"><div class="nm">Madame Mei‑Lin Zhao‑Fontaine</div>
-        <p>Reads the stars before every kickoff. Mei-Lin believes karma always finds the team that needs it most.</p></div></div>
-    </div>
-    <h2 class="ftk-h">All Episodes</h2>
-    <div id="ftkEpisodes" class="ftk-episodes"></div>
   </section>
 
   <p class="sport-credit">Data from <a href="https://github.com/nflverse/nfldata" target="_blank" rel="noopener">nflverse</a> (MIT license). Ratings are derived from this data.</p>

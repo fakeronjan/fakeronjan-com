@@ -2287,43 +2287,6 @@ a.gh-badge:hover { background: color-mix(in srgb, var(--gold) 12%, transparent);
 .gh-sys-photos figcaption { display: grid; font-size: 0.85rem; }
 .gh-sys-photos figcaption span { color: var(--muted); }
 
-/* ── NFL Podcast tab (Fake Takes: NFL) ─────────────────────────────────── */
-.ftk-note { border-left: 4px solid var(--accent); padding: 4px 0 4px 16px; margin: 8px 0 24px; }   /* full content width, like the rest of the page (Ronjan 12/9) */
-.ftk-note p { margin: 0 0 10px; text-wrap: pretty; }
-.ftk-note .ftk-sign { font-weight: 700; margin: 0; }
-.ftk-h { font-size: 1.15rem; margin: 0 0 10px; }
-.ftk-player { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; overflow: hidden; max-width: 960px; }
-.ftk-player iframe, .ftk-player button { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; background: none; cursor: pointer; }
-.ftk-player img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ftk-play { position: absolute; left: 50%; top: 79%; width: 74px; height: 74px; margin: -37px 0 0 -37px;   /* low: the thumbnail's title card sits at center */ border-radius: 50%; background: var(--accent); }
-.ftk-play::after { content: ""; position: absolute; left: 29px; top: 22px; border-style: solid; border-width: 15px 0 15px 24px; border-color: transparent transparent transparent #fff; }
-.ftk-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; margin: 10px 0 28px; max-width: 960px; }
-.ftk-meta .ftk-title { font-weight: 700; text-wrap: balance; }
-.ftk-meta .ftk-when { color: var(--muted); white-space: nowrap; }
-.ftk-meta a.ftk-yt { display: inline-block; border: 1px solid currentColor; border-radius: 999px; padding: 1px 10px; text-decoration: none; margin-left: 6px; }
-.ftk-hosts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
-@media (max-width: 900px) { .ftk-hosts { grid-template-columns: 1fr; } }   /* two columns only where every full name fits on one line */
-@media (max-width: 600px) { .ftk-host .nm { font-size: 3.5vw; white-space: nowrap; } }   /* phones: keep the longest names on one line */
-.ftk-host { border: 1px solid color-mix(in srgb, var(--fg) 18%, transparent); border-radius: 12px; overflow: hidden; }
-.ftk-host img { width: 100%; height: auto; aspect-ratio: 915 / 352; display: block; }
-.ftk-host-txt { padding: 12px 14px 14px; }
-.ftk-host .nm { font-weight: 700; text-wrap: balance; }
-.ftk-host p { color: var(--muted); margin: 6px 0 0; text-wrap: pretty; }
-/* All Episodes: same cards as the Post-Mortem page's list (4 fixed columns, newest first, the playing one outlined) */
-.ftk-episodes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 24px; }
-@media (max-width: 640px) { .ftk-episodes { grid-template-columns: minmax(0, 1fr); } }
-.ftk-ep { display: flex; flex-direction: column; border: 1px solid color-mix(in srgb, var(--fg) 18%, transparent); border-radius: 12px; overflow: hidden; }
-.ftk-ep:hover, .ftk-ep:focus-within { border-color: var(--accent); }
-.ftk-ep.now { border-color: var(--accent); border-width: 2px; }
-.ftk-ep-btn { appearance: none; text-align: left; cursor: pointer; padding: 0; border: 0; background: none; font: inherit; color: inherit; display: flex; flex-direction: column; }
-.ftk-ep img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
-.ftk-ep-meta { display: grid; gap: 2px; padding: 10px 12px 8px; }
-.ftk-ep-title { font-weight: 700; font-size: 0.98rem; text-wrap: balance; }
-.ftk-now { color: var(--accent); font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
-.ftk-ep-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: auto; padding: 0 12px 12px; }
-.ftk-ep-row .ftk-when { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-.ftk-ep-row a.ftk-yt { font-size: 0.8rem; display: inline-block; border: 1px solid currentColor; border-radius: 999px; padding: 1px 10px; text-decoration: none; }
-
 /* ── Fleet tables: no sideways scroll at any width (12/9/2026) ─────────────
    Cells are nowrap by default, so long team names, matchups and last-game
    lines forced every table wider than tablets and phones. Below 1100px all
