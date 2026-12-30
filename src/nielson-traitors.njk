@@ -3,7 +3,7 @@ permalink: "/nielson-traitors/"
 layout: base.njk
 title: "Nielson Traitors | FAKE RONJAN!!"
 ---
-<link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;600;700&family=Grenze+Gotisch:wght@500;600;800&family=Barlow+Condensed:wght@600;700&family=Saira+Condensed:wght@600&family=Playfair+Display:wght@500&family=Special+Elite&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;600;700&family=Grenze+Gotisch:wght@500;600;800&family=Barlow+Condensed:wght@600;700&family=Saira+Condensed:wght@600&family=Playfair+Display:wght@500&family=Special+Elite&family=VT323&display=swap" rel="stylesheet">
 <style>
   /* Not in the navbar on purpose: reachable by link only, like /fantasy-traitors/. Password-locked (12/1/2026):
      the page body (EPISODES, PUNDITS, infographics) lives in src/_private/nielson-traitors.body.html and ships
@@ -119,6 +119,40 @@ title: "Nielson Traitors | FAKE RONJAN!!"
               background: color-mix(in srgb, var(--pm-ink) 4%, transparent); font-family: "Barlow Condensed", sans-serif; font-weight: 600; color: var(--pm-ink); line-height: 1.3; }
   .pm-r4-ex b { display: block; color: var(--pm-gold); font-weight: 700; font-size: 0.85em; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 0.2em; }
   .pm-r4-ex p { margin: 0; text-wrap: pretty; }
+  /* The Bot on Trial: the top 5 bugs (Ronjan 12/30). Two cards per row, the bot's own confession across the bottom. Player photos are rounded squares, like Slack. */
+  .pm-bugs .pm-r4 { grid-template-columns: repeat(2, minmax(0, 1fr)); --cw: calc((min(100cqi, 1400px) - 12px) / 2 - 32px); }
+  @media (max-width: 1279px) { .pm-bugs .pm-r4 { --cw: calc((min(100cqi, 980px) - 12px) / 2 - 32px); } }
+  @media (max-width: 760px) { .pm-bugs .pm-r4 { grid-template-columns: minmax(0, 1fr); --cw: calc(100cqi - 32px); } }
+  .pm-bugs .pm-r4-card > * { font-size: 17px; }
+  .pm-bugs .pm-r4-n { font-size: 1.5em; }
+  .pm-bugs .pm-r4-head > div { min-width: 0; }
+  .pm-bugs .pm-r4-head h2 { font-size: min(1.65em, calc((var(--cw) - 58px) / 13.2)); }
+  .pm-bug-when { font-family: "Barlow Condensed", sans-serif; font-weight: 600; color: var(--pm-gold); }
+  .pm-bugs .pm-r4-who { grid-template-columns: 6.4em minmax(0, 1fr); gap: 0.9em; align-items: start; }
+  .pm-bugs .pm-r4-who img { width: 6.4em; height: 6.4em; }
+  .pm-bugs .pm-r4-name { display: block; margin-bottom: 0.35em; }
+  .pm-bug-boxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .pm-bugs .pm-r4-ex.bug { border-color: #c8414f; } .pm-bugs .pm-r4-ex.bug b { color: #f05460; }
+  .pm-bugs .pm-r4-ex.fix { border-color: #4f9a74; } .pm-bugs .pm-r4-ex.fix b { color: #6ec896; }
+  .pm-bug-stamp { text-align: center; padding: 6px 0 4px; }
+  .pm-bug-stamp span { display: inline-block; white-space: nowrap; font: 700 min(1.45em, calc(var(--cw) / 14))/1 "Barlow Condensed", sans-serif; color: #c81628; background: #e8ded2; border: 4px solid #c81628; border-radius: 6px; padding: 0.28em 0.6em; transform: rotate(-2.5deg); }
+  .pm-r4-card:nth-child(odd) .pm-bug-stamp span { transform: rotate(2.5deg); }
+  .pm-r4-card[data-p="bot"] { --hue: #965adc; grid-column: 1 / -1; grid-row: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; column-gap: 24px; }
+  .pm-r4-card[data-p="bot"] .pm-bug-chat { grid-column: 2; grid-row: 1 / span 2; }
+  .pm-r4-card[data-p="bot"] .pm-bug-boxes { grid-column: 1 / -1; column-gap: 24px; } .pm-r4-card[data-p="bot"] .pm-bug-stamp { grid-column: 1 / -1; }
+  .pm-r4-card[data-p="bot"] .pm-r4-name { color: #be96f5; }
+  .pm-r4-card[data-p="bot"] .pm-r4-says { font: 400 min(1.35em, calc((var(--cw) - 94px) / 9.4))/1.15 "VT323", ui-monospace, monospace; color: #78ffaa; }
+  .pm-r4-card[data-p="bot"] .pm-r4-says span { display: block; }
+  .pm-bug-chat { display: grid; gap: 10px; align-content: stretch; }
+  .pm-bug-msg { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 2px solid color-mix(in srgb, var(--pm-gold) 70%, transparent); border-radius: 10px; background: #3e1a28; font-family: "Barlow Condensed", sans-serif; font-weight: 600; line-height: 1.25; color: #f0e6d6; }
+  .pm-bug-msg img { flex: none; width: 44px; height: 44px; border-radius: 10px; object-fit: cover; }
+  .pm-bug-msg b { color: var(--pm-gold); } .pm-bug-msg p { margin: 0; text-wrap: balance; }
+  .pm-bug-msg.bot { background: #10221e; border-color: #5ac888; } .pm-bug-msg.bot b { color: #be96f5; } .pm-bug-msg.bot p { font: 400 1.2em/1.1 "VT323", ui-monospace, monospace; color: #78ffaa; }
+  @media (max-width: 1279px) { .pm-bugs .pm-r4-card:not([data-p="bot"]) .pm-bug-boxes { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 760px) {
+    .pm-r4-card[data-p="bot"] { grid-template-columns: minmax(0, 1fr); } .pm-r4-card[data-p="bot"] .pm-bug-chat { grid-column: 1; grid-row: auto; } .pm-r4-card[data-p="bot"] .pm-bug-boxes { grid-template-columns: minmax(0, 1fr); }
+    .pm-bugs .pm-r4-who { grid-template-columns: 4.6em minmax(0, 1fr); } .pm-bugs .pm-r4-who img { width: 4.6em; height: 4.6em; }
+  }
   .pm-gate { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 24px 0; }
   .pm-gate input { font: inherit; padding: 9px 12px; border: 1px solid var(--muted); border-radius: 8px; background: var(--bg); color: var(--fg); min-width: 0; }
   .pm-gate button { font: inherit; font-weight: 700; padding: 9px 16px; border: 0; border-radius: 8px; background: #a01c28; color: #fff; cursor: pointer; }
