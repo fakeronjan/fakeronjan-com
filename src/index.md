@@ -36,7 +36,7 @@ Welcome to my website! This is home base for a lot of my hobbies: writing, ranki
   <a class="site-map-card" href="https://fakebasketball.com/" target="_blank" rel="noopener">
     <span class="site-map-title">Fake Basketball<span class="nav-arrow">&#8599;</span></span>
     <span class="site-map-row">
-      <img class="site-map-logo" src="/img/fakebasketball-capsule.png" alt="" loading="lazy">
+      <img class="site-map-logo" src="/img/fakebasketball-tile.png" alt="" loading="lazy">
       <span class="site-map-desc">I vibe coded an old-school computer game where you're the commissioner of a basketball league.</span>
     </span>
   </a>
