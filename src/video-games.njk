@@ -25,6 +25,8 @@ permalink: /video-games/game-of-the-year/
 <div style="overflow-x:auto"><table class="goty-table">
 <thead><tr><th>Year</th><th>Winner</th><th>Runner-up</th><th>Third</th></tr></thead>
 <tbody>
+<tr><td><a href="/blog/fr-game-of-the-year-2026/">2026</a></td><td><em>Rayman Legends Retold</em></td><td><em>Grand Theft Auto VI</em></td><td><em>The Legend of Zelda: Ocarina of Time</em></td></tr>
+<tr class="commentary-row"><td colspan="4"><div class="commentary-cell"><div class="commentary-thumb"><div class="commentary-thumb-img"><img src="/img/video-games/2026.jpg" alt="" loading="lazy"></div><div class="commentary-caption">The best levels in 2-D platforming</div></div><div class="commentary-text"><p>This remake of my 2013 Game of the Year runner-up was the best remake glow-up in a year full of remake glow-ups. The new music levels made me smile more than anything else I played this year, particularly the revelatory Fantasie Impromptu “Flower Ascension” tune. I could still nail the final level challenge, too.</p><p class="commentary-attribution">From <a href="/blog/fr-game-of-the-year-2026/">Game of the Year 2026</a></p></div></div></td></tr>
 <tr><td><a href="/blog/fr-game-of-the-year-2025/">2025</a></td><td><em>Clair Obscur: Expedition 33</em></td><td><em>Split Fiction</em></td><td><em>Dispatch</em></td></tr>
 <tr class="commentary-row"><td colspan="4"><div class="commentary-cell"><div class="commentary-thumb"><div class="commentary-thumb-img"><img src="/img/video-games/2025.jpg" alt="" loading="lazy"></div><div class="commentary-caption">For those who come after</div></div><div class="commentary-text"><p><em>Clair Obscur: Expedition 33</em> nailed everything it was going for. The concept. The world. The art. The exploration. The combat. The music. The characters. The story. The ending. It deserves all of the accolades it’s winning around the industry, and it represents a transformative piece of work for what games are and how they’re made. It’s an all time triumph and one of my all time favorite games.</p><p class="commentary-attribution">From <a href="/blog/fr-game-of-the-year-2025/">Game of the Year 2025</a></p></div></div></td></tr>
 <tr><td><a href="/blog/fr-game-of-the-year-2024/">2024</a></td><td><em>Astro Bot </em></td><td><a href="/blog/fr-one-year-four-balatros/"><em>Balatro</em></a></td><td><em>EA Sports College Football 25</em></td></tr>
@@ -97,17 +99,30 @@ permalink: /video-games/game-of-the-year/
     return String(s || "").toLowerCase().replace(/[™®©]/g, "").replace(/[’']/g, "").replace(/[^a-z0-9]+/g, "");
   }
   var ALIASES = { valianthearts: "valiantheartsthegreatwar" };
+  // A console in a game's name, "Ocarina of Time (Switch 2)", rules it out for picks from before
+  // that console; of the ones left, the newest console is the pick (same as Gameplay Stats)
+  var CONSOLE_LAUNCH = { N64: 1996, PS4: 2013, Switch: 2017, "Switch 2": 2025 };
+  function launch(g) {
+    var m = /\s\(([^()]+)\)$/.exec(g.name);
+    return (m && CONSOLE_LAUNCH[m[1]]) || 0;
+  }
+  function pickFor(list, year) {
+    return (list || []).filter(function (g) { return !(launch(g) > year); })
+      .sort(function (a, b) { return launch(b) - launch(a); })[0];
+  }
   fetch("https://fakeronjan.github.io/gameplay-tracking/data/games.json").then(function (r) { return r.json(); }).then(function (games) {
     var index = {};
     games.forEach(function (g) {
       [g.name].concat(g.name.split(" + ")).concat(g.entries.map(function (e) { return e.name; })).forEach(function (n) {
-        index[norm(n)] = index[norm(n)] || g;
+        var list = index[norm(n)] = index[norm(n)] || [];
+        if (list.indexOf(g) < 0) list.push(g);
       });
     });
     document.querySelectorAll(".goty-table tbody tr:not(.commentary-row)").forEach(function (tr) {
+      var year = parseInt(tr.cells[0].textContent, 10) + (/s$/.test(tr.cells[0].textContent.trim()) ? 9 : 0);
       Array.prototype.slice.call(tr.cells, 1).forEach(function (td) {
         var name = td.textContent.trim(), k = norm(name);
-        var g = k && (index[k] || index[ALIASES[k]]);
+        var g = k && pickFor(index[k] || index[ALIASES[k]], year);
         if (!g) return;
         var a = document.createElement("a");
         a.className = "goty-gh";

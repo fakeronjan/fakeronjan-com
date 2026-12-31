@@ -1245,7 +1245,14 @@
     var suf = nameSuffix(row.name), y = parseInt(year, 10), last = /s$/.test(year) ? y + 9 : y;  // "2010s" = 2010-2019
     if (!suf || isNaN(y)) return true;
     if (/^\d{4}$/.test(suf)) return +suf >= y && +suf <= last;
-    return CONSOLE_LAUNCH[suf] == null || last >= CONSOLE_LAUNCH[suf];
+    if (CONSOLE_LAUNCH[suf] == null) return true;
+    // Once a newer console's version is out, the pick is that one: 2026's Ocarina of Time is the
+    // Switch 2 remake, not the N64 original
+    var newer = (row.versions || []).some(function (v) {
+      var at = CONSOLE_LAUNCH[nameSuffix(v.name)];
+      return baseName(v.name) === baseName(row.name) && at > CONSOLE_LAUNCH[suf] && at <= last;
+    });
+    return last >= CONSOLE_LAUNCH[suf] && !newer;
   }
 
   function gotyFor(row) {
