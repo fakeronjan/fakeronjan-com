@@ -78,11 +78,11 @@ li:last-child { margin-bottom: 0; }
   overflow: hidden;
   cursor: zoom-in;
 }
-/* The whole picture in its own shape, never cropped; a tall one stops at 120px high */
+/* The whole picture in its own shape, never cropped; a tall one stops at 90px high */
 .commentary-cell img {
   display: block;
   max-width: 100%;
-  max-height: 120px;
+  max-height: 90px;
 }
 .commentary-caption {
   font-size: 0.62rem;
